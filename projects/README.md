@@ -1,0 +1,16 @@
+# Project index
+
+Every student project in the course, one card each. **Add yourself by pull request**
+(this is the Week 4 exercise): copy [`_template.md`](_template.md) to
+`<your-github-username>.md`, fill it in, and open a PR.
+
+Update your card by PR at each milestone — proposal (Week 7), work-in-progress
+(Week 10), final release (Week 15).
+
+Also add the topic **`sldllm-f26`** to your public project repo — the live class
+showcase is
+[`github.com/search?q=topic:sldllm-f26`](https://github.com/search?q=topic%3Asldllm-f26&type=repositories).
+
+| Student (GitHub) | Project | Device |
+|---|---|---|
+| *(your row lands here via your Week 4 PR)* | | |
