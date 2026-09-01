@@ -440,18 +440,60 @@ public address.
 
 Your machine starts with only SSH (port 22) reachable from outside. When your project
 needs more — a web interface you open in a browser, or your Pi posting sensor readings
-to the node — you add an **ingress rule** to the security list attached to your subnet,
-in the console's networking section: source `0.0.0.0/0`, protocol TCP, and the
-destination port you want.
+to the node — you have to open that door.
+
+> **There are two doors, not one.** Oracle has a firewall out at the network, and this
+> Ubuntu image has a *second* firewall running inside the machine itself. Open only one
+> and nothing happens: your page just never loads, with no error to read. This is the
+> most predictable "but I did everything right" in the whole guide, and now you know
+> why.
+
+**Door 1 — the network, in the console.** Add an **ingress rule** to the security list
+attached to your subnet, in the console's networking section: source `0.0.0.0/0`,
+protocol TCP, and the destination port you want.
 
 <!-- TODO-SCREENSHOT: images/ch03-security-list-ingress.png — the security list ingress rule form, showing source CIDR, protocol, and destination port fields; VCN and compartment names blurred -->
+
+*You know this worked when…* the new rule appears in the security list, showing your
+port number.
+
+**Door 2 — the machine, over SSH.** The image arrives with firewall rules already
+loaded: it accepts SSH on port 22, replies to pings, keeps conversations you started —
+and refuses everything else. Your port is in "everything else". Log into the node and
+add your port ahead of that refusal:
+
+```bash
+sudo iptables -I INPUT 5 -p tcp --dport <port> -j ACCEPT
+```
+
+Replace `<port>` with your number, no angle brackets. The `5` is a position: it puts
+your rule just before the rule that does the refusing. Order is everything in a
+firewall — a rule after the refusal never gets read.
+
+<!-- TODO-SCREENSHOT: images/ch03-iptables-open-port.png — a terminal on the node running the iptables insert and then listing the INPUT chain, with the new ACCEPT rule sitting above the REJECT rule; hostname suffix and any addresses blurred -->
+
+*You know this worked when…* the rule is listed above the refusal rule, and — the real
+test — **the port answers from your laptop**. In a browser, visit
+`http://<your-reserved-address>:<port>`, or from your laptop's terminal run
+`curl http://<your-reserved-address>:<port>`. Something must be listening on the node
+for this to answer; if nothing is running there yet, start your web service first.
+**Both doors must be open before this works.** If it still doesn't answer, the usual
+cause is that you opened one door and not the other.
+
+**One catch:** this second rule is forgotten when the machine reboots. Making it stick
+is a small extra step, and the AI prompt below asks for it.
 
 Open one port, for one purpose, and close it when the project moves on. Every open port
 is a door.
 
-ASK-OPERATOR[Confirm during capture whether the Ubuntu 24.04 OCI image also blocks the
-port in the instance's own firewall (iptables/ufw), so students must open it in *two*
-places. If so, this box needs the second command and a verification line.]
+**With your AI assistant**
+
+> On my Ubuntu 24.04 arm64 cloud node I added this firewall rule:
+> `sudo iptables -I INPUT 5 -p tcp --dport <port> -j ACCEPT`. Explain in beginner
+> language what that command did and why the position number matters. Then show me how
+> to make the rule survive a reboot using `netfilter-persistent`, one command at a time,
+> with a way to check it worked after each one — including how to confirm it really
+> survived by rebooting.
 </details>
 
 ### Step 3.4 — Paste your public key

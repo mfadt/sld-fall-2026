@@ -4,7 +4,7 @@ Phase 2 capture plan for [`oracle-ampere-node.md`](oracle-ampere-node.md). One r
 frame. Frames land in `docs/images/` and the draft's matching
 `<!-- TODO-SCREENSHOT: ... -->` comment is replaced by the image at capture time.
 
-**25 frames total.** 15 console frames, 10 terminal frames.
+**26 frames total.** 15 console frames, 11 terminal frames.
 
 ## Capture rules
 
@@ -56,16 +56,17 @@ chapter 1 prose-only with its four TODO markers intact.
 | 13 | 3 | `ch03-instance-running.png` | Instance detail page: state **RUNNING** and the public-IP field present in frame | The IP address itself, instance OCID, tenancy/compartment, availability-domain identifier if tenancy-specific |
 | 14 | 3 | `ch03-out-of-capacity.png` | The out-of-capacity error exactly as the console presents it, so a student recognizes it instantly | Any request/trace identifiers in the message, tenancy names |
 | 15 | 3 | `ch03-security-list-ingress.png` | The security-list ingress-rule form: source CIDR, protocol, destination-port fields | VCN/security-list names, compartment, OCIDs, any existing rules with real addresses |
-| 16 | 4 | `ch04-reserved-ip-create.png` | The create-reserved-public-IP form **and** the resulting entry in the reserved-IP list showing an available, unattached state | The address, compartment name, OCID |
-| 17 | 4 | `ch04-vnic-ipv4-addresses.png` | The VNIC's IPv4 Addresses list **before** the change, with the ephemeral public IP entry visible, and enough breadcrumb to show the Instance → Attached VNICs → VNIC path | All addresses (public and private), VNIC OCID, instance name if tenancy-identifying |
-| 18 | 4 | `ch04-assign-reserved.png` | The edit dialog with the reserved public IP being selected/assigned | All addresses, OCIDs, reservation name if it identifies the tenancy |
-| 19 | 5 | `ch05-host-key-prompt.png` | The first-connection authenticity prompt with the `yes/no` question visible | The fingerprint string, the host address, local username in the prompt |
-| 20 | 5 | `ch05-uname-aarch64.png` | The `ubuntu@` prompt, the typed `uname -m`, and `aarch64` on the next line — the payoff frame, keep it tight | Hostname suffix after `ubuntu@` if tenancy-identifying, any address in scrollback |
-| 21 | 5 | `ch05-htop.png` | `htop` running with **4 CPU meters** and the **~24 GB** memory total clearly readable | Hostname in the header, any usernames beyond `ubuntu`/`root` in the process list |
-| 22 | 5 | `ch05-df-h.png` | `df -h` output with the root filesystem's enlarged size visible | Hostname in prompt |
-| 23 | 6 | `ch06-ssh-config.png` | The `~/.ssh/config` `Host` block open in an editor, showing `Host` / `HostName` / `User` lines | The `HostName` address, local username in the file path and title bar |
-| 24 | 6 | `ch06-instance-actions.png` | The instance action menu showing **Stop / Reboot / Terminate** together in one frame | Instance name, OCID, tenancy/compartment, IP |
-| 25 | 7 | `ch07-node-at-work.png` | A terminal on the node doing real work — a build or install running, ideally with all 4 cores busy — as the closing payoff | Hostname suffix, address, any project paths that identify a real repo |
+| 16 | 3 | `ch03-iptables-open-port.png` | A terminal **on the node**: the `sudo iptables -I INPUT 5 -p tcp --dport <port> -j ACCEPT` command, then a listing of the INPUT chain with the new ACCEPT rule sitting **above** the REJECT rule — the whole point of the frame is that ordering | Hostname suffix after `ubuntu@`, any addresses in the rule listing or scrollback, anything in prior scrollback |
+| 17 | 4 | `ch04-reserved-ip-create.png` | The create-reserved-public-IP form **and** the resulting entry in the reserved-IP list showing an available, unattached state | The address, compartment name, OCID |
+| 18 | 4 | `ch04-vnic-ipv4-addresses.png` | The VNIC's IPv4 Addresses list **before** the change, with the ephemeral public IP entry visible, and enough breadcrumb to show the Instance → Attached VNICs → VNIC path | All addresses (public and private), VNIC OCID, instance name if tenancy-identifying |
+| 19 | 4 | `ch04-assign-reserved.png` | The edit dialog with the reserved public IP being selected/assigned | All addresses, OCIDs, reservation name if it identifies the tenancy |
+| 20 | 5 | `ch05-host-key-prompt.png` | The first-connection authenticity prompt with the `yes/no` question visible | The fingerprint string, the host address, local username in the prompt |
+| 21 | 5 | `ch05-uname-aarch64.png` | The `ubuntu@` prompt, the typed `uname -m`, and `aarch64` on the next line — the payoff frame, keep it tight | Hostname suffix after `ubuntu@` if tenancy-identifying, any address in scrollback |
+| 22 | 5 | `ch05-htop.png` | `htop` running with **4 CPU meters** and the **~24 GB** memory total clearly readable | Hostname in the header, any usernames beyond `ubuntu`/`root` in the process list |
+| 23 | 5 | `ch05-df-h.png` | `df -h` output with the root filesystem's enlarged size visible | Hostname in prompt |
+| 24 | 6 | `ch06-ssh-config.png` | The `~/.ssh/config` `Host` block open in an editor, showing `Host` / `HostName` / `User` lines | The `HostName` address, local username in the file path and title bar |
+| 25 | 6 | `ch06-instance-actions.png` | The instance action menu showing **Stop / Reboot / Terminate** together in one frame | Instance name, OCID, tenancy/compartment, IP |
+| 26 | 7 | `ch07-node-at-work.png` | A terminal on the node doing real work — a build or install running, ideally with all 4 cores busy — as the closing payoff | Hostname suffix, address, any project paths that identify a real repo |
 
 ---
 
@@ -76,6 +77,5 @@ chapter 1 prose-only with its four TODO markers intact.
 | 1 | Exact live free-tier signup URL to print in the guide | 1 |
 | 3 | Exact console menu path and button label to reach the create-instance wizard | 7 |
 | 3 | Exact Always Free block-storage total to quote as the boot-volume ceiling | 12 |
-| 3 | Does the Ubuntu 24.04 OCI image also block the port in its own firewall (iptables/ufw), requiring a second step beyond the security-list rule? | 15 |
-| 4 | Exact console path and labels for **creating** a Reserved Public IP (the attach-side path is already confirmed) | 16 |
+| 4 | Exact console path and labels for **creating** a Reserved Public IP (the attach-side path is already confirmed) | 17 |
 | 6 | Does Oracle publish a specific idle threshold for reclamation that can be quoted, or does the guide stay qualitative? | — |
