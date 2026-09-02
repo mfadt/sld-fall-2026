@@ -4,13 +4,15 @@ Phase 2 capture plan for [`oracle-ampere-node.md`](oracle-ampere-node.md). One r
 frame. Frames land in `docs/images/` and the draft's matching
 `<!-- TODO-SCREENSHOT: ... -->` comment is replaced by the image at capture time.
 
-**37 frames total** — 21 captured, 16 pending. 26 browser/console frames, 11 terminal
-frames. Chapter 1 is complete, chapter 3's main path is captured end to end (wizard open
-→ Running instance), and chapter 4's create-first half is captured. Everything still
-pending is a terminal frame, chapter 4's attach half, chapter 5–7, or one of chapter 3's
-two side paths (out-of-capacity, opening a port).
+**40 frames total** — 27 captured, 12 pending, 1 optional. 28 browser/console frames,
+12 terminal frames. Chapter 1 is complete; chapter 3's main path is captured end to end
+(wizard open → Running instance); **chapter 4 is now complete, create *and* attach**; and
+chapter 5's front door — the fingerprint question and the first login — is captured.
+Everything still pending is a chapter 2/5/6/7 terminal frame, chapter 3's two side paths
+(out-of-capacity, opening a port), or frame 22, the instance **Details** tab with the
+address populated.
 
-Note: 17 `TODO-SCREENSHOT` markers cover these 16 pending frames — frame 22 is
+Note: 13 `TODO-SCREENSHOT` markers cover these 12 pending frames — frame 22 is
 referenced from two places (see its row).
 
 ## Capture rules
@@ -22,9 +24,17 @@ referenced from two places (see its row).
    identifier must not be written to this repo at all, not even briefly. Crop first,
    blur second, save third.
 3. **Blanket redaction list, every frame, whether or not the row repeats it:** account
-   email, tenancy/compartment names, any OCID, any real public or private IP address,
-   host-key fingerprints, key material, browser profile name/avatar, browser tabs and
-   bookmarks, and any local username visible in a filesystem path.
+   email, tenancy/compartment names, any OCID, any real public IP address, MAC addresses,
+   fully qualified domain names, host-key fingerprints, key material, browser profile
+   name/avatar, browser tabs and bookmarks, any local username visible in a filesystem
+   path, and — on terminal frames — the **"Last login … from"** address, which is the
+   *operator's own* location, not the node's.
+   (Private `10.0.0.x` addresses inside the student's own VCN may stay: the guide already
+   teaches that range as `10.0.0.0/24`, and they identify nothing.)
+3a. **Read every blur back at 4× zoom before saving.** A hand-placed blur bar that misses
+   its text by 30px is invisible at browser scale and perfectly legible in the committed
+   PNG. This has happened once (frame 29, session 3) and it is the only redaction failure
+   mode that survives a careful eye.
 4. **Crop tight.** Frame the control being described plus enough surrounding chrome to
    locate it. Full-window screenshots carry identifiers into the corners.
 5. **Terminal frames:** use a clean shell with a short, generic prompt and a legible
@@ -109,22 +119,25 @@ state it, so it needs another source.
 | 19 | 3 | `ch03-review.png` | **captured** | The **Review** pane: Basic information / Placement / Image / Shape / Management read back, with **Canonical Ubuntu 24.04**, **VM.Standard.A1.Flex**, *4 core OCPU, 24 GB memory*, the *Tasks Completed 4 of 4* bar and the **Create** button | Instance name, compartment name, account avatar |
 | 20 | 3 | `ch03-provisioning-work-request.png` | **captured** | The instance page mid-build: the amber **Provisioning** badge beside the name, and the **Work requests** tab showing *Create instance* **In progress**, 15% | Instance name if tenancy-identifying, OCIDs, account avatar |
 | 21 | 3 | `ch03-instance-running.png` | **captured** | The same page after the build: the green **Running** badge and *Create instance* **Succeeded**, 100% — the pair with frame 20 is the whole beat | As above. Note this frame is the **Work requests** tab, so it carries no IP address |
-| 22 | 3+4 | `ch03-instance-details-ip.png` | pending | The instance page's **Details** tab with the **Public IP address** field populated. **Cross-wired: one frame, two homes** — chapter 3 step 3.9 (find your address) and chapter 4 step 4.4 (the reserved address is attached). Shoot it *after* chapter 4's attach, when the field actually holds the reserved address | The address itself, instance OCID, tenancy/compartment, AD identifier |
+| 22 | 3+4 | `ch03-instance-details-ip.png` | pending | The instance page's **Details** tab with the **Public IP address** field populated. **Cross-wired: one frame, two homes** — chapter 3 step 3.9 (find your address) and chapter 4 step 4.4 (the reserved address is attached). Shoot it *after* chapter 4's attach, when the field actually holds the reserved address. **Frame generously:** the same tab carries the full image name (`Canonical-Ubuntu-24.04-aarch64-…`, cited in step 3.9) and the **Instance access** section's `Username: ubuntu` (cited in step 5.1) — one frame can serve all three | The address itself, instance OCID, tenancy/compartment, AD identifier |
 | 23 | 3 | `ch03-out-of-capacity.png` | pending (opportunistic — cannot be staged) | The out-of-capacity error exactly as the console presents it, so a student recognizes it instantly | Any request/trace identifiers in the message, tenancy names |
 | 24 | 3 | `ch03-security-list-ingress.png` | pending | The security-list ingress-rule form: source CIDR, protocol, destination-port fields | VCN/security-list names, compartment, OCIDs, any existing rules with real addresses |
 | 25 | 3 | `ch03-iptables-open-port.png` | pending | A terminal **on the node**: the `sudo iptables -I INPUT 5 -p tcp --dport <port> -j ACCEPT` command, then a listing of the INPUT chain with the new ACCEPT rule sitting **above** the REJECT rule — the whole point of the frame is that ordering | Hostname suffix after `ubuntu@`, any addresses in the rule listing or scrollback, anything in prior scrollback |
 | 26 | 4 | `ch04-reserved-ip-list-empty.png` | **captured** | The **Reserved public IPv4 addresses** page reached via Networking → IP management → Reserved public IPs, **empty** (*No items to display*), with the **Reserve public IP address** button — the student's before-state | Compartment name in the applied-filters chip, account avatar |
 | 27 | 4 | `ch04-reserved-ip-create.png` | **captured** | The **Reserve public IP address** form: name field, both compartment selectors, **IP address source: Oracle**, collapsed Tags, and the submit button | The name typed in, both compartment names, account avatar |
 | 28 | 4 | `ch04-reserved-ip-available.png` | **captured** | The list after reserving: one row, state **Available** in green, and **dashes in the VNIC and IP pool columns** — the create-first checkpoint the chapter leans on | The reservation name, the address itself, compartment chip |
-| 29 | 4 | `ch04-vnic-ipv4-addresses.png` | pending | The VNIC's IPv4 Addresses list **before** the change, and enough breadcrumb to show the Instance → Attached VNICs → VNIC path | All addresses (public and private), VNIC OCID, instance name if tenancy-identifying |
-| 30 | 4 | `ch04-assign-reserved.png` | pending | The edit dialog with the reserved public IP being selected/assigned | All addresses, OCIDs, reservation name if it identifies the tenancy |
-| 31 | 5 | `ch05-host-key-prompt.png` | pending | The first-connection authenticity prompt with the `yes/no` question visible | The fingerprint string, the host address, local username in the prompt |
-| 32 | 5 | `ch05-uname-aarch64.png` | pending | The `ubuntu@` prompt, the typed `uname -m`, and `aarch64` on the next line — the payoff frame, keep it tight | Hostname suffix after `ubuntu@` if tenancy-identifying, any address in scrollback |
-| 33 | 5 | `ch05-htop.png` | pending | `htop` running with **4 CPU meters** and the **~24 GB** memory total clearly readable | Hostname in the header, any usernames beyond `ubuntu`/`root` in the process list |
-| 34 | 5 | `ch05-df-h.png` | pending | `df -h` output with the root filesystem's enlarged size visible | Hostname in prompt |
-| 35 | 6 | `ch06-ssh-config.png` | pending | The `~/.ssh/config` `Host` block open in an editor, showing `Host` / `HostName` / `User` lines | The `HostName` address, local username in the file path and title bar |
-| 36 | 6 | `ch06-instance-actions.png` | pending | The instance action menu showing **Stop / Reboot / Terminate** together in one frame | Instance name, OCID, tenancy/compartment, IP |
-| 37 | 7 | `ch07-node-at-work.png` | pending | A terminal on the node doing real work — a build or install running, ideally with all 4 cores busy — as the closing payoff | Hostname suffix, address, any project paths that identify a real repo |
+| 29 | 4 | `ch04-networking-tab.png` | **captured** | The instance's **Networking** tab: the **Primary VNIC** panel with **Public IPv4 address** `–` beside a real **Private IPv4 address**, and — at the bottom — the **Attached VNICs** table with its single row, the **Primary VNIC** chip, and the row's **⋮**. Wrong floor #1 | Internal FQDN, the row's **MAC address** and truncated **FQDN** cell, compartment names, account avatar |
+| 30 | 4 | `ch04-vnic-details.png` | **captured** | The VNIC's **Details** tab: **VNIC Information** left, **Primary IP Information** right with **Public IP address** and **Public IP OCID** both `–`, and the tab row **Details / IP administration / Monitoring / Security / Tags**. Wrong floor #2 — read-only | MAC address, compartment, VNIC OCID, private-IP OCID, FQDN |
+| 31 | 4 | `ch04-attach-edit-dialog.png` | **captured** | The **Edit Private IP Address** panel: **Public IP type** radios (**No public IP / Ephemeral public IP / Reserved public IP**) with Reserved selected, **Select Existing Reserved IP Address** vs **Create new Reserved IP Address**, the compartment + reservation dropdowns, the **Route Table** radios, and **Update** | FQDN, both dropdown values (compartment and reservation name) |
+| 32 | 4 | `ch04-ip-administration-attached.png` | **captured** | The **IP administration** tab after the attach: the **IPv4 addresses** row showing the private address **(Primary IP)** *and* a public address marked **(Reserved)** — plus the open **⋮** menu (Copy ×3, **Edit**, Manage tags, Reserve IPv4 address) showing where Edit lives | The public address itself, FQDN |
+| 33 | 5 | `ch05-ssh-fingerprint-prompt.png` | **captured** | The first connection: *"The authenticity of host … can't be established"*, the **ED25519 key fingerprint** line, *"This key is not known by any other names"*, and the **(yes/no/[fingerprint])** question | The fingerprint string, the host address, the key path and local username in the typed command |
+| 34 | 5 | `ch05-ssh-first-login.png` | **captured** | The whole first login: *"Warning: Permanently added … to the list of known hosts"*, the banner **"Welcome to Ubuntu 24.04.4 LTS (GNU/Linux 6.17.0-1020-oracle aarch64)"**, the system-information block (**Usage of /: 1.4% of 139.41GB**, **IPv4 address for enp0s6**), and the new **`ubuntu@…:~$`** prompt | The host address, the **"Last login … from"** source address (it is the *student's* location), the key path in the typed command |
+| 35 | 5 | `ch05-uname-aarch64.png` | **optional — covered by frame 34** | Was the architecture payoff frame. Frame 34's welcome banner already prints `aarch64`, so this is no longer needed to make the point; `uname -m` stays in the prose as a reinforcement command. Shoot only if a spare tight frame is wanted | Hostname suffix after `ubuntu@`, any address in scrollback |
+| 36 | 5 | `ch05-htop.png` | pending | `htop` running with **4 CPU meters** and the **~24 GB** memory total clearly readable | Hostname in the header, any usernames beyond `ubuntu`/`root` in the process list |
+| 37 | 5 | `ch05-df-h.png` | pending | `df -h` output with the root filesystem's enlarged size visible | Hostname in prompt |
+| 38 | 6 | `ch06-ssh-config.png` | pending | The `~/.ssh/config` `Host` block open in an editor, showing `Host` / `HostName` / `User` lines | The `HostName` address, local username in the file path and title bar |
+| 39 | 6 | `ch06-instance-actions.png` | pending | The instance action menu showing **Stop / Reboot / Terminate** together in one frame | Instance name, OCID, tenancy/compartment, IP |
+| 40 | 7 | `ch07-node-at-work.png` | pending | A terminal on the node doing real work — a build or install running, ideally with all 4 cores busy — as the closing payoff | Hostname suffix, address, any project paths that identify a real repo |
 
 ## Per-frame notes, capture session 2
 
@@ -206,8 +219,123 @@ state it, so it needs another source.
   those dashes as proof that the replacement exists before anything is removed, and
   generalises it once: make the replacement before you remove the original.
 
-Chapter 4's **attach** half (frames 29, 30 and the shared frame 22) is still to shoot.
-The guide keeps its TODO markers there and never describes those dialogs.
+Chapter 4's **attach** half was shot in session 3, below. The shared frame 22 is still
+outstanding.
+
+---
+
+## Capture session 3 (2026-09-01) — chapter 4's attach half, chapter 5's front door
+
+Six frames landed (29–34), and chapter 4 is now complete end to end. Two of the six carry
+corrections; one carried a redaction defect that was caught and fixed before commit.
+
+### The attach path is six levels deep, and two of them are decoys
+
+The single most important thing this session established. The path is:
+
+**Instance → Networking tab → Attached VNICs → your VNIC → IP administration tab →
+the row's ⋮ menu → Edit**
+
+The operator got lost **twice**, in the two places students will: once on the instance's
+**Networking** tab, once on the **VNIC's Details** tab. Both pages display **Public IP
+address** prominently and neither can change it. That is not a footnote — it is the
+pedagogy of the section, and step 4.4 is now built around it: each floor is a named
+"door" with its own verification, and the two decoys are labelled *wrong floor* in the
+prose before the student can waste time hunting for a control that isn't there.
+
+Frames 29 and 30 exist **to be recognized, not admired**. If either is ever re-shot, the
+requirement is that the read-only `–` in the Public IP row stays legible; that dash is
+the whole point of the frame.
+
+### Label correction — "IPv4 addresses section" → **IP administration** tab
+
+The draft told students to look for an *"IPv4 addresses section"* on the VNIC. **The
+console prints no such label.** The **tab** is named **IP administration**; **IPv4
+addresses** is the heading of the *table inside it*. Corrected everywhere in chapter 4
+(the one-line path map, door 4, and the ephemeral-swap fallback box), and the guide now
+carries a short note naming the old wording, because students will meet it in other
+guides.
+
+### Two more things the live console said
+
+- **The `IP lifetime` column lies, or at least lags.** Frame 32 was taken *after* a
+  successful attach and the column still read **Ephemeral**, while the **Public IP
+  address** cell correctly read the address followed by **(Reserved)**. The guide's
+  verification is therefore pinned to the `(Reserved)` marker, with an explicit
+  "ignore the IP lifetime column" caution. Without that caution this frame would read as
+  a failed attach.
+- **The Edit dialog can create the reservation inline.** It offers **Create new Reserved
+  IP Address** beside **Select Existing Reserved IP Address**. The chapter's create-first
+  order still stands, and the reason is now written down in a `<details>` aside: step
+  4.3's checkpoint (state **Available**, dash in **VNIC**) proves the replacement exists
+  *before* anything on the machine is touched. Inline creation collapses those two moments
+  into one click.
+
+### Redaction defect found and fixed — frame 29
+
+`ch04-networking-tab.png` arrived with its two blur bars on the Attached VNICs row
+**misaligned by roughly 30px**, sitting above the text they were meant to cover. The
+row's **MAC address** and a truncated **FQDN** fragment were fully legible. Both cells
+were re-redacted with solid blocks before the frame was committed; the rest of that
+frame's redactions (Internal FQDN, avatar) were correct, as were all of frames 30–34.
+
+**Rule this reinforces:** a blur that is *present* is not a blur that *lands*. Zoom into
+every redacted cell at capture time and read it back. Blur bars applied by hand drift,
+and a screenshot at browser scale hides a 30px offset completely.
+
+### Chapter 5's front door — frames 33 and 34
+
+Frame 34 turned out to be unusually productive: five separate teaching facts, all
+console-verified, from one screenshot.
+
+- **`aarch64` is in the welcome banner**: *"Welcome to Ubuntu 24.04.4 LTS (GNU/Linux
+  6.17.0-1020-oracle aarch64)"*. Students verify the architecture **before running any
+  command**, which makes frame 35 (`uname -m`) redundant as proof — it is now marked
+  optional, and `uname -m` survives in the prose as a reinforcement command.
+- **`Usage of /: 1.4% of 139.41GB`** — the 145 GB boot volume reads as ~139 GB. The guide
+  now heads off "where did my disk go?" with the units/overhead explanation, and gives the
+  discriminating test: a few percent low is correct, 40-something GB means the custom size
+  never took.
+- **`IPv4 address for enp0s6: 10.0.0.122` is the PRIVATE address.** The public address the
+  student just connected to **does not appear in the banner at all**. This reliably
+  confuses people, so the guide says plainly: don't look for your address here.
+- **The prompt becomes `ubuntu@<instance-name>:~$`** — chapter 5's "you are now ON the
+  node" verification, and now sourced from a real frame rather than described.
+- **Privacy, and the reason for one of this frame's redactions:** the **"Last login … from
+  …"** line shows the address the student last connected *from* — their home or studio,
+  not the node. It is redacted here for that reason, and the guide now tells students to
+  redact it in their own screenshots before posting one in the class repo. This belongs on
+  the blanket redaction list for every future terminal frame.
+
+Frame 33 carries one cosmetic wrinkle worth knowing before a re-shoot: the captured
+command includes `-i ~/.ssh/…`, which the guide's own instructions do not use. The prose
+now notes the difference in one sentence rather than pretending it isn't there. A re-shoot
+should use the plain `ssh ubuntu@<address>` form.
+
+### Three console-verified facts harvested without frames
+
+All three are quoted as text in the guide. None needs a screenshot, and none should get a
+TODO marker.
+
+1. **The allowance banner on the Instances list page**, quoted verbatim in chapter 3: the
+   first **3,000 OCPU hours and 18,000 GB hours per month** free for `VM.Standard.A1.Flex`
+   — *"equivalent to 4 OCPUs and 24 GB of memory"* — plus two `E2.1.Micro` instances. This
+   is now the citation behind the full-4/24 recommendation, and the guide does the
+   arithmetic in front of the student: 3,000 ÷ 4 ≈ 750 hours ≈ one full month. **The
+   allowance is sized for exactly one always-on 4-OCPU node.** That reframes "take the
+   whole allowance" from advice into arithmetic, and kills the intuition that a smaller
+   machine is thriftier.
+2. **The instance Details page prints the image's full name**,
+   `Canonical-Ubuntu-24.04-aarch64-2026.08.25-0`. Wired into step 3.9 as the after-the-fact
+   payoff for step 3.3's decoy warning: the plain **Canonical Ubuntu 24.04** row *was* the
+   arm64 image all along — the console just doesn't say so until the machine exists.
+3. **The Details page's Instance access section prints `Username: ubuntu`.** Cited in step
+   5.1 so students see that the console told them the login name, rather than taking the
+   guide's word for it.
+
+If frame 22 is ever shot, facts 2 and 3 are on that same Details tab — capture enough of
+it to show the image name and the Instance access section, and all three of chapter 3's
+and 5's text citations gain a picture for free.
 
 ### Redaction concern closed
 

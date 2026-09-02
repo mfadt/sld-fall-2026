@@ -508,6 +508,23 @@ Four things to understand before you click:
 allowance, spent on one machine. You could split it into four small machines instead.
 Don't. One machine is one thing to remember, one address, one login.
 
+This is not a guess about what "the whole allowance" means — the console states it. On
+the **Instances** list page, Oracle prints a banner reading:
+
+> Each tenancy gets the first 3,000 OCPU hours and 18,000 GB hours per month for free to
+> create Ampere A1 Compute instances using the VM.Standard.A1.Flex shape (equivalent to
+> 4 OCPUs and 24 GB of memory). Each tenancy also gets two VM.Standard.E2.1.Micro
+> instances for free.
+
+Do the arithmetic, because it is the whole argument in one line. A month is about 730
+hours. **3,000 OCPU-hours ÷ 4 OCPUs ≈ 750 hours** — just over a full month. The free
+allowance is not "some processor time you should ration." **It is sized to run exactly
+one 4-OCPU machine, continuously, all month, forever.** Oracle even does the conversion
+for you in that same sentence: the allowance *is* 4 OCPUs and 24 GB.
+
+So a smaller machine does not save you anything. There is no credit for restraint, and
+nothing to spend the remainder on. Ask for the whole thing.
+
 **24 GB is not extravagance — it's Week 11.** In Week 11 you will run your own AI model
 on this node. A model that gives useful answers needs room to think. A 1 GB machine
 cannot host one; this machine can. If you take a smaller shape now to save trouble, you
@@ -937,6 +954,28 @@ replace it with a permanent one, and chapter 5 will use it to log in.
 
 <!-- TODO-SCREENSHOT: images/ch03-instance-details-ip.png — the instance page's Details tab with the Public IP address field in frame; the address itself, OCIDs, and tenancy/compartment names blurred -->
 
+**And while you are on that tab — the `aarch64` you were looking for shows up HERE.**
+
+Back in step 3.3 you were told to ignore the word `aarch64` on the image screen and trust
+the shape instead. This is where that promise gets paid. The Details tab prints the full,
+real name of the image your machine was built from, and it looks like this:
+
+```
+Canonical-Ubuntu-24.04-aarch64-2026.08.25-0
+```
+
+Read it left to right: Canonical (who made it), Ubuntu 24.04 (which system), **aarch64**
+(which architecture), then the date the image was published. The plain
+**Canonical Ubuntu 24.04** row you clicked in the wizard *was* the arm64 image all along
+— the console simply doesn't say so until the machine exists. The decoy row with
+`aarch64` in its wizard name was never the only arm64 option; it was just the only one
+advertising it.
+
+**You know this worked when…** the image name on the Details tab contains **`aarch64`**
+and **`24.04`**. If it says something else, you built a different machine than you meant
+to, and rebuilding now — before you have put anything on it — costs you ten minutes
+instead of a weekend.
+
 **With your AI assistant**
 
 > I'm creating a free-tier Oracle Cloud instance: the shape is VM.Standard.A1.Flex with
@@ -1047,21 +1086,191 @@ without the angle brackets.
 
 ### Step 4.4 — Attach it to your instance
 
-Now point the address at the machine. The path through the console is:
+Now point the address at the machine.
 
-**Instance → Attached VNICs → (your VNIC) → IPv4 Addresses → Edit → assign the reserved
-IP.**
+This is the longest walk in the guide, and it is where people get lost — including the
+person who captured these screenshots, who got lost twice. So read this paragraph before
+you click anything. **The setting you want is six doors deep**, and two of the pages you
+pass through on the way look exactly like the destination and are not. Knowing that in
+advance is most of the battle: when a page looks right but has nothing on it to change,
+you have not gone wrong, you are just not there yet.
 
-A **VNIC** is a "virtual network interface card" — the machine's network adapter, the
-part that holds addresses. Your instance has one.
+Here is the whole path in one line. Come back to it whenever you lose your place:
 
-<!-- TODO-SCREENSHOT: images/ch04-vnic-ipv4-addresses.png — the VNIC's IPv4 Addresses list before the change, showing the existing public IP entry (or its absence); addresses and OCIDs blurred -->
-<!-- TODO-SCREENSHOT: images/ch04-assign-reserved.png — the edit dialog where the reserved public IP is selected and assigned; addresses blurred -->
+> **Instance → Networking tab → Attached VNICs → your VNIC → IP administration tab →
+> the row's ⋮ menu → Edit**
 
-**You know this worked when…** two things are true. Back on the **Reserved public IPv4
-addresses** page, your row's **VNIC** column no longer shows a dash — it names your
-machine's network card. And on your instance's page, the **Details** tab shows your
-reserved address as its public IP.
+A **VNIC** is a "virtual network interface card" — your machine's network adapter, the
+part that actually holds addresses. Your instance has exactly one. Everything below is
+you walking from the machine, to its network card, to the single address sitting on that
+card, and finally to the setting that changes it. Six doors, one after another.
+
+#### Door 1 — the instance's Networking tab
+
+Open your instance's page (**Compute → Instances**, then click your instance's name).
+Along the top is a row of tabs — **Details**, **Networking**, **Storage**, **Security**
+and several more. Click **Networking**.
+
+![The instance's Networking tab: a Primary VNIC panel listing Public IPv4 address with a dash, the private IPv4 address, route table, subnet and hostname, and below it the Attached VNICs table with a single row](images/ch04-networking-tab.png)
+
+**This page looks like the destination. It isn't.** It is headed **Primary VNIC**, it
+lists **Public IPv4 address** right at the top, and that is the exact thing you came here
+to set — but nothing on this panel will let you set it. There *is* an **Edit** button on
+the page, and it belongs to **Network security groups**, not to the address. Read the
+panel, then keep going. This is wrong floor number one, and recognizing it costs you
+nothing; hunting for a control that isn't there costs you twenty minutes.
+
+While you are here, read the top two rows together, because as a pair they are a
+diagnosis:
+
+- **Public IPv4 address** — a dash, `–`. No public address at all.
+- **Private IPv4 address** — a real address, something like `10.0.0.122`.
+
+Your machine *does* have an address. It just has the private one — the one that exists
+only inside your own network from step 3.6, and that your laptop cannot reach. If
+chapter 3's Review pane told you **`Public IPv4 address: No`**, this screen is that same
+fact shown a second way, and it is where you confirm with your own eyes that this chapter
+is the repair you need. If instead you see a real address on the **Public IPv4** row, you
+have an *ephemeral* one, and this chapter replaces it with an address you own.
+
+The way onward is at the **bottom** of this page. Scroll down to the section headed
+**Attached VNICs**. There is one row in that table: your machine's one network card.
+
+**You know this worked when…** you can see the heading **Attached VNICs** with exactly
+one row in the table beneath it.
+
+#### Door 2 — open the VNIC itself
+
+In that table, click the VNIC's **name** — the blue link in the leftmost **Name**
+column, the one with a small grey **Primary VNIC** chip beside it.
+
+> **Not the other link in that row.** The same row also carries a link under
+> **Subnet/VLAN link**. That one takes you to the subnet — a different object with its
+> own pages — and it is by far the easiest wrong click on this screen. If you land
+> somewhere talking about CIDR blocks and security lists, you took the subnet link. Press
+> your browser's Back button and click the name instead.
+
+**You know this worked when…** the page title changes to the VNIC's own name, with the
+word **VNIC** written underneath it and a green **Available** chip beside it.
+
+#### Door 3 — the VNIC's Details tab, which is the second wrong floor
+
+Opening the VNIC lands you on its **Details** tab. Look at it, because it is the more
+convincing of the two decoys.
+
+![The VNIC's Details tab: a VNIC Information panel on the left and a Primary IP Information panel on the right, whose Public IP address and Public IP OCID rows both show a dash](images/ch04-vnic-details.png)
+
+The right-hand panel is headed **Primary IP Information**, and it lists **Public IP
+address** — dash — and **Public IP OCID** — dash. You are now looking at the very field
+you want to change, on the page that owns it, and **you still cannot change it here**.
+This whole tab is read-only: it reports, it does not edit.
+
+The door out is in the **tab row**, just under the VNIC's name: **Details**,
+**IP administration**, **Monitoring**, **Security**, **Tags**. Everything so far has been
+reading. The editing lives one tab across.
+
+**You know this worked when…** you can see **Public IP address** with a dash next to it,
+and you have stopped looking for a button beside it.
+
+#### Door 4 — the IP administration tab
+
+Click **IP administration**, the second tab in that row.
+
+> **If you have read another guide — or an earlier version of this one —** you may have
+> seen this called an "IPv4 addresses section." That is not what the console prints. The
+> **tab** is named **IP administration**; **IPv4 addresses** is the heading of the
+> *table* inside it. Look for the tab by the name **IP administration**.
+
+Under the heading **IPv4 addresses** is a table with one row in it, and columns reading
+**Private IP address**, **Public IP address**, **IP lifetime**, **Fully qualified domain
+name**, **Route Table** and **Assigned**. That single row is your machine's address —
+right now, only the private one, marked **(Primary IP)**.
+
+**You know this worked when…** you are looking at a table headed **IPv4 addresses** with
+exactly one row in it, and that row's **Private IP address** cell reads your private
+address followed by **(Primary IP)**.
+
+#### Door 5 — the row's ⋮ menu, then Edit
+
+At the far right of that row is a small **⋮** button — three stacked dots. That button is
+the whole reason the last three pages had nothing to click: on this console, the things
+you can *do* to a row live behind its ⋮, not out on the page.
+
+Click it. A short menu opens: **Copy Private IP OCID**, **Copy Public IP OCID**, **Copy
+Fully Qualified Domain Name**, **Edit**, **Manage tags**, **Reserve IPv4 address**.
+
+Choose **Edit**. (Not **Reserve IPv4 address** — despite the name, that is not this job.)
+
+**You know this worked when…** a panel opens headed **Edit Private IP Address**.
+
+#### Door 6 — the dialog, and the four choices that matter
+
+![The Edit Private IP Address panel: private address, CIDR prefix length and hostname fields at the top, then Public IP type radio buttons with Reserved public IP selected, Select Existing Reserved IP Address chosen with a compartment dropdown and a reservation dropdown beneath it, a Route Table section set to Use VCN subnet or VNIC route table, and Cancel and Update buttons at the bottom](images/ch04-attach-edit-dialog.png)
+
+The top of the panel repeats what you already know — **Private IP address**, **CIDR
+prefix length** (`32`), **Hostname**, **FQDN**. Change none of them. Everything that
+matters is below.
+
+1. Under **Public IP type** there are three radio buttons: **No public IP**, **Ephemeral
+   public IP**, and **Reserved public IP**. Click **Reserved public IP**. Two more
+   choices appear underneath the moment you do.
+2. Choose **Select Existing Reserved IP Address**. That is the one you want, because you
+   already made the address back in step 4.2 and it is sitting there waiting.
+3. Two dropdowns appear below. The left one names a compartment and is already filled in
+   — leave it. Open the right one and pick the reservation you created. If you named it
+   `my-node-ip` in step 4.2, that is the name you are looking for.
+4. Leave the **Route Table** section on **Use VCN, subnet or VNIC route table**. The
+   other option — a custom route table for this one address — is for network setups far
+   past anything in this course.
+
+Then click **Update**, at the bottom right of the panel.
+
+<details>
+<summary>The dialog also offers to create the address right here — why we didn't</summary>
+
+The other radio button, **Create new Reserved IP Address**, makes a brand-new reservation
+inside this dialog, without ever visiting the Reserved public IPs page. It works, and it
+is one step shorter.
+
+We still did it the long way round, and the reason is step 4.3. Creating the address
+first gave you a screen that *proved* the address existed and was attached to nothing —
+state **Available**, dash in the **VNIC** column — before you touched the machine's
+networking at all. If something is going to fail, that is where you want it to fail: with
+your machine untouched and nothing standing on the new address.
+
+Creating it inline collapses "make the replacement" and "install the replacement" into a
+single click, so a failure lands in the middle of a change instead of before it. That is
+a bad trade on a machine you will depend on for a semester. Same habit as before: **make
+the replacement before you remove the original**, and look at it once with your own eyes.
+</details>
+
+**You know this worked when…** the panel closes and you are back on the **IPv4
+addresses** table.
+
+#### The after-state — the check that actually counts
+
+Look at the row again.
+
+![The IP administration tab after the change: the IPv4 addresses row now shows the private address marked Primary IP alongside a public address marked Reserved, with the row's three-dot menu open showing the Copy options, Edit, Manage tags and Reserve IPv4 address](images/ch04-ip-administration-attached.png)
+
+**You know this worked when…** the row's **Public IP address** column shows an address
+with **(Reserved)** after it. That one cell is this entire chapter. (The frame above also
+has the ⋮ menu open, so you can see exactly where **Edit** sits if you ever need to come
+back here.)
+
+> **Ignore the IP lifetime column.** It may still say **Ephemeral** even after a
+> successful attach — as it does in the frame above, which was taken *after* the change
+> worked. That is the console being slow to catch up with itself, not a failed change.
+> **Trust the `(Reserved)` marker beside the address**, which is the console telling you
+> what the address actually is.
+
+A second check, worth the ten seconds it takes: go back to **Networking → IP management →
+Reserved public IPs**. Your row's **VNIC** column no longer shows a dash — it now names
+your machine's network card. That dash disappearing is the same event seen from the
+address's side, and step 4.3 is what made it meaningful.
+
+Finally, your instance's own **Details** tab now shows the reserved address as its public
+IP — the address you will type in chapter 5.
 
 <!-- TODO-SCREENSHOT: images/ch03-instance-details-ip.png — the instance page's Details tab with the Public IP address field populated; the address itself, OCIDs, and tenancy/compartment names blurred. CROSS-WIRED: this is the same frame chapter 3 step 3.9 needs — capture once, insert in both places. -->
 
@@ -1103,8 +1312,9 @@ in this order, and never the other way round:
 
 1. **Create the reserved public IP first**, while your working connection is still up.
    If creation fails, you have lost nothing.
-2. Only then remove the ephemeral address from the VNIC and assign the reserved one in
-   its place.
+2. Only then change the address on the VNIC, using exactly the six-door path in step 4.4
+   — the **IP administration** tab, the row's **⋮** menu, **Edit** — and switch
+   **Public IP type** from **Ephemeral public IP** to **Reserved public IP**.
 3. **Your address changes.** Your SSH will refuse to connect until you update it
    everywhere you wrote it down.
 4. Your machine will now introduce itself at a new address. Chapter 5 explains how to
@@ -1137,26 +1347,89 @@ ssh ubuntu@<your-reserved-ip>
 Read that command: connect **as the user `ubuntu`**, **at** that address. The login name
 is `ubuntu` because you chose the Ubuntu image; that was step 3.3 paying off.
 
+You do not have to take that on trust either. Back in the console, on your instance's
+**Details** tab, there is a section headed **Instance access** which prints, in as many
+words:
+
+```
+Username: ubuntu
+```
+
+The console is telling you the login name. This is worth noticing as a habit, not just a
+fact: a surprising amount of what you need is printed somewhere on the screen you are
+already looking at. Had you taken the Oracle Linux image instead, that same line would
+have read `opc`, and every Ubuntu tutorial you found would have quietly failed to work.
+
 ### Step 5.2 — The machine introduces itself
 
-The first time, SSH stops and says something like *"The authenticity of host … can't be
-established"* and shows a **fingerprint** — a long string of characters.
+The first time — and *only* the first time — SSH stops before connecting and asks you a
+question.
 
-**This is not an error, and nothing is broken.** Your machine has never met this
-computer before, so it is showing you the far computer's identity and asking whether to
-remember it. Type `yes` and press Return.
+![A terminal on the first connection: the message that the authenticity of the host can't be established, an ED25519 key fingerprint line, a note that the key is not known by any other names, and the prompt asking whether you are sure you want to continue connecting, yes, no, or the fingerprint](images/ch05-ssh-fingerprint-prompt.png)
 
-<!-- TODO-SCREENSHOT: images/ch05-host-key-prompt.png — the first-connection authenticity prompt in a terminal; the fingerprint string and the IP address blurred -->
+What it says, line by line:
+
+- **"The authenticity of host … can't be established."** Your laptop has never talked to
+  this computer before.
+- **"ED25519 key fingerprint is: …"** Here is the far computer's identity, as a short
+  string of characters. This is *its* key — not yours, and nothing to do with the key
+  pair you made in chapter 2.
+- **"This key is not known by any other names."** Your laptop checked its records and
+  found nothing.
+- **"Are you sure you want to continue connecting (yes/no/[fingerprint])?"**
+
+**This is not an error, and nothing is broken.** Nothing has failed; you are being
+introduced. Type the full word `yes` and press Return. (Not `y` — it wants the whole
+word.)
+
+> The captured frame above shows the command with an extra `-i ~/.ssh/…` option, which
+> points SSH at one specific key file. You do not need it: plain
+> `ssh ubuntu@<your-reserved-ip>` finds your key on its own. The question SSH asks is
+> identical either way.
 
 That fingerprint is your machine's identity, and it is genuinely useful later: **if the
-address ever changes and the fingerprints still match, it is the same machine.** That
-is how you prove you reached your own computer and not a recycled address belonging to
+address ever changes and the fingerprints still match, it is the same machine.** That is
+how you prove you reached your own computer and not a recycled address belonging to
 somebody else. Your laptop remembers the fingerprint from now on, and will warn you
 loudly if it ever changes unexpectedly. That warning is a feature. Listen to it.
 
-**You know this worked when…** the prompt in your terminal changes to something ending
-in `ubuntu@` and your instance's name, with a `$` at the end. You are typing on the far
-computer now. Everything you type goes there.
+Answer `yes`, and SSH tells you it has written that identity down —
+**"Warning: Permanently added … to the list of known hosts"** — and then the far computer
+greets you.
+
+![The same terminal after answering yes: the warning that the host was permanently added to the list of known hosts, the Ubuntu welcome banner naming the release and the aarch64 architecture, a system information block with load, disk usage, memory and the private IPv4 address, update notices, and a new prompt reading ubuntu at the instance name](images/ch05-ssh-first-login.png)
+
+The word **"Warning"** there is a poor choice on SSH's part. Nothing is wrong. It means
+"I have remembered this machine," which is exactly what you asked for by typing `yes`.
+You will not be asked again.
+
+**You know this worked when…** the prompt at the bottom of your terminal changes to
+`ubuntu@` followed by your instance's name and ending in `:~$`. That prompt is the
+verification: **you are typing on the far computer now.** Everything you type goes there
+until you type `exit`.
+
+<details>
+<summary>Typed <code>yes</code> before you read it? Here's how to see it again</summary>
+
+Easily done, and nothing is lost. Your laptop simply has the machine's identity written
+down now, so it stops asking. To make it forget and ask you once more:
+
+```bash
+ssh-keygen -R <your-reserved-ip>
+```
+
+That removes just that one machine from your laptop's list of known hosts (the file
+`~/.ssh/known_hosts`). Connect again and you will get the whole introduction from the
+top, fingerprint and all.
+
+*You know this worked when…* your next `ssh ubuntu@<your-reserved-ip>` shows you the
+"authenticity of host … can't be established" question a second time.
+
+This is also the command to reach for if you ever *do* rebuild the machine at the same
+address. A new machine has a new identity, your laptop notices the mismatch, and it
+refuses to connect with a loud warning — correctly, because that is exactly what an
+impostor would look like. Clear the old record only when *you* are the reason it changed.
+</details>
 
 <details>
 <summary>If the connection is refused, times out, or asks for a password</summary>
@@ -1181,9 +1454,69 @@ For your assistant:
 > machine. What is wrong and how do I check?
 </details>
 
-### Step 5.3 — The payoff: confirm the architecture
+### Step 5.3 — The payoff: read the greeting
 
-Type:
+Do not type anything yet. Scroll up and read what the machine just told you, because
+that greeting answers three questions students usually go hunting for.
+
+**1. The architecture — the payoff of this entire guide.** The first line of the welcome
+reads:
+
+```
+Welcome to Ubuntu 24.04.4 LTS (GNU/Linux 6.17.0-1020-oracle aarch64)
+```
+
+There it is: **`aarch64`**, printed in the greeting, before you have run a single
+command. This machine speaks the same machine language as your Raspberry Pi or your
+handheld. Software you build here can run there. That is the whole reason this guide
+exists, and the computer volunteered the proof the moment you walked in.
+
+**You know this worked when…** the word `aarch64` appears in that first welcome line.
+
+**2. Your disk — and why the number looks wrong.** In the system-information block:
+
+```
+Usage of /:   1.4% of 139.41GB
+```
+
+You asked for **145 GB** in step 3.7 and Linux reports **139.41 GB**. Nothing is missing
+and nobody shortchanged you. Two ordinary things happened: storage is sold in one size of
+"gigabyte" and reported by the operating system in a slightly larger one, and a
+filesystem always keeps a little space for its own bookkeeping. **A number a few percent
+below what you asked for is correct.** A number *wildly* below it — 40-something GB, say
+— would mean the custom boot volume size never took, and that is worth going back to
+step 3.7 for.
+
+**3. The address in the greeting is not the one you connected to.** Also in that block:
+
+```
+IPv4 address for enp0s6: 10.0.0.122
+```
+
+This confuses almost everyone, so read it slowly. That is the machine's **private**
+address — the `10.0.0.x` one from inside your own network, the same one you saw on the
+Networking tab in chapter 4. The **reserved public address you actually typed to get
+here does not appear in this banner at all.** The machine genuinely does not know its own
+public address; Oracle's network translates it on the way in. (`enp0s6` is just the name
+Linux gave the network card.)
+
+So if you ever forget your address, **do not look for it here**. It is in your notes, and
+in the console on the instance's Details tab.
+
+The rest of the greeting is routine housekeeping: how many updates are waiting, a note
+about Expanded Security Maintenance you can ignore, and a reminder that administrator
+commands start with `sudo`.
+
+> **One privacy note, worth knowing before you screenshot this for anybody.** The line
+> reading **"Last login: … from …"** ends with the address you last connected *from* —
+> your home, your studio, the campus wifi. It is about you, not about the node. That is
+> why it is blurred in the frame above, and it is worth blurring in yours before you post
+> a terminal screenshot in the class repo or hand one to an assistant.
+
+#### The same fact, on demand
+
+The greeting only appears at login. When you want the architecture again mid-session,
+ask for it directly:
 
 ```bash
 uname -m
@@ -1195,11 +1528,9 @@ uname -m
 aarch64
 ```
 
-<!-- TODO-SCREENSHOT: images/ch05-uname-aarch64.png — terminal showing the ubuntu@ prompt and `uname -m` printing aarch64; hostname suffix and IP blurred -->
-
-Stop and notice what that means. This machine speaks the same machine language as your
-Raspberry Pi or handheld. Software you build here can run there. That is the entire
-reason this guide exists, and you just proved it in one word.
+Same word, same meaning, printed on request instead of in a greeting. Worth running once
+now, simply so you have typed a command on your own computer in a data center and watched
+it answer.
 
 ### Step 5.4 — Look at your computer
 
@@ -1218,8 +1549,9 @@ see roughly **24 GB** of memory. Press `q` to quit.
 df -h
 ```
 
-How much disk you have. Look for the large number matching the boot volume you asked
-for in step 3.7.
+How much disk you have. Look for the large number matching the boot volume you asked for
+in step 3.7 — remembering from step 5.3 that a figure a few percent under your 145 GB is
+the correct answer, not a shortfall.
 
 <!-- TODO-SCREENSHOT: images/ch05-df-h.png — df -h output with the root filesystem's size visible -->
 
