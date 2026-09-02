@@ -21,6 +21,9 @@ file, the reverse-proxy config, and the benchmark script this plan refers to.
 > bigger version of this kit, and turns day 25 into a cost lesson. Read §7 of this plan first: the
 > free allowance this plan is built on may have been halved, which would make Plan B's day-25
 > decision apply to every student's node, not only the ambitious ones.
+> **Plan C exists too.** `docs/self-hosted-ai-kit-plan-c.md` uses no Oracle at all: the GitHub
+> Student Developer Pack for the assistant and the API, the student's own Pi for the model, a free
+> tunnel for the front door, and an €8 arm64 server if they want one always on.
 
 ## Why this experiment
 

@@ -11,6 +11,7 @@ check it against.
     python3 cost.py a1 --ocpu 16 --gb 96         # one Ampere size, always on
     python3 cost.py a10 --hours-per-day 3        # one A10 GPU, three hours a day
     python3 cost.py a1 --ocpu 4 --gb 24 --free 2/12   # keep the Week 3 node if free is now 2/12
+    python3 cost.py planc                        # Plan C: the no-Oracle pieces, per month
 
 Model: cost = (compute $/hr × hours) + (disk $/GB-month × GB), minus the Always Free
 allowance you assume still applies (--free 4/24 or 2/12, or 0/0 for none).
@@ -82,9 +83,38 @@ def table(free):
         print(f"| {name} | {hpd:g} | {g:.3f} | {n:.3f} | {m:,.2f} | {fmt_days(d)} | {why} |")
 
 
+# ---- Plan C (docs/self-hosted-ai-kit-plan-c.md) -------------------------------------
+# Per-month figures for the no-Oracle pieces. Same caveat: list prices as reported
+# 2026-09; MEASURE before publishing. EUR figures are left in EUR on purpose.
+PLAN_C = [
+    # piece,                     free part,                         after the free part,   arm64
+    ("Copilot Student",          "free while a student",            "≈ US$10/mo (Copilot Pro)", "—"),
+    ("GitHub Models API",        "rate-limited, indefinitely",      "per token beyond limits", "—"),
+    ("Model on a Raspberry Pi 5", "the device you own",             f"≈ US${6/1000*24*30*0.25:.2f}/mo electricity (6 W @ $0.25/kWh)", "yes"),
+    ("Cloudflare Tunnel + Access", "free, ≤ 50 users",              "free", "—"),
+    ("Domain (pack)",            "year one",                        "≈ US$10–20/yr", "—"),
+    ("Hetzner CAX11 2c/4GB",     "none",                            "≈ €3.99 + €0.50 IPv4", "yes"),
+    ("Hetzner CAX21 4c/8GB",     "none",                            "≈ €7.99 + €0.50 IPv4", "yes"),
+    ("Hetzner CAX31 8c/16GB",    "none",                            "≈ €15.99 + €0.50 IPv4", "yes"),
+    ("Hetzner CAX41 16c/32GB",   "none",                            "≈ €31.49 + €0.50 IPv4", "yes"),
+    ("Azure B2pls_v2 2c/4GB",    f"≈ {100/(0.0304*HOURS_PER_MONTH):.1f} months always-on from US$100/yr",
+                                                                    f"≈ US${0.0304*HOURS_PER_MONTH:.2f}/mo", "yes"),
+    ("Codespaces 4-core/16GB",   "45 h/mo (180 core-hours)",        "US$0.36/h beyond", "no"),
+    ("Kaggle / Colab GPU",       "30 h/wk / variable",              "Colab Pro ≈ US$10/mo", "no"),
+]
+
+
+def plan_c_table():
+    print("Plan C pieces, per month. Prices as reported 2026-09 — MEASURE before publishing.\n")
+    print("| Piece | Free part | After the free part | arm64? |\n|---|---|---|---|")
+    for piece, free, after, arm in PLAN_C:
+        print(f"| {piece} | {free} | {after} | {arm} |")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("kind", nargs="?", choices=["a1", "a10"], help="omit to print the scenario table")
+    ap.add_argument("kind", nargs="?", choices=["a1", "a10", "planc"],
+                    help="omit to print the Plan A/B scenario table; 'planc' prints the Plan C table")
     ap.add_argument("--ocpu", type=float, default=4)
     ap.add_argument("--gb", type=float, default=24)
     ap.add_argument("--gpus", type=int, default=1)
@@ -104,6 +134,9 @@ def main():
 
     if a.kind is None:
         table(a.free)
+        return
+    if a.kind == "planc":
+        plan_c_table()
         return
     g, n, m, d = scenario(a.kind, ocpu=a.ocpu, gb=a.gb, gpus=a.gpus, hours_per_day=a.hours_per_day,
                           days=a.days, disk_gb=a.disk_gb, free=a.free, p=p)
