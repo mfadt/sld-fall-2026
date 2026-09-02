@@ -790,8 +790,8 @@ firewall — a rule after the refusal never gets read.
 
 *You know this worked when…* the rule is listed above the refusal rule, and — the real
 test — **the port answers from your laptop**. In a browser, visit
-`http://<your-reserved-address>:<port>`, or from your laptop's terminal run
-`curl http://<your-reserved-address>:<port>`. Something must be listening on the node
+`http://<your-reserved-ip>:<port>`, or from your laptop's terminal run
+`curl http://<your-reserved-ip>:<port>`. Something must be listening on the node
 for this to answer; if nothing is running there yet, start your web service first.
 **Both doors must be open before this works.** If it still doesn't answer, the usual
 cause is that you opened one door and not the other.
@@ -979,23 +979,75 @@ release it.
 > it can hurt you — you are still connected, nothing is built yet, and the address isn't
 > written down anywhere.
 
-### Step 4.1 — Create a reserved public IP
+### Step 4.1 — Find the page where addresses live
 
-In the console's networking section, create a new **Reserved Public IP** in your
-region. Give it a name you'll recognize.
+This part of the console is not where you would guess, so here is the path exactly:
 
-ASK-OPERATOR[Confirm the exact console path and labels for creating a Reserved Public
-IP (the create-side navigation), and capture it. The attach-side path in step 4.2 is
-confirmed; the create-side is not.]
+**Menu** (the three stacked lines, top left) → **Networking** → **IP management** →
+**Reserved public IPs**.
 
-<!-- TODO-SCREENSHOT: images/ch04-reserved-ip-create.png — the create-reserved-public-IP form, and the resulting entry in the reserved IP list; the address itself and any compartment name blurred -->
+You land on a page headed **Reserved public IPv4 addresses**. On a new account it is
+empty, and it says so: **No items to display**.
 
-**You know this worked when…** the reserved IP appears in the list with a state saying
-it is available, and it is **not yet attached** to anything.
+![The Reserved public IPv4 addresses page reached through Networking and IP management, empty, with the Reserve public IP address button above an empty table](images/ch04-reserved-ip-list-empty.png)
 
-### Step 4.2 — Attach it to your instance
+That empty table is a good thing to look at for a second. It is the "before" picture.
+Everything in this chapter is about putting one row in it, and then pointing that row at
+your machine.
 
-The path through the console is:
+**You know this worked when…** the page title reads **Reserved public IPv4 addresses**,
+and the table says **No items to display**. If your table already has a row in it, you
+have done this before — skip to step 4.4.
+
+### Step 4.2 — Reserve the address
+
+Click **Reserve public IP address**. A short form opens.
+
+![The Reserve public IP address form: a name field, the compartment selectors, IP address source set to Oracle, a collapsed Tags section, and the Reserve public IP address button](images/ch04-reserved-ip-create.png)
+
+There is almost nothing to do here:
+
+- **Reserved public IP address name** — type something plain: `my-node-ip` is fine. This
+  name is cosmetic. It is a label so you can tell your own addresses apart in a list; the
+  address itself is what your laptop will actually use, and Oracle picks that.
+- **Create in Compartment** and **IP address source compartment** — already filled in.
+  Leave them.
+- **IP address source** — it reads **Oracle**. Leave it. That means "give me one of
+  Oracle's addresses," which is what you want. The alternative is for people who brought
+  their own block of addresses, which you did not.
+- **Tags** — skip it entirely.
+
+Click **Reserve public IP address** at the bottom.
+
+**You know this worked when…** the form closes and returns you to the list.
+
+### Step 4.3 — Check that it exists, and that it is attached to nothing
+
+Look at your new row.
+
+![The Reserved public IPv4 addresses list with one row: a green Available state badge, an address, and dashes in the VNIC and IP pool columns](images/ch04-reserved-ip-available.png)
+
+- **State** reads **Available**, in green.
+- The **VNIC** column shows a dash — `—`.
+- The **IP pool** column shows a dash too.
+
+Read those dashes carefully, because they are the entire point of doing this step first.
+A dash under **VNIC** means *this address is not attached to any machine yet*. The address
+exists, it belongs to you, and it is not yet load-bearing. Nothing you do next can cut you
+off from anything, because nothing is standing on it.
+
+This is the habit worth stealing from this chapter, and it applies far beyond Oracle:
+**make the replacement before you remove the original.**
+
+**You know this worked when…** your row says **Available** with a dash in the **VNIC**
+column. Copy the address in the **Reserved public IP** column into your notes now — this
+is the address you will use for the rest of the semester. Throughout the rest of this
+guide it is written as `<your-reserved-ip>`; wherever you see that, type your own address
+without the angle brackets.
+
+### Step 4.4 — Attach it to your instance
+
+Now point the address at the machine. The path through the console is:
 
 **Instance → Attached VNICs → (your VNIC) → IPv4 Addresses → Edit → assign the reserved
 IP.**
@@ -1003,14 +1055,36 @@ IP.**
 A **VNIC** is a "virtual network interface card" — the machine's network adapter, the
 part that holds addresses. Your instance has one.
 
-<!-- TODO-SCREENSHOT: images/ch04-vnic-ipv4-addresses.png — the VNIC's IPv4 Addresses list before the change, showing the ephemeral public IP entry; addresses and OCIDs blurred -->
+<!-- TODO-SCREENSHOT: images/ch04-vnic-ipv4-addresses.png — the VNIC's IPv4 Addresses list before the change, showing the existing public IP entry (or its absence); addresses and OCIDs blurred -->
 <!-- TODO-SCREENSHOT: images/ch04-assign-reserved.png — the edit dialog where the reserved public IP is selected and assigned; addresses blurred -->
 
-**You know this worked when…** the instance's detail page shows your **reserved**
-address as its public IP. Copy that address into your notes now, and cross out the old
-one. This is the address you will use for the rest of the semester.
+**You know this worked when…** two things are true. Back on the **Reserved public IPv4
+addresses** page, your row's **VNIC** column no longer shows a dash — it names your
+machine's network card. And on your instance's page, the **Details** tab shows your
+reserved address as its public IP.
 
-### Step 4.3 — Know the one billing rule
+<!-- TODO-SCREENSHOT: images/ch03-instance-details-ip.png — the instance page's Details tab with the Public IP address field populated; the address itself, OCIDs, and tenancy/compartment names blurred. CROSS-WIRED: this is the same frame chapter 3 step 3.9 needs — capture once, insert in both places. -->
+
+If the machine had an ephemeral address before, it is gone now and **the address has
+changed**. That is expected, and it is why we did this before you built anything.
+
+### Step 4.5 — Use the new address
+
+From here on, everywhere you would have typed an address, type this one. In chapter 5 the
+command to log in will be:
+
+```bash
+ssh ubuntu@<your-reserved-ip>
+```
+
+Cross out any older address in your notes. Keeping two addresses written down, one of
+which no longer works, is a reliable way to lose an evening to a connection that "just
+stopped working."
+
+**You know this worked when…** there is exactly one address in your notes, it is the
+reserved one, and you would not have to look in the console to find it again.
+
+### Step 4.6 — Know the one billing rule
 
 A reserved address that is **not attached to anything** can bill you. Attached and in
 use, it costs nothing.
@@ -1053,11 +1127,11 @@ exists.
 
 ### Step 5.1 — Connect
 
-Back in your terminal. Replace `<your-address>` with the reserved address from
-chapter 4 — no angle brackets:
+Back in your terminal. Replace `<your-reserved-ip>` with the reserved address you
+wrote down in chapter 4 — no angle brackets:
 
 ```bash
-ssh ubuntu@<your-address>
+ssh ubuntu@<your-reserved-ip>
 ```
 
 Read that command: connect **as the user `ubuntu`**, **at** that address. The login name
@@ -1190,7 +1264,7 @@ Add this block, replacing the address with yours:
 
 ```
 Host mynode
-    HostName <your-reserved-address>
+    HostName <your-reserved-ip>
     User ubuntu
 ```
 
@@ -1213,7 +1287,7 @@ something you like; `mynode` is only a suggestion.
 
 ```
 Host mynode
-    HostName <your-reserved-address>
+    HostName <your-reserved-ip>
     User ubuntu
     IdentityFile ~/.ssh/id_ed25519
     ServerAliveInterval 60
