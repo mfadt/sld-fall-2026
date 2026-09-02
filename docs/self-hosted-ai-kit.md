@@ -1,0 +1,445 @@
+# Self-hosted AI on the free Ampere node — experimental deployment plan
+
+**Week 11 preparation · PSAM 5600 B, Fall 2026**
+
+<!--
+STATUS: PLAN, not yet a guide. This document proposes an experiment to run on the demo
+node (`mercurious`) before Week 11, so the Week 11 student guide is written from a
+deployment that was actually proven on the free shape, with redacted screenshots, the
+way docs/oracle-ampere-node.md was.
+
+Facts to establish by running the experiment are marked inline as:
+  MEASURE[...] — a number or behaviour we will not guess; the node tells us.
+Every MEASURE marker must be closed (or turned into a documented unknown) before any of
+this is rewritten as student-facing steps.
+
+Companion files: examples/week11-self-hosted-ai/ holds the kit itself — the compose
+file, the reverse-proxy config, and the benchmark script this plan refers to.
+-->
+
+## Why this experiment
+
+The Week 3 guide made students a promise: *"This node comes back in Week 11, when you
+host your own model on it. That is why you took the full 4 OCPU / 24 GB and the large
+disk."* The syllabus lists Week 11 as **Workshop: Self-Hosted AI — enable cloud node with
+self-hosted model**, Week 12 as **MCP, agentic methods, advanced modalities**, and the
+materials note offers *"found hardware plus a self-hosted model on a free cloud node"* as
+the budget path for a student who cannot pay for an AI product. `ATTRIBUTION.md` already
+shows what the commit trailer looks like for that student:
+`Co-Authored-By: Qwen3-Coder (self-hosted) <noreply@localhost>`.
+
+So the question this experiment answers is concrete:
+
+> **What AI can one student reasonably run on the free Oracle Ampere node — a CPU-only
+> machine with 4 cores and 24 GB — and is it good enough to use for real work in this
+> course?**
+
+And the method is the lesson: **direct an AI assistant to deploy open-source software on
+a free cloud node**, one step at a time, checking every step, and measuring the result
+instead of trusting a claim. The transcript of doing it is a coursework artifact.
+
+Three outcomes we want from the demo run, in order of importance:
+
+1. **An honest capability map.** Which model sizes are *instant*, *usable*, *patient*,
+   and *batch-only* on this box, with measured numbers, not forum numbers.
+2. **A kit that a beginner can stand up in one session** — with an assistant, one command
+   at a time, "you know this worked when…" after each — and tear down cleanly.
+3. **Redacted screenshots** for the Week 11 guide, captured under the same rules as
+   `docs/shot-list.md`, plus one new rule this kit introduces (see §8).
+
+## 1. The box we are working with
+
+Everything below is dictated by the shape the Week 3 guide had students build. Nothing
+here is adjustable without leaving the free tier.
+
+| Resource | What the free node has | What it means for AI |
+|---|---|---|
+| Processor | 4 OCPU Ampere Altra, 3.0 GHz — **Neoverse N1** cores, one core per OCPU (no hyperthreading) | Everything runs on the CPU. There is no GPU and there will never be one on this shape. Run inference with exactly **4 threads**. |
+| CPU instructions | Armv8.2: NEON and **dot-product** (`asimddp`) yes; **I8MM no, SVE no** | llama.cpp's fastest Arm kernels (the I8MM and SVE paths) do not apply. The dot-product `Q4_0` path is the fast one here — one of the A/B tests below. |
+| Memory | 24 GB (≈ 23.4 GiB usable) | The hard ceiling on model size. Budget ≈ 20 GB for model weights + context cache, ≈ 3–4 GB for the OS, Docker, and the web UI. Memory *bandwidth*, not compute, is what limits tokens per second. |
+| Disk | 145 GB boot volume (≈ 139 GB reported), ≈ 55 GB of free-tier block storage still unclaimed | Room for a whole ladder of models (≈ 40–50 GB total for everything in §4) plus Docker images. Watch `df -h` anyway — model files are the biggest things a student has ever downloaded. |
+| Network | One reserved public IP; security list allows only **TCP 22**; in-node `iptables` has `REJECT` at rule 5 | Any web front door means opening **both** firewall doors (the guide's chapter 3 box), or using an SSH tunnel and opening nothing. |
+| Operating system | Ubuntu 24.04 `aarch64`, login `ubuntu` | Ollama, Docker, llama.cpp, Caddy and Open WebUI all publish arm64 builds. The tutorials the students will find match this machine. |
+| Reclamation | Oracle reclaims idle Always Free machines | A model server that classmates actually use is the best idle-protection there is. |
+
+**Memory budget** (the number that decides everything else):
+
+```
+ 24.0 GB  total
+ -0.6 GB  Ubuntu, sshd, journald, Docker daemon
+ -1.5 GB  Open WebUI (cold ≈ 0.5 GB, grows past 1 GB; embedding offloaded to Ollama)
+ -0.1 GB  Caddy
+ ≈ 21 GB  left for Ollama: weights + KV cache + a little page-cache slack
+```
+MEASURE[idle-footprint]: `free -h` with the full kit up and no model loaded. Expect ≈ 2.5 GB used.
+
+## 2. What the kit is
+
+Three open-source pieces, each the one the internet's tutorials assume, chosen for the
+same reason chapter 3 chose Ubuntu over Oracle Linux: *the help a student finds will match
+the machine they have.*
+
+```
+  laptop / phone / classmate            Raspberry Pi (the device)
+        │  https://…                          │  http://…:11434/v1  (over SSH tunnel
+        ▼                                     │   or a private tailnet — never raw)
+  ┌─────────────┐   reverse proxy   ┌───────────────┐   http://127.0.0.1:11434   ┌──────────┐
+  │ Caddy       │ ───────────────▶  │ Open WebUI    │ ────────────────────────▶ │ Ollama   │
+  │ :80/:443    │   (TLS for free)  │ :3000         │                            │ (native) │
+  │ (Docker)    │                   │ (Docker)      │                            │ + models │
+  └─────────────┘                   └───────────────┘                            └──────────┘
+                                                                                      ▲
+                                                                     ollama run …  ───┘  (the terminal)
+                                                                     curl /v1/…    ───┘  (any script)
+```
+
+| Piece | Role | Why this one | Runs as |
+|---|---|---|---|
+| **Ollama** | Downloads, stores and serves models; OpenAI-compatible API on `:11434` | The `ollama run <model>` moment in a terminal is Week 11's "hello world". Every tutorial and every assistant answer assumes it. Wraps llama.cpp underneath. | Native install, `systemd` service, bound to **localhost only** (its API has no authentication, so it must never face the internet) |
+| **Open WebUI** | A chat interface in the browser: accounts, chat history, document upload (RAG), model switching, and a place classmates can share | The de-facto open-source chat front end for Ollama; supports MCP-style tool servers, which is Week 12's topic | Docker container, host network, listens on `:3000` |
+| **Caddy** | Reverse proxy with automatic HTTPS | The only web server that gets a real certificate with a two-line config. Free hostname from `sslip.io` (the reserved IP spelled with dashes), so no domain purchase | Docker container, host network, `:80` and `:443` |
+| *(optional)* **llama.cpp** `llama-server` | The engine Ollama wraps, run bare | For the A/B experiment only: is the wrapper costing us speed on this CPU, and does the `Q4_0` dot-product path beat `Q4_K_M`? An "expert shortcut" box, not the main path | Built from source on the node (the "compiler builds itself overnight" promise from chapter 3, cashed) |
+
+**Why native Ollama but Docker for the rest.** Ollama in the terminal is what students
+need to *feel*; Docker would put a layer between them and it. Open WebUI's own docs assume
+Docker, so that is where the tutorials point. Both containers use `network_mode: host`,
+which keeps the guide's **two-doors** lesson literally true: a container on the host
+network is subject to the node's `iptables` INPUT rules exactly like a native program, and
+Ollama stays on `127.0.0.1` with nothing to configure. (The alternative — publishing
+container ports the normal Docker way — makes Docker punch its own hole through door 2,
+which is a real gotcha and worth a sentence in the guide, but not the path to teach.)
+
+**What this kit is not.** Not a GPU. Not fast. Not a replacement for a frontier model.
+The point is to measure what "free and self-hosted" is worth in 2026 and let each
+student decide what to use it for — a private model for drafts and summaries, an API
+their device can call, a chat their classmates share, or simply a benchmark they can
+speak about with numbers.
+
+## 3. Phases
+
+Each phase ends when its check passes. Each phase is one sitting on the demo node; the
+whole plan is roughly three evenings. Commands are written to be pasted into an
+assistant *as the thing to explain first*, in the course's own habit: ask what it does,
+run it, verify.
+
+### Phase 0 — Baseline and hygiene (½ hour)
+
+Record what the machine is before we change it. These numbers go into the results table.
+
+```bash
+uname -m && nproc && lscpu | grep -E 'Model name|Flags'
+free -h && df -h / && sudo iptables -L INPUT -n --line-numbers
+```
+
+Then the routine that keeps a public machine safe while it runs 24/7:
+
+```bash
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y unattended-upgrades htop curl git build-essential
+sudo dpkg-reconfigure -plow unattended-upgrades
+```
+
+Take a **boot volume backup** in the console before installing anything (the free tier
+includes 5). This is the "make the replacement before you remove the original" habit from
+chapter 4, applied to a disk: the experiment can now be undone.
+
+- MEASURE[cpu-flags]: confirm `lscpu` shows `asimddp` and does **not** show `i8mm` or
+  `sve`. That decides the §5 A/B test.
+- **You know this worked when…** `nproc` prints `4`, `free -h` shows ≈ 23 Gi, the backup
+  shows **Available** in the console, and `iptables` still lists five rules ending in
+  `REJECT`.
+
+### Phase 1 — Ollama and the first model (½ hour)
+
+The install is a `curl … | sh`, which chapter 7 told students to question before running.
+Good: **read the script first**, then run it. That is the lesson, not an obstacle.
+
+```bash
+curl -fsSL https://ollama.com/install.sh -o install-ollama.sh
+less install-ollama.sh        # what does it do? ask the assistant, with the script pasted
+sh install-ollama.sh
+```
+
+Then pin the service to this machine's reality — one model in memory at a time, one
+request at a time, four threads, stay loaded for half an hour, and stay on localhost:
+
+```bash
+sudo systemctl edit ollama
+```
+```ini
+[Service]
+Environment="OLLAMA_HOST=127.0.0.1:11434"
+Environment="OLLAMA_NUM_PARALLEL=1"
+Environment="OLLAMA_MAX_LOADED_MODELS=1"
+Environment="OLLAMA_KEEP_ALIVE=30m"
+Environment="OLLAMA_NUM_THREADS=4"
+```
+```bash
+sudo systemctl daemon-reload && sudo systemctl restart ollama && systemctl status ollama
+```
+
+First model: the smallest useful one, so the download is a minute and the first answer
+comes in seconds.
+
+```bash
+ollama pull qwen3.5:0.8b
+ollama run qwen3.5:0.8b --verbose
+```
+
+Type a question. Read the answer. Then read the statistics `--verbose` prints below it:
+`prompt eval rate` and `eval rate`, in tokens per second. **Those two numbers are the
+whole experiment**; everything after this phase is about moving them around.
+
+- MEASURE[first-tok-s]: generation rate for the 0.8B model. Expect 20–30 tok/s.
+- **You know this worked when…** a model answers a question in your terminal, on your
+  own machine in a data center, and `ollama list` shows one row. No port was opened; you
+  did this over SSH.
+
+### Phase 2 — The model ladder and the benchmark (one evening, mostly waiting)
+
+Pull one model per size class (§4), run the benchmark script against each
+(`examples/week11-self-hosted-ai/bench.py`, three fixed prompts including a ≈ 2,000-token one, reads
+Ollama's own timing fields, prints a markdown row), and fill in the results table (§6).
+
+```bash
+for m in qwen3.5:0.8b qwen3.5:4b qwen3:8b qwen2.5-coder:7b qwen3:14b; do ollama pull $m; done
+python3 bench.py qwen3.5:0.8b qwen3.5:4b qwen3:8b qwen2.5-coder:7b qwen3:14b
+```
+
+While a 14B model is downloading, watch `htop`: the pull is network-bound, the run is
+CPU-bound on all four cores, and the two look completely different. That is a screenshot.
+
+- MEASURE[ladder]: every row of §6. In particular the **prompt-eval** column — on a CPU,
+  reading a long prompt is slower than most students expect and is the number that
+  decides whether RAG and coding agents are usable at all.
+- MEASURE[ram-per-model]: `free -h` while each is loaded; `ollama ps` shows its own view.
+- **You know this worked when…** the table has a measured number in every cell for at
+  least four size classes, and you can say which rung is *usable* out loud.
+
+### Phase 3 — The front door, in three steps of increasing exposure (one evening)
+
+Do them in this order. Each step is a legitimate stopping point; a student can stop at
+3a and have a private AI for the semester with **no open ports at all**.
+
+**3a — SSH tunnel, nothing opened.** From the laptop:
+
+```bash
+ssh -L 11434:127.0.0.1:11434 mynode
+```
+
+and in a second terminal on the laptop, `curl http://127.0.0.1:11434/api/tags`. The
+node's model is now "on" the laptop, through the door that was already open. This is
+also how the Raspberry Pi should reach the node: a tunnel (or a private tailnet, §5),
+never a public `11434`.
+
+**3b — Open WebUI, still private.** Install Docker (`apt install docker.io
+docker-compose-v2`, or Docker's own arm64 repo), copy `examples/week11-self-hosted-ai/`
+to the node, and bring up the UI only:
+
+```bash
+docker compose up -d open-webui
+```
+
+Tunnel `3000` the same way (`ssh -L 3000:127.0.0.1:3000 mynode`), open
+`http://localhost:3000` on the laptop, **create the first account (it becomes admin), then
+turn off open signup** in the admin settings. Chat with the 4B model through the browser.
+Upload a PDF and ask about it: that is RAG, using `nomic-embed-text` as the embedding
+model so the UI stays light.
+
+**3c — Public, with HTTPS.** Only now open doors. The hostname is the reserved IP with
+dots replaced by dashes plus `.sslip.io` — a free DNS trick that resolves to the IP it
+spells — set once in `.env`. Door 1: security-list ingress rules for `80` and `443`
+(chapter 3's box, twice). Door 2:
+
+```bash
+sudo iptables -I INPUT 5 -p tcp --dport 443 -j ACCEPT
+sudo iptables -I INPUT 5 -p tcp --dport 80  -j ACCEPT
+sudo iptables -L INPUT -n --line-numbers          # list, change, list again
+sudo apt install -y iptables-persistent && sudo netfilter-persistent save
+docker compose up -d
+```
+
+- MEASURE[tls]: does Let's Encrypt issue for the `sslip.io` name on the first try? If a
+  rate limit bites, the fallbacks are a free DuckDNS name or Caddy's internal CA (works,
+  with a browser warning). Record which one the guide should teach.
+- MEASURE[webui-ram]: the idle footprint of Open WebUI on arm64, and whether
+  `RAG_EMBEDDING_ENGINE=ollama` keeps it near 1 GB.
+- **You know this worked when…** `https://<ip-with-dashes>.sslip.io` loads on a phone, on
+  cellular, with a padlock, shows the login page, and **refuses** to let a stranger sign
+  up. And `curl http://<your-reserved-ip>:11434` from the laptop **fails** — Ollama is
+  still private.
+
+### Phase 4 — Using it for work (one sitting)
+
+Now the node is an API. Three worked clients, the same shape as chapter 7's "three worked
+starting points":
+
+1. **From any script.** Ollama speaks the OpenAI dialect at `/v1`, so the `openai` Python
+   package works with `base_url="http://127.0.0.1:11434/v1"` and any string as the key.
+   `examples/week11-self-hosted-ai/client.py` is the ten-line version.
+2. **From the device.** The same script on the Raspberry Pi, through a tunnel or tailnet:
+   the small device asks the big node a question. This is *"build on the node, run on the
+   device"* with the model living on the node.
+3. **From a coding tool.** Point Aider or a Continue/Cline-style editor extension at the
+   node with the 7B coder model, and be honest about what happens: chat and single-file
+   completions are fine; an agentic loop that re-reads a codebase every turn spends most
+   of its time in prompt-eval at CPU speed. MEASURE[coding-usable]: time for one real
+   edit on a small repo. This is the row that tells a student whether "self-hosted" can
+   be their *only* model or a *second* one.
+
+Plus one for Week 12: Open WebUI's tool-server integration. MEASURE[mcp]: does a
+trivial MCP server (via `mcpo`) register and get called by the 4B model? That decides
+whether Week 12 can use the same node.
+
+### Phase 5 — Stretch experiments (as time allows, each independent)
+
+- **The big one: `qwen3-coder:30b-a3b-q4_K_M`** — 30B parameters, only 3.3B active per
+  token, **18.6 GB on disk**. Mixture-of-experts means it should generate at roughly a
+  3–4B model's speed while answering like something much larger. It is also, to the
+  letter, the model `ATTRIBUTION.md` uses as its self-hosted example. The fit is tight:
+  stop Open WebUI first, set `num_ctx` to 8192, and watch `free -h` and `dmesg` for the
+  out-of-memory killer. MEASURE[moe-fits], MEASURE[moe-tok-s]. If it fits, it is the
+  headline of the whole guide. If it does not, the smaller `IQ4_XS` or `Q3_K_M` quants
+  are the next thing to try, and "it doesn't fit and here is why" is still a result.
+- **llama.cpp bare, and `Q4_0` vs `Q4_K_M`.** Build llama.cpp from source with
+  `-DGGML_NATIVE=ON`, run `llama-bench` on the same 4B GGUF in both quantizations. On a
+  Neoverse N1 the dot-product `Q4_0` kernels are the optimized path; MEASURE[q4-ab]:
+  how much faster, if at all, and how much Ollama's wrapper costs.
+- **Classmates on one node.** Turn signup back on for an hour in class, have ten people
+  chat at once. `OLLAMA_NUM_PARALLEL=1` means they queue; MEASURE[queue-feel]: what does
+  a ten-person queue on a 4B model feel like, and is `NUM_PARALLEL=2` better or worse on
+  4 cores? This is the time-sharing lecture from Week 2 made physical.
+- **Private device path with Tailscale.** A free tailnet puts laptop, Pi and node on one
+  private network with a real certificate via `tailscale cert`, and needs *no* open
+  ports. It costs a third-party account, which is why it is a stretch, not the main
+  path. MEASURE[tailnet]: minutes from zero to the Pi calling the node.
+- **Vision.** `gemma4:e4b` takes images. Send a photo from the phone through the UI:
+  MEASURE[vision-latency]. If it is under a minute, the design students will care.
+
+### Phase 6 — Ops, teardown, and the weekly habit (½ hour)
+
+- **Keep-alive** is now free: a model server people use is not idle. The weekly login
+  becomes `ollama ps`, `docker compose ps`, `df -h`, and `sudo apt upgrade`.
+- **Disk:** `ollama list` shows sizes; `ollama rm <model>` frees them; models live under
+  `/usr/share/ollama/.ollama/models`. Docker images and the UI's data under
+  `/var/lib/docker`. MEASURE[disk-total] after the full ladder.
+- **Backup** the boot volume again once the kit works. Two snapshots: *before* and
+  *working*.
+- **Teardown** is two commands: `docker compose down -v` and `sudo apt remove ollama`
+  (or leave Ollama and remove models). The node returns to Week 3 state, minus the two
+  firewall rules, which the student removes by number — list, change, list again.
+- **Security review** before publishing the guide: Ollama on localhost only; UI signup
+  off; only 22/80/443 open; unattended upgrades on; no secrets in `.env` beyond the
+  hostname; Open WebUI's admin password in a password manager, not a text file.
+
+## 4. The model ladder
+
+By **size class**, not by name. Names below are the tags in Ollama's library at time of
+writing; check `ollama.com/library` the week before class, because the small-model
+generation turns over every few months and the *class* is what stays true. All are 4-bit
+quantizations unless noted; disk size ≈ memory needed at rest, plus context.
+
+| Rung | Class | Candidate tags (2026-09) | Disk | Expected on this box | Verdict to test |
+|---|---|---|---|---|---|
+| 1 | ≈ 1B | `qwen3.5:0.8b`, `llama3.2:1b`, `gemma4:e2b` (check size) | 0.6–1.3 GB | 20–30 tok/s, first token < 1 s | *Instant.* Toy quality, perfect for learning the mechanics. |
+| 2 | ≈ 4B | **`qwen3.5:4b`** (default), `gemma4:e4b` (vision, tools), `phi4-mini` | 2.3–3 GB | 8–12 tok/s | *Usable.* The sweet spot — probably the daily driver. |
+| 3 | ≈ 8B | `qwen3:8b`, `llama3.1:8b`, **`qwen2.5-coder:7b`** (code) | 4.7–5 GB | 5–8 tok/s | *Patient.* Reading speed, roughly. Fine for drafts and code review, not for chatting. |
+| 4 | ≈ 14B | `qwen3:14b` | ≈ 9 GB | 3–4 tok/s | *Batch only.* Ask, go make tea. |
+| 5 | 30B MoE (3B active) | **`qwen3-coder:30b-a3b-q4_K_M`**, `qwen3:30b-a3b` | 18.6 GB | MEASURE — rung-2 speed with rung-5 answers, *if it fits* | *The headline, or the cautionary tale.* |
+| E | embeddings | `nomic-embed-text`, `bge-m3` | 0.3–1.2 GB | fast | Required for RAG in the UI. |
+
+Expected numbers are from published runs on this exact shape and from CPU rule-of-thumb;
+they are hypotheses. The table in §6 replaces them.
+
+## 5. What we expect to learn (hypotheses to be confirmed or killed)
+
+1. **Generation is fine; prompt reading is the wall.** CPU prompt-eval on an 8B model
+   runs perhaps 3–5× its generation rate. A 4,000-token prompt (one big source file, or a
+   RAG hit) means a minute or two before the first word. This, not tokens per second, is
+   what makes coding agents impractical here and chat perfectly practical.
+2. **The 4B class is the daily driver.** Good enough to explain a Linux error, draft a
+   README, summarize a PDF, or write a small function; fast enough that a student will
+   actually wait for it.
+3. **The MoE 30B fits, barely, and is the best model on the box** — or it thrashes the
+   page cache and teaches a memorable lesson about memory budgets. Either way it is the
+   most interesting hour of the experiment.
+4. **`Q4_0` beats `Q4_K_M` on Neoverse N1**, by a margin worth a sentence in the guide,
+   because this chip has dot-product but not I8MM.
+5. **Ollama's wrapper costs ≈ 10% over bare llama.cpp**, which is not worth a
+   beginner's time — but the measurement is worth showing.
+6. **Ten classmates on one 4B model queue but do not crash it**, and the node's idle
+   reclamation problem disappears for the semester.
+
+## 6. Results template
+
+One row per model, from `bench.py`. Columns are Ollama's own timing fields; nothing is
+estimated. `TTFT` is time to first token on the long prompt.
+
+| Model tag | Disk | RAM loaded | Prompt eval (tok/s) | Generation (tok/s) | TTFT, long prompt (s) | Load (s) | Verdict |
+|---|---|---|---|---|---|---|---|
+| `qwen3.5:0.8b` | | | | | | | |
+| `qwen3.5:4b` | | | | | | | |
+| `qwen3:8b` | | | | | | | |
+| `qwen2.5-coder:7b` | | | | | | | |
+| `qwen3:14b` | | | | | | | |
+| `qwen3-coder:30b-a3b-q4_K_M` | 18.6 GB | | | | | | |
+
+Plus the non-model measurements: idle footprint, UI footprint, TLS outcome, ten-user
+queue, one coding-tool edit, one MCP tool call, one image.
+
+## 7. Risks and known unknowns
+
+| Risk | Likelihood | Handling |
+|---|---|---|
+| The MoE model does not fit alongside the UI | medium | Documented as a stretch; try with the UI stopped, smaller quant, `num_ctx` 4096; a clean "does not fit" is a result |
+| Let's Encrypt rate-limits `sslip.io` | low–medium | DuckDNS fallback (free, one account) or Caddy internal CA; guide teaches whichever worked |
+| Model names in this plan are stale by November | high | Ladder is by size class; the guide will say "the current ≈4B model" and name one at publish time |
+| Students expose `:11434` to the internet | medium | Never in the main path; `OLLAMA_HOST=127.0.0.1` is set explicitly; the guide's check is that the public port *fails* |
+| Docker install path differs (`docker.io` vs Docker's repo) | medium | MEASURE which is cleaner on 24.04 arm64; teach one |
+| Student is on a 2 OCPU / 12 GB foothold node (chapter 3's out-of-capacity advice) | medium | Rungs 1–3 still work; note the 12 GB variant of the budget table |
+| Disk fills from a ladder of models | low | `ollama rm`; one model per class in the guide, the ladder is the demo's job |
+| Oracle reclaims the demo node mid-experiment | low | Boot volume backup after Phase 0 and after Phase 3 |
+
+## 8. What lands in the repo afterward
+
+- **`docs/self-hosted-ai.md`** — the Week 11 student guide, written from the proven run,
+  in the voice and structure of `docs/oracle-ampere-node.md`: chapters, "you know this
+  worked when…", "with your AI assistant" prompts, expert-shortcut boxes for llama.cpp
+  and Tailscale, and a fallback box for the 12 GB foothold node.
+- **`examples/week11-self-hosted-ai/`** — the kit, promoted from experimental to the
+  Week 11 example: compose file, Caddyfile, `bench.py`, `client.py`, and the results
+  table filled in from the demo node.
+- **`docs/shot-list.md`** — a Week 11 section. Same capture rules, plus **one new
+  redaction rule this kit introduces: the `sslip.io` hostname *is* the IP address,
+  spelled with dashes.** It appears in the browser's address bar, in Caddy's logs, in
+  `.env`, and in the certificate. Every frame that shows it must blur it, exactly as a
+  raw address would be blurred. Also blur: Open WebUI account names and avatars, chat
+  contents that mention a student, and the certificate details pane.
+- **`ATTRIBUTION.md`** — no change needed; its self-hosted example becomes a real
+  option. Possibly a footnote naming the exact tag a student would write.
+- **A wiki page** mirroring the guide, as the Week 3 guide is mirrored.
+
+## 9. First-session runbook for `mercurious`
+
+For the sitting that starts this, in order, with the assistant explaining each command
+first:
+
+1. Phase 0 entirely, including the console backup.
+2. Phase 1 through `ollama run qwen3.5:0.8b --verbose`. Screenshot the statistics block.
+3. Pull `qwen3.5:4b`, run `bench.py` on both. Two rows in §6.
+4. Stop. Push the two rows and the two screenshots to this branch. Everything else is
+   the next evening.
+
+**With your AI assistant** (the prompt the guide will open with):
+
+> My cloud node is Ubuntu 24.04 on arm64 (aarch64) with 4 CPUs, 24 GB of RAM, no GPU,
+> and about 140 GB of disk. I connect to it over SSH and it has a fixed public address.
+> I want to run an open-source language model on it with Ollama, measure how fast it is,
+> and later put a web chat interface in front of it. Give me one command at a time, tell
+> me what each one does before I run it — especially anything with `sudo` or `curl … |
+> sh` — and after each one tell me how to check it worked. I'm new to Linux.
+
+---
+
+*Every phase in this plan ends with something you can see. If the experiment finds one
+that doesn't, that's a bug in the plan — fix it here before it becomes a bug in the guide.*
