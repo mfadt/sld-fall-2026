@@ -10,7 +10,7 @@ and is listed with its redaction requirements in docs/shot-list.md.
 Items marked ASK-OPERATOR[...] are facts to confirm before publishing.
 -->
 
-By the end of this guide you will own a real computer that lives in a data center,
+By the end of this guide you will "own" a real computer that lives in a data center,
 runs Linux, costs nothing, and answers when you type its name. You will reach it from
 your own laptop, from anywhere.
 
@@ -19,7 +19,7 @@ document you might ever want; the 1960s answered with time-sharing — one expen
 computer, many people typing into it at once from terminals down the hall. "A computer
 elsewhere that many people share" is the oldest idea in the lecture, and what you are
 about to set up is the same idea with a newer bill: your terminal is your laptop, the
-hallway is the internet, and the machine at the other end is yours to keep.
+hallway is the internet, and the machine at the other end is yours to keep, if you manage it correctly.
 
 ---
 
@@ -131,76 +131,185 @@ verification can take hours, and chapter 3 has a waiting problem of its own that
 completely normal and completely outside your control. The homework window is a week
 wide for exactly this reason.
 
-ASK-OPERATOR[Exact Oracle Cloud Free Tier signup URL to print here — do not print a
-remembered address; confirm the live one during capture.]
+Signing up is a handful of screens, and none of them is difficult. Two of them ask you
+for something **permanent**. Those two are marked below — read them slowly.
 
 ### Step 1.1 — Decide your home region *before* you sign up
 
-During signup you choose a **home region** — which physical part of the world your
-account lives in.
+During signup your account is assigned a **home region** — which physical part of the
+world your account lives in.
 
-> **This choice is permanent.** You cannot change it later. It outlives every other
-> decision you make in this guide.
+> **Permanent thing #1. This choice cannot be undone.** It outlives every other decision
+> in this guide.
 
 Choose a region near where you are. Two reasons: your connection to the machine feels
 faster, and the free Ampere machines are in genuinely short supply, so which region you
 land in affects how quickly you can get one (chapter 3).
 
-**You know this worked when…** you have decided on a region name and written it down
+**You know this worked when…** you have decided on a region and written it down
 somewhere before you touch the signup form. That's the whole step. It sounds trivial;
-it is the only irreversible decision in this guide.
+it is one of only two irreversible decisions in this chapter.
 
-### Step 1.2 — Fill in the signup form yourself
+### Step 1.2 — Open the free tier page and start
 
-This is a **Rule 1** step. You type everything: name, email, country, password.
+In your browser, go to:
 
-<!-- TODO-SCREENSHOT: images/ch01-signup-form.png — the top of the free-tier signup form with the fields empty, so students recognize the page -->
+```
+oracle.com/cloud/free
+```
 
-**You know this worked when…** Oracle sends a verification email to the address you
-entered and you can open it.
+Click **Start for free**. (The button next to it, *Sign in to Oracle Cloud*, is for
+people who already have an account — that will be you, tomorrow.)
 
-### Step 1.3 — Verify your identity with a card
+![The Oracle Cloud Free Tier page, with the Start for free button under the heading and the three-step explanation of how the free tier works below it](images/ch01-free-tier-page.png)
 
-Oracle asks for a credit or debit card. This is **identity verification, not payment.**
-Free-tier accounts do not charge the card, and you may see a small temporary
-authorization hold that disappears on its own.
+**What "free" means here is two different things**, and the page explains both. You get
+**US$300 in cloud credit to spend on anything for 30 days**, *and*, separately, you get
+the **Always Free** services. Those are not the same offer. The credit is a trial; the
+Always Free services simply continue.
 
-You type the card number. Not your assistant. If your assistant asks you for it,
+> **Day 30 is a non-event.** When the trial credit expires, your Always Free node keeps
+> running and your card is not charged. The page says it plainly: if you do nothing after
+> 30 days, you keep the Always Free services. The only way to start paying is to choose
+> to upgrade to Pay As You Go — which is the "ask your instructor first" move from
+> chapter 0, not something that happens to you.
+
+**You know this worked when…** you are on Oracle's signup site, looking at a form headed
+**Account Information** — not on the marketing page any more.
+
+### Step 1.3 — Account information, and verify your email
+
+This is a **Rule 1** screen. You type: billing country, first name, last name, email.
+
+Use a **personal email you will still have after this course ends**. This account is
+yours, not the school's, and your node outlives the semester.
+
+Then tick the **I am human** box yourself — with your own hands, never an assistant —
+and click **Verify my email**.
+
+![The Account Information form: billing country, first and last name, email, the I am human check, and the Verify my email button, with the eligibility notice in the left sidebar](images/ch01-signup-form.png)
+
+Read the green panel on the left while you're here. Oracle allows **one free account per
+person**, and says that creating or attempting to create multiple free accounts is
+prohibited, and that your contact information must be accurate and truthful.
+
+> Sign up **once**, as yourself, with real information. If something goes wrong, fix
+> *that* account — do not open a second one. A second account is how students lose the
+> first one.
+
+**You know this worked when…** Oracle sends a verification email, and clicking the link
+in it brings you back to the signup with the next section open.
+
+### Step 1.4 — Password, customer type, and the name you can never change
+
+Three things on this screen.
+
+**1. Your password.** The rules are printed right there: at least 8 characters, with a
+lowercase letter, an uppercase letter, a number, and a special character; no longer than
+40; and it may not contain your own name or email address. Green ticks appear as you
+satisfy each rule. Save it into a password manager *as you type it*, not afterwards.
+
+**2. Customer type.** Choose **Individual**. Corporate is for companies with a billing
+department.
+
+**3. Cloud Account / Tenancy Name.** Slow down here.
+
+> **Permanent thing #2.** Your tenancy name **cannot be changed later**, and it becomes
+> part of the web address you sign in at — Oracle's own note on this screen warns you to
+> avoid personal or confidential information for exactly that reason.
+>
+> Pick something neutral and memorable that you would not mind a stranger seeing: not
+> your full name, not your student ID, not anything private. You will type this at every
+> login for the rest of the semester.
+
+![The account details screen: password rules with green ticks, Passwords Matched, the Corporate/Individual customer type choice, and the Cloud Account/Tenancy Name field with Oracle's warning that it cannot be changed later and appears in the login URL](images/ch01-account-details.png)
+
+**You know this worked when…** every password rule shows a green tick, the screen says
+your passwords matched, **Individual** is selected, and the tenancy name field holds
+something you are happy to see in a web address forever.
+
+### Step 1.5 — Address, phone, and a last look at your home region
+
+Fill in your address and a working phone number. Oracle says it may need to actually
+call you about the account, so give a real number — not a text-only one.
+
+Now look at the **summary panel on the left**. It lists your billing country, your
+username, your tenancy name, and your **Home Region**. That is step 1.1 becoming real.
+
+![The Address Information step, with the left sidebar summary showing billing country, username, tenancy name, and Home Region](images/ch01-address-region.png)
+
+> **Check the home region now**, before you continue. It is permanent. If it is not the
+> region you chose in step 1.1, stop and ask your instructor before going further — this
+> is much easier to sort out before the account exists than after.
+
+**You know this worked when…** the sidebar shows the home region you intended, and
+continuing takes you to the section headed **Payment/Identity Verification — You will not
+be charged**.
+
+### Step 1.6 — Card verification (your hands, nobody else's)
+
+Oracle asks for a credit or debit card. This is **identity verification, not payment**,
+and the screen says so in its own heading.
+
+You type the card number. Not your assistant. If any assistant asks you for it,
 something is wrong — close that conversation.
 
-<!-- TODO-SCREENSHOT: images/ch01-card-verification.png — the verification step with all card fields empty; nothing typed in frame -->
+Four things this screen tells you, and all four matter:
 
-**You know this worked when…** the signup moves past the card screen without an error.
+- **You will not be charged for using the free tier.** If you never upgrade, you keep
+  the Always Free services.
+- You may see a **small temporary charge**. That is a verification hold, removed
+  automatically — Oracle says banks typically clear it within three to five days. It is
+  not a purchase.
+- **Virtual, prepaid, and single-use cards are not accepted.** This is the one that
+  catches students out: the disposable card number your banking app generates will be
+  refused here.
+- A **debit card carrying a logo** (Visa, Mastercard, Discover, American Express) that
+  does not require a PIN is accepted.
 
-> **If the card is rejected:** debit cards and some prepaid or student cards are
-> sometimes refused. Try a different card if you have one. If you have none that works,
-> talk to your instructor early in the week — there is a path, but it takes time.
+Below the card, tick the **Agreement** box and click **Start my free trial**. Reading and
+accepting Oracle's terms is your decision, made with your own hands.
 
-### Step 1.4 — Accept the terms and finish
+![The Payment/Identity Verification step stating you will not be charged, the notes about verification holds and unaccepted card types, a verified card row with a green check, and the Agreement checkbox above the Start my free trial button](images/ch01-card-verification.png)
 
-Reading and accepting Oracle's terms is your decision to make, with your own hands.
+**You know this worked when…** the page thanks you for verifying your details and shows
+your card row with a green check beside it.
 
-**You know this worked when…** you land on the Oracle Cloud **console** — the web
-dashboard for your account — and it shows your region in the corner.
+> **If your card is rejected:** first check it is not virtual, prepaid, or single-use —
+> that is the most common cause by far. Otherwise try a different physical card if you
+> have one. If you have none that works, talk to your instructor early in the week —
+> there is a path, but it takes time.
+
+### Step 1.7 — Wait while the account is built
+
+![The provisioning screen reading "Please wait while we finish setting up your account…"](images/ch01-provisioning.png)
+
+Oracle now builds your account. This usually takes minutes and occasionally longer.
+Leave the tab open, but you do not have to watch it — Oracle emails you when the account
+is ready.
+
+**You know this worked when…** the account-ready email arrives from Oracle. That email is
+the end of chapter 1, and the thing you were really waiting for.
+
+### Step 1.8 — Sign in, and save your details somewhere real
+
+Sign in for the first time. You will be signing in to this console for the rest of the
+semester, so save three things now: your **username**, your **password** (in a password
+manager, not a text file), and your **tenancy name** — the sign-in page asks for the
+tenancy name and it is the one people forget.
 
 <!-- TODO-SCREENSHOT: images/ch01-console-home.png — the console landing page after first sign-in; tenancy name, account email, and any OCID cropped or blurred -->
 
-### Step 1.5 — Save your sign-in details somewhere real
-
-You will be signing in to this console for the rest of the semester. Save your
-username, your password (in a password manager, not a text file), and the **tenancy
-name** the console shows you — the sign-in page asks for it and it is easy to forget.
-
-**You know this worked when…** you sign out and sign back in successfully using only
-what you saved. Do this now, once. It takes a minute and saves you an evening.
+**You know this worked when…** you sign out and sign back in successfully using only what
+you saved. Do this now, once. It takes a minute and saves you an evening.
 
 **With your AI assistant**
 
 > I'm signing up for an Oracle Cloud Free Tier account. Explain the signup screens to
 > me one at a time and tell me what each field is asking for — I'll do the typing.
 > Don't ask me for my card number, my password, or any verification code; if I paste
-> one by accident, tell me to remove it. Also explain what a "home region" is and why
-> Oracle says the choice is permanent.
+> one by accident, tell me to remove it. Also explain what a "home region" and a
+> "tenancy name" are, and why Oracle says both of those choices are permanent.
 
 <details>
 <summary>If signup fails or stalls</summary>
@@ -212,9 +321,10 @@ every single time:
 > Here is what I was doing: `<one sentence>`. I'm signing up for an Oracle Cloud free
 > tier account. What does this mean and what should I try next?
 
-If the account is stuck "in provisioning" for more than a few hours, that is Oracle's
-side, not yours. Wait, then contact Oracle support from the signup emails. Tell your
-instructor you're blocked — don't sit on it silently for a week.
+If the account is stuck on the "please wait" screen for more than a few hours, that is
+Oracle's side, not yours. Wait, then contact Oracle support from the signup emails. Do
+not open a second account to get around it — that risks both. Tell your instructor
+you're blocked; don't sit on it silently for a week.
 </details>
 
 ---
