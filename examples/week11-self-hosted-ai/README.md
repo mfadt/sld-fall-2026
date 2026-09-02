@@ -12,6 +12,7 @@ and the student guide is written from a run that worked.
 | `Caddyfile` | 3c | Two lines: your hostname, proxy to the UI. |
 | `.env.example` | 3c | Copy to `.env`; holds your `sslip.io` hostname and the signup switch. |
 | `client.py` | 4 | Ten lines that ask the node a question from a laptop or a Raspberry Pi. |
+| `cost.py` | Plan B §1, §6 | Hourly, monthly, and days-the-credit-lasts for any Ampere size or the A10 GPU, with the free allowance you assume. Standard library only. |
 
 Ollama itself is installed natively (plan, Phase 1), not from this folder.
 

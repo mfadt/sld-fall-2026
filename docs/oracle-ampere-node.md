@@ -12,9 +12,19 @@ Every remaining one is a nice-to-have: each chapter's main path is illustrated e
 to end, and nothing outstanding blocks publication.
 
 ASK-OPERATOR[...] markers are facts to confirm before publishing. As of 2026-09-01
-there are NONE LEFT — the block-storage ceiling and the idle-reclamation threshold
+there were NONE LEFT — the block-storage ceiling and the idle-reclamation threshold
 were the last two, and both are closed (see the shot list's ASK-OPERATOR table).
 Re-introduce a marker rather than guessing if a new unknown appears.
+
+ASK-OPERATOR[a1-allowance] — RE-OPENED 2026-09-02. Multiple reports (InfoQ, Linuxiac,
+July–Aug 2026) say the Always Free A1 allowance was halved to 2 OCPU / 12 GB on
+2026-06-15, with over-limit Always Free instances shut down from 2026-08-18. The console
+on this tenancy still printed the 4 OCPU / 24 GB banner on 2026-09-02 (frame 35), so the
+likeliest reading is that trial tenancies see the old figure for 30 days and the cut
+lands at trial end. If true, chapter 3's arithmetic, "take the whole allowance", the
+24 GB-is-Week-11 argument, and chapter 6 all need revision, and every student needs a
+day-25 decision (see docs/self-hosted-ai-kit-plan-b.md §7 for how to settle it).
+Do not publish chapter 3 as-is until this is closed.
 -->
 
 By the end of this guide you will "own" a real computer that lives in a data center,

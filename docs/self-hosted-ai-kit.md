@@ -17,6 +17,11 @@ Companion files: examples/week11-self-hosted-ai/ holds the kit itself — the co
 file, the reverse-proxy config, and the benchmark script this plan refers to.
 -->
 
+> **Plan B exists.** `docs/self-hosted-ai-kit-plan-b.md` spends the 30-day $300 trial credit on a
+> bigger version of this kit, and turns day 25 into a cost lesson. Read §7 of this plan first: the
+> free allowance this plan is built on may have been halved, which would make Plan B's day-25
+> decision apply to every student's node, not only the ambitious ones.
+
 ## Why this experiment
 
 The Week 3 guide made students a promise: *"This node comes back in Week 11, when you
@@ -399,6 +404,7 @@ queue, one coding-tool edit, one MCP tool call, one image.
 | Student is on a 2 OCPU / 12 GB foothold node (chapter 3's out-of-capacity advice) | medium | Rungs 1–3 still work; note the 12 GB variant of the budget table |
 | Disk fills from a ladder of models | low | `ollama rm`; one model per class in the guide, the ladder is the demo's job |
 | Oracle reclaims the demo node mid-experiment | low | Boot volume backup after Phase 0 and after Phase 3 |
+| **The Always Free A1 allowance is now 2 OCPU / 12 GB, enforced at trial end** (reported July–Aug 2026; the console still showed 4/24 on 2026-09-02) | unknown, **high impact** | Re-opened as ASK-OPERATOR[a1-allowance] in the Week 3 guide. If true, every rung in §4 must be re-measured at 12 GB (rungs 1–3 fit; 4 and 5 do not), the memory budget halves, and the day-25 shrink-or-pay decision in `docs/self-hosted-ai-kit-plan-b.md` §6 becomes mandatory for every student by Week 7 |
 
 ## 8. What lands in the repo afterward
 
