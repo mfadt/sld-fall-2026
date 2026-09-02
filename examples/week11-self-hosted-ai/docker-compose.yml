@@ -1,0 +1,54 @@
+# Self-hosted AI kit — the web front door for an Ollama server on the free Ampere node.
+#
+# EXPERIMENTAL: being proven on the demo node before Week 11. See
+# docs/self-hosted-ai-kit.md for the plan this belongs to.
+#
+# Two containers, both on the HOST network so that:
+#   - they can reach Ollama, which stays bound to 127.0.0.1:11434 (never public);
+#   - the node's own iptables rules apply to them exactly like native programs, so the
+#     Week 3 guide's "two doors" rule (security list + iptables) stays literally true.
+#
+# Phase 3b (private):  docker compose up -d open-webui     then  ssh -L 3000:127.0.0.1:3000 mynode
+# Phase 3c (public):   cp .env.example .env  →  set SITE_ADDRESS  →  open 80/443 at both doors
+#                      docker compose up -d
+# Teardown:            docker compose down          (keep chats)   |   docker compose down -v   (wipe)
+
+services:
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: open-webui
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      # Listen on 3000 on the host network. Only reachable from the node itself and
+      # through Caddy (or an SSH tunnel) — 3000 is never opened in the firewall.
+      PORT: "3000"
+      OLLAMA_BASE_URL: "http://127.0.0.1:11434"
+      # Let Ollama do document embeddings: keeps the UI's own memory use near 1 GB.
+      RAG_EMBEDDING_ENGINE: "ollama"
+      RAG_EMBEDDING_MODEL: "nomic-embed-text"
+      # The first account created becomes admin. After that, set this to "false" in .env
+      # (or flip it in Admin Settings) so strangers cannot sign up on a public node.
+      ENABLE_SIGNUP: "${ENABLE_SIGNUP:-true}"
+      WEBUI_URL: "https://${SITE_ADDRESS:-localhost}"
+      # Keep the UI honest about what it is: one small CPU node.
+      DEFAULT_MODELS: "${DEFAULT_MODELS:-qwen3.5:4b}"
+    volumes:
+      - open-webui:/app/backend/data
+
+  caddy:
+    image: caddy:2
+    container_name: caddy
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: "${SITE_ADDRESS:-localhost}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  open-webui:
+  caddy_data:
+  caddy_config:

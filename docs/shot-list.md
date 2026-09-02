@@ -430,10 +430,11 @@ The rule that stands: **no prose repeats it**, and the guide's text refers only 
 
 ---
 
-## ASK-OPERATOR items — **all resolved, list is empty**
+## ASK-OPERATOR items — **one re-opened 2026-09-02**
 
 | Ch | Question | Nearest frame |
 |----|----------|---------------|
+| 3, 6 | **OPEN (re-opened 2026-09-02):** Is the Always Free A1 allowance still 4 OCPU / 24 GB after the 30-day trial, or 2 OCPU / 12 GB as reported halved on 2026-06-15 (enforced from 2026-08-18)? Frame 35's banner still says 4/24 on a trial tenancy. Settle via the *Always Free Resources* doc page, the tenancy's **Limits, Quotas and Usage → Compute** A1 rows, or what happens to the demo node about 10/2. If 2/12: revise step 3.4's shape numbers, the 3,000-OCPU-hour arithmetic, chapter 0's Week 11 promise, and add a day-25 resize-or-pay decision to chapter 6. See `docs/self-hosted-ai-kit-plan-b.md` §7 | 35 |
 | 3 | ~~Exact console menu path and button label to reach the create-instance wizard~~ **RESOLVED 2026-09-01 (frame 7):** Home → **Build** → **Create a VM instance**; alternate route hamburger menu → **Compute** → **Instances** | 7 |
 | 3 | ~~Which wizard step contains the *Add SSH keys* panel?~~ **RESOLVED 2026-09-01 (uncropped original of frame 17):** the bottom of **step 3 Networking**, below the IPv6 section and that step's Advanced options | 17 |
 | 3 | ~~Exact Always Free block-storage total to quote as the boot-volume ceiling~~ **RESOLVED 2026-09-01 (frame 19):** Oracle's free-tier page, Block Volume Storage card — *"Up to 2 block volumes, 200 GB total. Plus 5 volume backups."* Step 3.7 now teaches both limits (the 200 GB total that the boot volume counts against, and the 2-volume cap that is another argument for one big node); chapter 6 points at the backups | 19 |
