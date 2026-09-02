@@ -546,37 +546,6 @@ has happened. Knowing that makes the whole wizard much less frightening.
 Steps 3 and 4 are marked **Required**, which is the console telling you it will not let
 you finish until you have visited them.
 
-### Watch for the SSH key panel
-
-Somewhere in this wizard the console shows a panel headed **Add SSH keys**. This is the
-moment chapter 2 was for. It offers four choices:
-
-- **Generate a key pair for me** — don't. You already have one, and this one downloads a
-  key through your browser.
-- **Upload public key file (.pub)** — drag your `id_ed25519.pub` file onto the drop area,
-  or click to pick it. The simplest option if you can find the file.
-- **Paste public key** — paste the single line beginning `ssh-ed25519` that you put on
-  your clipboard in step 2.4.
-- **No SSH keys** — never. This is how you end up with a machine you cannot log into.
-
-Either of the two middle options is right. Pick whichever you find easier.
-
-![The Add SSH keys panel: the four options — generate a pair, upload a .pub file, paste a public key, or no SSH keys — with upload chosen and an uploaded file listed underneath](images/ch03-ssh-keys.png)
-
-If you upload or paste the **private** key by mistake, stop. Delete both key files,
-generate a new pair, and use the new one. A private key that has been handed to anything
-is no longer private.
-
-*You know this worked when…* the panel lists your uploaded file, or shows a pasted key
-beginning `ssh-ed25519`. If it refuses your paste, you almost certainly copied a line
-break into the middle of it — copy the file again and paste it as one unbroken line.
-
-ASK-OPERATOR[Which of the wizard's steps contains the **Add SSH keys** panel? The
-captured frame is cropped to the panel itself, and the panel does not appear in the
-captured frames for step 1 (Basic information), step 2 (Security) or step 4 (Storage) —
-so it is probably below the fold on step 3 (Networking), but that has not been seen.
-Confirm, and this section moves into that step.]
-
 ### Step 3.1 — Open the wizard
 
 From the console **Home** page, look at the **Build** panel on the right. Under
@@ -726,22 +695,61 @@ The moment you do, the wizard fills the blanks in for you:
 - **CIDR block** — filled in as `10.0.0.0/24`. That is the range of private addresses
   inside your own network. Leave it exactly as it is.
 
-Two more things on this step:
-
-- **Leave the VNIC name box empty.** A **VNIC** is a virtual network card — the part of
-  the machine that holds addresses. Your instance gets one whether or not you name it.
-- Scroll down to **Public IPv4 address assignment** and make sure your instance will be
-  given a public IPv4 address. Without one it has no address on the internet and you
-  cannot reach it from your laptop.
+**Leave the VNIC name box empty.** A **VNIC** is a virtual network card — the part of the
+machine that holds addresses. Your instance gets one whether or not you name it.
 
 A **Warning** box may appear telling you that more networking options exist on the
 console's own Networking pages. That is information, not an error, and you can ignore it.
 Building the network by hand first is the classic way beginners end up with a machine they
 cannot reach — let the wizard do it.
 
-**You know this worked when…** both **Create new** options are selected, a virtual cloud
-network name and a subnet name are filled in for you, the CIDR block reads `10.0.0.0/24`,
-and the **Subnet** field is no longer demanding something you don't have. Click **Next**.
+#### Then keep scrolling. This step is long.
+
+**Public IPv4 address assignment.** Further down the same step, find this section and
+make sure your instance **will** be given a public IPv4 address. Without one it has no
+address on the internet and you cannot reach it from your laptop.
+
+> Watch this one. While you were stuck on the empty-subnet dead end, the console may have
+> shown a note reading *"You must select a public subnet to assign a public IPv4
+> address"* — and the setting can stay switched off afterwards even though you have now
+> made a public subnet. Check it with your own eyes rather than assuming. If it did get
+> left off, step 3.8 tells you what to do, and the answer is not "start again."
+
+**Add SSH keys.** Keep going down — **the SSH key panel is at the bottom of this same
+step**, below the address settings and the step's own Advanced options. This is the moment
+chapter 2 was for. The panel offers four choices:
+
+- **Upload public key file (.pub)** — the one to use. Click the drop area and choose your
+  `id_ed25519.pub` file.
+- **Paste public key** — just as good. Paste the single line beginning `ssh-ed25519` that
+  you put on your clipboard in step 2.4. Use this one if the file picker fights you.
+- **Generate a key pair for me** — no. You already made a key. Taking this option hands
+  you a *second* key to keep track of, and losing track of keys is how people lose
+  machines.
+- **No SSH keys** — never. This is a locked door with no key, and you cannot add one
+  later from your laptop.
+
+> **If the file picker can't see your `.ssh` folder:** it is hidden on purpose, because
+> its name starts with a dot. In the picker, press **Ctrl + H** on Linux or
+> **Cmd + Shift + .** on macOS to show hidden files. (On Windows the folder is not hidden
+> — look in `C:\Users\<you>\.ssh`.) If it still won't cooperate, use **Paste public
+> key** instead; the result is identical.
+
+![The Add SSH keys panel: the four options — generate a pair, upload a .pub file, paste a public key, or no SSH keys — with upload chosen and an uploaded file listed underneath](images/ch03-ssh-keys.png)
+
+Your public key is a small file — under a hundred bytes. If what you uploaded is far
+bigger, you grabbed the wrong file.
+
+If you upload or paste the **private** key by mistake, stop. Delete both key files,
+generate a new pair, and use the new one. A private key that has been handed to anything
+is no longer private.
+
+**You know this worked when…** four things are true on this one step: both **Create new**
+options are selected; a virtual cloud network name and a subnet name are filled in for
+you; the CIDR block reads `10.0.0.0/24`; and the **Add SSH keys** panel lists your
+uploaded file or shows a pasted key beginning `ssh-ed25519`. If it refused your paste, you
+almost certainly copied a line break into the middle of it — copy the file again and paste
+it as one unbroken line. Then click **Next**.
 
 <details>
 <summary><strong>Later:</strong> opening another port (for a web page or a device sending data)</summary>
@@ -850,6 +858,17 @@ The last pane is **Review**. It lists back every choice you made, each section w
 If any line is wrong, click the **Edit** button on that section, fix it, and come back.
 Nothing has been built yet.
 
+> **If the review says `Public IPv4 address: No`** — this happens, and it happened on the
+> run these screenshots came from. The detour through the empty-subnet dead end leaves the
+> address assignment switched off, and the review pane is where you find out.
+>
+> **Do not cancel and do not start again.** You have two good options. Either press
+> **Edit** on the networking section, switch the public address on, and come back — or
+> simply carry on and press **Create**. Chapter 4 is about giving this machine a permanent
+> address of its own, and attaching one to a running instance is exactly the repair for
+> this. A machine with no public address is not a broken machine; it is a machine that
+> hasn't been given its address yet.
+
 Then press **Create**. (Ignore **Save as stack** — that is for people automating this,
 and you are doing it once.)
 
@@ -895,10 +914,12 @@ Paste-the-error pattern, for your assistant:
 ### Step 3.9 — Watch it being built
 
 You land on your instance's own page. Beside its name is a **status badge**, and it says
-**Provisioning** in amber. Oracle is building the machine. This takes a few minutes.
+**Provisioning** in amber. Oracle is building the machine — **typically in under a
+minute**; the build these screenshots came from took 35 seconds.
 
 The honest progress meter is the **Work requests** tab on that page. It lists one
-operation, **Create instance**, with a state and a percentage that climbs.
+operation, **Create instance**, with a state and a percentage that climbs. Watch it go
+from **In progress** to **Succeeded**.
 
 ![The instance page during provisioning: the amber Provisioning badge beside the instance name, and the Work requests tab showing the Create instance operation In progress at 15 percent](images/ch03-provisioning-work-request.png)
 
@@ -930,9 +951,14 @@ replace it with a permanent one, and chapter 5 will use it to log in.
 
 ## Chapter 4 — Give it an address that never changes
 
-Your machine has a public address right now, but by default it is **ephemeral** — it
-belongs to the machine only while the machine is running. Stop the instance, and the
+Your machine probably has a public address right now, but by default it is **ephemeral** —
+it belongs to the machine only while the machine is running. Stop the instance, and the
 address can be gone when it comes back.
+
+> **If your review pane said `Public IPv4 address: No`, this chapter is your repair.**
+> You are about to create an address that belongs to *you* and attach it to the running
+> instance. That works whether the machine has an ephemeral address already or none at
+> all. Read straight on; nothing extra is required of you.
 
 That matters more than it sounds. The address goes into your SSH config, into your
 notes, into your project's settings, and eventually into whatever your device is
@@ -1064,8 +1090,8 @@ computer now. Everything you type goes there.
 - **Times out / no response:** almost always the address. Check it against the instance
   page. Also confirm the instance state is RUNNING.
 - **"Permission denied (publickey)":** the far machine doesn't recognize your key.
-  Confirm it was the **public** key you pasted when the chapter 3 wizard asked for an
-  SSH key, and that you're connecting as
+  Confirm it was the **public** key you gave the wizard in step 3.6, and that you're
+  connecting as
   `ubuntu`, not as your laptop username.
 - **It asks for a password:** it should not, and no password will work. Same cause as
   above — the key isn't matching.

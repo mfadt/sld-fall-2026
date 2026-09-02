@@ -62,14 +62,22 @@ console said that the draft had wrong, all now fixed in the guide:
    (the stuck state) — recognizing it is the lesson.
 3. **The four steps are followed by a fifth pane, Review, and the Create button is
    there** — not at the bottom of Storage. The progress bar still counts to 4 of 4.
+4. **The networking detour can silently cost you the public IP.** This run's Review pane
+   read `Public IPv4 address: No`, after a mid-state console note saying *"You must
+   select a public subnet to assign a public IPv4 address."* The guide now makes students
+   check the assignment on step 3, and gives a calm box at Review saying the fix is
+   chapter 4, not a restart.
 
 Two screens were not on the original list at all and needed frames of their own: the
 **Security** step, and the **Review** pane.
 
-Still open in chapter 3: **which step contains the Add SSH keys panel.** The panel itself
-is captured; its location is not, and the guide carries it as an unplaced section with an
-ASK-OPERATOR rather than a guess. Also still open: the Always Free block-storage total —
-the Storage step does *not* state it, so it needs another source.
+**Resolved from the uncropped originals:** the **Add SSH keys** panel is at the **bottom
+of step 3 Networking**, below the IPv6 section and that step's Advanced options, with the
+collapsed *Storage 4* and *Review* rows beneath it. The guide's SSH-key section now sits
+inside step 3.6 with an explicit "keep scrolling" beat, and that ASK-OPERATOR is struck.
+
+Still open in chapter 3: the Always Free block-storage total — the Storage step does *not*
+state it, so it needs another source.
 
 ---
 
@@ -93,7 +101,7 @@ the Storage step does *not* state it, so it needs another source.
 | 14 | 3 | `ch03-security-defaults.png` | **captured** | Wizard **step 2 Security**: **Shielded instance** on by default, the Secure Boot / Measured Boot / TPM toggles, and the amber confidential-computing notice that looks alarming and is not | Nothing account-identifying should be in frame |
 | 15 | 3 | `ch03-networking-stuck.png` | **captured** | Wizard **step 3 Networking** untouched: *Select existing virtual cloud network* + *Select existing subnet*, empty dropdowns, **Subnet** marked **Required**. The dead end students must recognize | Compartment names in the two compartment dropdowns, any pre-existing VCN/subnet names, OCIDs |
 | 16 | 3 | `ch03-networking-resolved.png` | **captured** | The same step after selecting **Create new virtual cloud network** + **Create new public subnet**: auto-filled `vcn-`/`subnet-` names, **CIDR block 10.0.0.0/24**, empty VNIC name | Compartment names, OCIDs |
-| 17 | 3 | `ch03-ssh-keys.png` | **captured** | The **Add SSH keys** panel: all four options (generate for me / upload `.pub` / paste / no keys) with upload chosen and a file listed | The uploaded file's name, all key material. **Still needed: which wizard step this panel sits on** — the frame is cropped to the panel |
+| 17 | 3 | `ch03-ssh-keys.png` | **captured** | The **Add SSH keys** panel — **at the bottom of step 3 Networking** — with all four options (generate for me / upload `.pub` / paste / no keys), upload chosen and a 99-byte `.pub` listed | The uploaded file's name, all key material |
 | 18 | 3 | `ch03-boot-volume.png` | **captured** | Wizard **step 4 Storage**: the custom-size toggle on, **Boot volume size 145 GB**, VPU **10** / *Balanced*, the stated **46.6 GB** default, and the *Tasks Completed 3 of 4* bar | Account avatar; compartment names |
 | 19 | 3 | `ch03-review.png` | **captured** | The **Review** pane: Basic information / Placement / Image / Shape / Management read back, with **Canonical Ubuntu 24.04**, **VM.Standard.A1.Flex**, *4 core OCPU, 24 GB memory*, the *Tasks Completed 4 of 4* bar and the **Create** button | Instance name, compartment name, account avatar |
 | 20 | 3 | `ch03-provisioning-work-request.png` | **captured** | The instance page mid-build: the amber **Provisioning** badge beside the name, and the **Work requests** tab showing *Create instance* **In progress**, 15% | Instance name if tenancy-identifying, OCIDs, account avatar |
@@ -149,10 +157,13 @@ the Storage step does *not* state it, so it needs another source.
   Fold it into this frame on a re-shoot if the wizard is opened again.
 - **17 · `ch03-ssh-keys.png`** — the panel is headed **Add SSH keys** and offers four
   options: *Generate a key pair for me*, *Upload public key file (.pub)*, *Paste public
-  key*, *No SSH keys*. The guide steers students to upload or paste and warns off the
-  other two. **The frame is cropped to the panel, so its step is still unknown** — it is
-  not on the captured views of steps 1, 2 or 4, which points at step 3 below the fold.
-  That is an inference, not an observation, and it stays an ASK-OPERATOR.
+  key*, *No SSH keys*. The captured state is **upload**, with a 99-byte `.pub` listed.
+  **Placement confirmed from the uncropped original: bottom of step 3 Networking.** The
+  guide teaches upload as primary (with the hidden-dotfolder tip — Ctrl+H on Linux,
+  Cmd+Shift+. on macOS), paste as an equal alternative, and warns off the other two:
+  *Generate a key pair for me* hands the student a second key to manage, *No SSH keys*
+  locks them out. If this frame is ever re-shot, include the step header so the placement
+  is visible in the published frame too.
 - **18 · `ch03-boot-volume.png`** — replaces the planned `ch03-boot-volume-size.png`.
   Step 4 states the default boot volume as **46.6 GB**, which gives the guide a real
   before/after (46.6 → 145). It does **not** state the Always Free block-storage total,
@@ -162,11 +173,26 @@ the Storage step does *not* state it, so it needs another source.
   choice back with per-section **Edit** buttons, which makes it the guide's last cheap
   moment to catch a wrong image or shape. *Shape build* spells out "4 core OCPU, 24 GB
   memory" — the cleanest verification line in the chapter.
+- **19 · `ch03-review.png`**, continued — this run's Review pane also read
+  **`Public IPv4 address: No`**, the downstream cost of the networking detour. That is now
+  a teaching beat rather than an embarrassment: check the assignment on step 3, and if the
+  review says No, chapter 4 attaches a permanent address to the running instance, which is
+  both the plan and the repair.
 - **20 + 21 · `ch03-provisioning-work-request.png` / `ch03-instance-running.png`** — a
   before/after pair on the instance page: amber **Provisioning** badge with the work
-  request *In progress* at 15%, then green **Running** with *Succeeded* at 100%. Both are
-  the **Work requests** tab, so **neither shows a public IP** — hence new frame 22 on the
-  **Details** tab, which is where students actually get their address.
+  request *In progress* at 15%, then green **Running** with *Succeeded* at 100%. The work
+  request ran **01:25:20 → 01:25:55 UTC, 35 seconds**, so the guide says "typically under
+  a minute" rather than "a few minutes." Both frames are the **Work requests** tab, so
+  **neither shows a public IP** — hence new frame 22 on the **Details** tab, which is
+  where students actually get their address.
+
+### Redaction concern closed
+
+The availability-domain identifiers in frame 11 carry the demo tenancy's four-letter AD
+prefix. **Instructor ruling (2026-09-01): leave the frames as they are.** The prefix is
+scoped to a tenancy that is deliberately course-linked and it spells nothing sensitive.
+The rule that stands: **no prose repeats it**, and the guide's text refers only to
+*AD 1 / AD 2 / AD 3*.
 
 ---
 
@@ -175,7 +201,7 @@ the Storage step does *not* state it, so it needs another source.
 | Ch | Question | Nearest frame |
 |----|----------|---------------|
 | 3 | ~~Exact console menu path and button label to reach the create-instance wizard~~ **RESOLVED 2026-09-01 (frame 7):** Home → **Build** → **Create a VM instance**; alternate route hamburger menu → **Compute** → **Instances** | 7 |
-| 3 | **Which wizard step contains the *Add SSH keys* panel?** Not on the captured views of steps 1, 2 or 4; likely below the fold on step 3, but unobserved. The guide's SSH-key section is unplaced until this is answered | 17 |
+| 3 | ~~Which wizard step contains the *Add SSH keys* panel?~~ **RESOLVED 2026-09-01 (uncropped original of frame 17):** the bottom of **step 3 Networking**, below the IPv6 section and that step's Advanced options | 17 |
 | 3 | Exact Always Free block-storage total to quote as the boot-volume ceiling. **Not on the Storage step** (it states only the 46.6 GB default and "service limits apply") — needs another source | 18 |
 | 4 | Exact console path and labels for **creating** a Reserved Public IP (the attach-side path is already confirmed) | 26 |
 | 6 | Does Oracle publish a specific idle threshold for reclamation that can be quoted, or does the guide stay qualitative? | — |
