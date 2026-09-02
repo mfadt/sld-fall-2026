@@ -105,8 +105,14 @@ a throwaway. Keep this node alive all semester.
 
 Sign up for Oracle Cloud Free Tier (home region is permanent — choose deliberately).
 Generate `ed25519` keys locally *before* the instance wizard. Launch one
-`VM.Standard.A1.Flex` at 4 OCPU / 24 GB, Ubuntu 24.04 aarch64, boot volume grown toward
-the free block-storage allowance, wizard-default networking. Create a **Reserved Public
+`VM.Standard.A1.Flex` at 4 OCPU / 24 GB on the **Canonical Ubuntu 24.04** image — the
+architecture comes from the Ampere shape, not from an image row, and the tempting
+`22.04 Minimal aarch64` row is a decoy — with the boot volume grown toward the free
+block-storage allowance. The wizard is a four-step flow (Basic information → Security →
+Networking → Storage), and its **Networking step has no usable default**: it opens on
+*Select existing* VCN and subnet, which on a fresh tenancy means an empty, required
+Subnet field. Choose **Create new virtual cloud network** and **Create new public
+subnet**, and take the auto-filled names. Create a **Reserved Public
 IP and attach it immediately** — do not plan to convert an ephemeral one later
 (chapter 4 explains why). Then `ssh ubuntu@<ip>`, add a `Host` block to `~/.ssh/config`,
 and read chapters 3 and 6 anyway for the capacity and idle-reclamation realities, which
@@ -298,10 +304,28 @@ semester, so save three things now: your **username**, your **password** (in a p
 manager, not a text file), and your **tenancy name** — the sign-in page asks for the
 tenancy name and it is the one people forget.
 
-<!-- TODO-SCREENSHOT: images/ch01-console-home.png — the console landing page after first sign-in; tenancy name, account email, and any OCID cropped or blurred -->
+What you land on is the console **Home** page. Three things on it are worth knowing
+before you go any further.
+
+![The Oracle Cloud console Home page after signing in: the amber Free Tier account banner across the top, the region name at the top right of the dark toolbar, and the Build panel on the right listing Create a VM instance under Compute](images/ch01-console-home.png)
+
+**The amber banner at the top.** Every page of this console carries a **Free Tier
+account** banner saying you are in a Free Trial and that when the trial is over your
+account is limited to Always Free resources. **That is the good news written in a scary
+color.** It is the day-30 story from step 1.2, exactly as you already read it: the trial
+credit ends, the Always Free machine keeps running, nothing is charged. The banner never
+goes away. Stop reading it as a warning.
+
+**The region, top right.** Next to the search box, the dark bar names the region your
+account lives in — the permanent choice from step 1.1, now printed on every page.
+
+**The Build panel, right-hand side.** It lists things you can make. The first entry,
+under **Compute**, is **Create a VM instance**. That link is the front door to chapter 3.
+You do not need it yet.
 
 **You know this worked when…** you sign out and sign back in successfully using only what
-you saved. Do this now, once. It takes a minute and saves you an evening.
+you saved, and land back on this Home page. Do this now, once. It takes a minute and
+saves you an evening.
 
 **With your AI assistant**
 
@@ -474,11 +498,11 @@ An **instance** is one virtual computer. This is the chapter where you get yours
 | Shape | `VM.Standard.A1.Flex` (the Ampere arm64 shape) |
 | Processors | **4 OCPU** |
 | Memory | **24 GB** |
-| Image (operating system) | **Ubuntu 24.04 LTS**, the **aarch64** build |
+| Image (operating system) | **Canonical Ubuntu 24.04** |
 | Boot volume | grown well beyond the default — around **145 GB** |
-| Networking | whatever the wizard suggests. Do not change it. |
+| Networking | a **new** virtual cloud network and a **new public subnet** — the wizard builds both for you, but only after you ask it to (step 3.6) |
 
-Three things to understand before you click:
+Four things to understand before you click:
 
 **Take the whole allowance.** 4 OCPU and 24 GB is the entire Always Free compute
 allowance, spent on one machine. You could split it into four small machines instead.
@@ -489,61 +513,235 @@ on this node. A model that gives useful answers needs room to think. A 1 GB mach
 cannot host one; this machine can. If you take a smaller shape now to save trouble, you
 will rebuild it later. Take the full allowance today.
 
-**Choose Ubuntu, not Oracle Linux.** Oracle offers its own Linux, and it works, but
-your login name there is `opc` and roughly every tutorial and every AI answer on the
-internet assumes Ubuntu and the login name `ubuntu`. Choosing Ubuntu means the help you
-find matches the machine you have. That is worth more than any technical difference at
-this stage.
+**Choose Ubuntu, not Oracle Linux.** The wizard starts you on Oracle's own Linux, and it
+works, but your login name there is `opc` and roughly every tutorial and every AI answer
+on the internet assumes Ubuntu and the login name `ubuntu`. Choosing Ubuntu means the
+help you find matches the machine you have. That is worth more than any technical
+difference at this stage.
+
+**The architecture comes from the shape, not the image.** You will not see "arm64" or
+"aarch64" printed beside the Ubuntu version you choose. Your machine is arm64 because you
+pick the **Ampere** shape in step 3.4. There is a trap hiding in this — step 3.3 spells
+it out, so read that step before you click anything on the image screen.
 
 > A machine this size is not a demo. On this exact specification, a full compiler
 > toolchain builds itself from source overnight, unattended. It is a real computer.
 
-### Step 3.1 — Open the instance-creation wizard
+### How this wizard works
 
-In the console, go to the section for **Compute**, then **Instances**, and start
-creating a new instance.
+Creating an instance is not one long page. It is a **four-step flow**, and the steps are
+numbered on screen:
 
-ASK-OPERATOR[Confirm the exact console menu path and button label to reach the
-create-instance wizard, and capture it — the navigation menu wording drifts.]
+**1 Basic information → 2 Security → 3 Networking → 4 Storage**
 
-<!-- TODO-SCREENSHOT: images/ch03-create-wizard-top.png — the top of the create-instance wizard: name field, compartment, and availability domain selector; tenancy/compartment names blurred -->
+After the fourth step comes a **Review** pane that shows every choice on one page, and
+**that** is where the **Create** button lives.
 
-**You know this worked when…** you are on a form asking you to name the instance. Name
-it something you'll recognize — `sldllm-node` is fine. The name is for you; it is not
-the address.
+At the bottom of every step there is a progress bar reading **Tasks Completed 0 of 4**
+(then 1 of 4, and so on), with **Cancel**, **View estimated cost**, **Previous** and
+**Next** beside it. **Nothing is created until you press Create on the Review pane.**
+Until then you can press **Previous** as often as you like, change your mind, and nothing
+has happened. Knowing that makes the whole wizard much less frightening.
 
-### Step 3.2 — Choose the image and shape
+Steps 3 and 4 are marked **Required**, which is the console telling you it will not let
+you finish until you have visited them.
 
-Two choices on this screen, and they are the two that matter most in this guide.
+### Watch for the SSH key panel
 
-1. **Image**: change it to **Ubuntu 24.04**, and make sure you pick the **aarch64**
-   build. If you leave the default you may get the wrong operating system entirely.
-2. **Shape**: change it to **VM.Standard.A1.Flex**, then set the sliders or fields to
-   **4 OCPU** and **24 GB** of memory.
+Somewhere in this wizard the console shows a panel headed **Add SSH keys**. This is the
+moment chapter 2 was for. It offers four choices:
 
-<!-- TODO-SCREENSHOT: images/ch03-image-ubuntu-aarch64.png — the image selection panel with Ubuntu 24.04 aarch64 chosen and the architecture label visible -->
-<!-- TODO-SCREENSHOT: images/ch03-shape-a1flex.png — the shape panel with VM.Standard.A1.Flex selected and the OCPU/memory controls set to 4 and 24 -->
+- **Generate a key pair for me** — don't. You already have one, and this one downloads a
+  key through your browser.
+- **Upload public key file (.pub)** — drag your `id_ed25519.pub` file onto the drop area,
+  or click to pick it. The simplest option if you can find the file.
+- **Paste public key** — paste the single line beginning `ssh-ed25519` that you put on
+  your clipboard in step 2.4.
+- **No SSH keys** — never. This is how you end up with a machine you cannot log into.
 
-**You know this worked when…** the summary on this screen reads back all four facts to
-you: Ubuntu 24.04, aarch64 (or arm64), `VM.Standard.A1.Flex`, 4 OCPU / 24 GB. Read them
-back to yourself before continuing. A wrong architecture here means everything you
-build later will refuse to run on your device.
+Either of the two middle options is right. Pick whichever you find easier.
 
-### Step 3.3 — Leave the networking alone
+![The Add SSH keys panel: the four options — generate a pair, upload a .pub file, paste a public key, or no SSH keys — with upload chosen and an uploaded file listed underneath](images/ch03-ssh-keys.png)
 
-Further down, the wizard offers networking settings. It will create a virtual network,
-a public subnet, an internet gateway, and a rule that lets SSH reach your machine —
-all of it, correctly, by itself.
+If you upload or paste the **private** key by mistake, stop. Delete both key files,
+generate a new pair, and use the new one. A private key that has been handed to anything
+is no longer private.
 
-**Change nothing here.** Building a network by hand first is the classic way people
-strand themselves with a machine they cannot reach. Accept the defaults and make sure
-the option to assign a public address is on.
+*You know this worked when…* the panel lists your uploaded file, or shows a pasted key
+beginning `ssh-ed25519`. If it refuses your paste, you almost certainly copied a line
+break into the middle of it — copy the file again and paste it as one unbroken line.
 
-<!-- TODO-SCREENSHOT: images/ch03-networking-defaults.png — the wizard's networking section with its create-new-VCN defaults and the public-IP option enabled; any pre-existing network names blurred -->
+ASK-OPERATOR[Which of the wizard's steps contains the **Add SSH keys** panel? The
+captured frame is cropped to the panel itself, and the panel does not appear in the
+captured frames for step 1 (Basic information), step 2 (Security) or step 4 (Storage) —
+so it is probably below the fold on step 3 (Networking), but that has not been seen.
+Confirm, and this section moves into that step.]
 
-**You know this worked when…** the networking section says it will *create* a new
-virtual cloud network and subnet for you, and shows that your instance will get a
-public address.
+### Step 3.1 — Open the wizard
+
+From the console **Home** page, look at the **Build** panel on the right. Under
+**Compute**, click **Create a VM instance**.
+
+<details>
+<summary>Another way in, if the Home page looks different</summary>
+
+Open the **menu** (the three stacked lines at the top left of the console), then choose
+**Compute**, then **Instances**, and start creating an instance from there. Both routes
+land on the same wizard.
+</details>
+
+**You know this worked when…** you are on a page headed **Create compute instance**, the
+first section reads **1 Basic information**, and the bar at the bottom says **Tasks
+Completed 0 of 4**.
+
+### Step 3.2 — Step 1 of 4: Basic information
+
+![Step 1 of the Create compute instance wizard: the Name and compartment fields, the Placement section with its Ampere A1 warning and three availability-domain cards, the Image and shape section showing Oracle Linux 9 as the default image, and the Tasks Completed 0 of 4 bar at the bottom](images/ch03-create-wizard-top.png)
+
+**Name.** The console has already filled this in with a date stamp, something like
+`instance-20260901-2104`. Replace it with something you'll recognize — `sldllm-node` is
+fine. The name is for you; it is not the address, and nothing depends on it.
+
+**Create in compartment.** Leave this alone. A compartment is a folder for resources;
+your account already has one and it is already selected.
+
+**Placement.** Below that sits a row of **availability domain** cards — **AD 1**, **AD 2**,
+**AD 3**. An availability domain is a separate chunk of the data center. One is selected
+for you.
+
+Read the amber **Warning** box just above those cards. It says, in Oracle's own words,
+that you can create Ampere A1 instances in **any** availability domain. That single
+sentence is worth remembering: whichever card is highlighted, it is not the wrong one.
+(Come back to this when you read the out-of-capacity box in step 3.8.)
+
+Leave **Advanced options** closed. You do not need anything in there.
+
+**You know this worked when…** the Name field holds your name for the machine and exactly
+one availability-domain card is highlighted.
+
+### Step 3.3 — Still step 1: change the image to Ubuntu
+
+Scroll down to **Image and shape**. The **image** is the operating system; the **shape**
+is the hardware. They are two separate choices on the same step, and you are changing
+both.
+
+The image the wizard starts with is **Oracle Linux 9**. Change it: click **Change image**.
+
+A panel called **Select an image** opens with a grid of operating-system tiles — Oracle
+Linux, **Ubuntu**, Red Hat, CentOS, Windows and others. Click the **Ubuntu** tile
+(published by Canonical). A list of Ubuntu images appears underneath.
+
+Click the row named exactly:
+
+```
+Canonical Ubuntu 24.04
+```
+
+Then click **Select image**.
+
+![The Select an image panel: the operating-system tiles with Ubuntu selected, and the image list below it showing several Canonical Ubuntu rows including 22.04 Minimal aarch64, with Canonical Ubuntu 24.04 selected](images/ch03-image-ubuntu.png)
+
+> **The trap, and it catches good students.** One of the other rows in that list is called
+> **Canonical Ubuntu 22.04 Minimal aarch64**. It is the only row with `aarch64` in its
+> name, and you have just spent two chapters learning that `aarch64` is the thing you
+> want — so it looks like the right answer. **It is not.** It is an older Ubuntu, and
+> "Minimal" means pieces you will want have been left out. Your machine becomes arm64 in
+> step 3.4, when you choose the Ampere shape, not here. Take the plain
+> **Canonical Ubuntu 24.04** row and ignore the word `aarch64` entirely on this screen.
+
+**You know this worked when…** the Image section reads **Canonical Ubuntu 24.04** where it
+used to say Oracle Linux 9.
+
+### Step 3.4 — Still step 1: change the shape to Ampere
+
+Just below the image, find **Change shape**.
+
+A panel called **Browse all shapes** opens.
+
+1. Leave the machine type on **Virtual machine** (not Bare metal machine).
+2. Under **Shape series**, click the **Ampere** tile — the one described as an Arm-based
+   processor. This is the choice that makes your machine arm64.
+3. In the list underneath, select **VM.Standard.A1.Flex**. It carries a badge reading
+   **Always Free-eligible** — that badge is your receipt that this costs nothing.
+4. The row expands into two boxes: **Number of OCPUs** and **Amount of memory (GB)**. Set
+   them to **4** and **24**. They may already read 4 and 24; if so, leave them.
+5. Click **Select shape**.
+
+![The Browse all shapes panel: the Ampere shape series selected, VM.Standard.A1.Flex with its Always Free-eligible badge, the OCPU and memory columns reading 4 (80 max) and 24 (512 max), and the expanded Number of OCPUs and Amount of memory fields set to 4 and 24](images/ch03-shape-a1flex.png)
+
+The panel also tells you what you are getting: a **3.0 GHz Ampere Altra** processor. The
+numbers in the OCPU and memory columns are written like `4 (80 max)` and `24 (512 max)` —
+the first number is what you are taking, the number in brackets is the largest the shape
+can ever be. You are not being limited to a scrap; 4 and 24 is simply the whole free
+allowance.
+
+**You know this worked when…** the Shape section reads **VM.Standard.A1.Flex** with 4
+OCPUs and 24 GB of memory, and the Image section still reads **Canonical Ubuntu 24.04**.
+Read both back to yourself. Then click **Next**.
+
+### Step 3.5 — Step 2 of 4: Security (read it, change nothing)
+
+This step is about firmware protections, and **its defaults are already what you want**.
+**Shielded instance** is switched on; leave it on.
+
+You will also see an amber warning saying the current instance settings prevent you from
+enabling **confidential computing**. That is normal and it is not about you: the step
+explains at the top that you can have shielded instances *or* confidential computing, not
+both, and you have the first one. Nothing is broken and nothing needs fixing.
+
+![Step 2 of the wizard, Security: the Shielded instance toggle switched on, the Secure Boot, Measured Boot and Trusted Platform Module toggles beneath it, and the amber notice saying the current instance settings prevent enabling confidential computing](images/ch03-security-defaults.png)
+
+**You know this worked when…** the **Shielded instance** toggle is on, you have changed
+nothing, and the bottom bar reads **Tasks Completed 1 of 4**. Click **Next**.
+
+### Step 3.6 — Step 3 of 4: Networking (the step that strands people)
+
+This is the step to slow down on. Every other step in this wizard has a sensible default.
+**This one does not**, and its default leads to a dead end that looks like your mistake.
+
+Here is the dead end, so you recognize it instantly:
+
+![Step 3 of the wizard, Networking, in its default state: Primary network set to Select existing virtual cloud network with an empty, grayed-out virtual cloud network dropdown, and Subnet set to Select existing subnet with an empty Subnet dropdown marked Required](images/ch03-networking-stuck.png)
+
+The wizard arrives with **Select existing virtual cloud network** and **Select existing
+subnet** already chosen. That is asking you to pick a network you already have — and on a
+brand-new account you have none. So the dropdowns are empty, the **Subnet** field says
+**Required** underneath it, and there is nothing on Earth you can choose to fill it. You
+cannot go forward and nothing tells you why.
+
+**You have not done anything wrong. You just have to ask for a network to be made.** Two
+radio buttons, and this step becomes easy:
+
+1. Under **Primary network**, click **Create new virtual cloud network**.
+2. Under **Subnet**, click **Create new public subnet**.
+
+The moment you do, the wizard fills the blanks in for you:
+
+![Step 3 of the wizard, Networking, after choosing both create-new options: New virtual cloud network name and New subnet name auto-filled with date-stamped names, a CIDR block of 10.0.0.0/24, and a warning that more options are available on the console's Networking pages](images/ch03-networking-resolved.png)
+
+- **New virtual cloud network name** — auto-filled, in the form `vcn-20260901-2115`. That
+  is just today's date and the time. **Keep it.** It is a name, not a setting, and you
+  will rarely type it again.
+- **New subnet name** — auto-filled the same way, `subnet-20260901-2115`. Keep that too.
+- **CIDR block** — filled in as `10.0.0.0/24`. That is the range of private addresses
+  inside your own network. Leave it exactly as it is.
+
+Two more things on this step:
+
+- **Leave the VNIC name box empty.** A **VNIC** is a virtual network card — the part of
+  the machine that holds addresses. Your instance gets one whether or not you name it.
+- Scroll down to **Public IPv4 address assignment** and make sure your instance will be
+  given a public IPv4 address. Without one it has no address on the internet and you
+  cannot reach it from your laptop.
+
+A **Warning** box may appear telling you that more networking options exist on the
+console's own Networking pages. That is information, not an error, and you can ignore it.
+Building the network by hand first is the classic way beginners end up with a machine they
+cannot reach — let the wizard do it.
+
+**You know this worked when…** both **Create new** options are selected, a virtual cloud
+network name and a subnet name are filled in for you, the CIDR block reads `10.0.0.0/24`,
+and the **Subnet** field is no longer demanding something you don't have. Click **Next**.
 
 <details>
 <summary><strong>Later:</strong> opening another port (for a web page or a device sending data)</summary>
@@ -559,8 +757,8 @@ to the node — you have to open that door.
 > why.
 
 **Door 1 — the network, in the console.** Add an **ingress rule** to the security list
-attached to your subnet, in the console's networking section: source `0.0.0.0/0`,
-protocol TCP, and the destination port you want.
+attached to the subnet the wizard made for you, in the console's networking section:
+source `0.0.0.0/0`, protocol TCP, and the destination port you want.
 
 <!-- TODO-SCREENSHOT: images/ch03-security-list-ingress.png — the security list ingress rule form, showing source CIDR, protocol, and destination port fields; VCN and compartment names blurred -->
 
@@ -606,48 +804,57 @@ is a door.
 > survived by rebooting.
 </details>
 
-### Step 3.4 — Paste your public key
+### Step 3.7 — Step 4 of 4: Storage — grow the boot volume
 
-The wizard asks for an SSH key. This is why chapter 2 came first. Paste the single line
-you copied — the one starting `ssh-ed25519` — into the paste box, or upload the `.pub`
-file.
+The **boot volume** is your machine's disk — the one the operating system lives on.
 
-If you paste the private key here by mistake, stop, delete both keys, and generate a
-new pair. Do not use a private key that has been pasted anywhere.
+The console tells you the default straight away: **46.6 GB**. That is enough to boot and
+not much else. To ask for more, switch on **Specify a custom boot volume size and
+performance setting**, then set **Boot volume size (GB)** to **145**.
 
-<!-- TODO-SCREENSHOT: images/ch03-ssh-key-paste.png — the add-SSH-keys panel with the paste option selected; any key material blurred -->
+Leave **Boot volume performance (VPU)** at **10**, which the panel calls **Balanced**.
+Leave in-transit encryption on. Ignore **Block volumes** below — you are not adding a
+second disk.
 
-**You know this worked when…** the console shows the key was accepted, and what it
-shows begins with `ssh-ed25519`. If the console rejects it, you probably pasted a line
-break in the middle — copy again and paste into one line.
+![The wizard's step 4 Storage: the custom boot volume toggle switched on, Boot volume size set to 145 GB, performance VPU 10 with its Balanced rating, and the Tasks Completed 3 of 4 bar](images/ch03-boot-volume.png)
 
-### Step 3.5 — Grow the boot volume
+The space costs nothing (it is inside the free storage allowance) and it is another
+Week 11 decision: model files are large, and so are the toolchains you will build.
+Filling a disk later is tedious to fix; asking for the space now is one number in one
+field.
 
-The **boot volume** is your machine's disk. The default is modest. There is a field to
-set a custom size — raise it to about **145 GB**.
+ASK-OPERATOR[Confirm the exact Always Free block-storage total to quote here, so students
+know the ceiling and don't request more than the allowance covers. The Storage step does
+NOT state it — it gives only the 46.6 GB default and a general "service limits apply"
+note — so this needs a source elsewhere in the console or in Oracle's free-tier page.]
 
-This costs nothing (it is inside the free storage allowance) and it is another Week 11
-decision: model files are large, and so are the toolchains you will build. Filling a
-disk later is tedious to fix; asking for the space now is one number in one field.
+**You know this worked when…** the boot volume size field reads **145** instead of 46.6,
+and the bar at the bottom says **Tasks Completed 3 of 4**. Click **Next**.
 
-ASK-OPERATOR[Confirm the exact Always Free block-storage total to quote here, so
-students know the ceiling and don't request more than the allowance covers.]
+### Step 3.8 — Review, then create
 
-<!-- TODO-SCREENSHOT: images/ch03-boot-volume-size.png — the boot volume section with the custom size field filled in -->
+The last pane is **Review**. It lists back every choice you made, each section with an
+**Edit** button beside it, and the bar reads **Tasks Completed 4 of 4**.
 
-**You know this worked when…** the boot volume size field reads your chosen number
-instead of the default.
+**Read it. This is the last cheap moment.** Check four lines in particular:
 
-### Step 3.6 — Create it
+| Section | It should say |
+|---|---|
+| Image → Operating system | **Canonical Ubuntu 24.04** |
+| Shape → Shape | **VM.Standard.A1.Flex** |
+| Shape → Shape build | Virtual machine, **4 core OCPU, 24 GB memory** |
+| Placement → Availability domain | one of AD-1, AD-2, AD-3 — any of them is fine |
 
-Click the button that creates the instance, and wait. Provisioning takes a few minutes.
+![The wizard's Review pane listing Basic information, Placement, Image, Shape and Management, with Canonical Ubuntu 24.04 and VM.Standard.A1.Flex at 4 core OCPU and 24 GB, the Tasks Completed 4 of 4 bar, and the Create button](images/ch03-review.png)
 
-<!-- TODO-SCREENSHOT: images/ch03-instance-running.png — the instance detail page with state RUNNING and the public IP visible; OCID, tenancy name, and the IP address itself blurred -->
+If any line is wrong, click the **Edit** button on that section, fix it, and come back.
+Nothing has been built yet.
 
-**You know this worked when…** the instance page shows the state **RUNNING** (usually
-green) and displays a **public IP address** — four numbers separated by dots. Write that
-address down. Chapter 4 will replace it with a permanent one, and chapter 5 will use it
-to log in.
+Then press **Create**. (Ignore **Save as stack** — that is for people automating this,
+and you are doing it once.)
+
+**You know this worked when…** the review page's four lines above match what you asked
+for, and pressing **Create** takes you to a page for your new instance.
 
 <details>
 <summary><strong>"Out of capacity" — read this, it is normal</strong></summary>
@@ -660,10 +867,13 @@ moves hour to hour. It is not your account, your card, or a mistake you made.
 
 What actually works, in order:
 
-1. **Try a different availability domain.** If your region offers more than one, the
-   wizard lets you pick; they have separate capacity.
-2. **Retry at odd hours.** Early morning and late night in your region are genuinely
-   better. Retrying is free and costs you nothing but a click.
+1. **Retry, and retry at odd hours.** This is the one that gets students their machine.
+   Early morning and late night in your region are genuinely better. Retrying is free and
+   costs you nothing but a click.
+2. **Don't burn your week hopping availability domains.** Step 3.2's warning said it: you
+   can create Ampere A1 instances in *any* availability domain, so the card you picked is
+   not what's blocking you. Trying another one is a reasonable thing to do once — it is
+   not a fix, and *when* you retry matters far more than *where*.
 3. **Take a smaller machine to get a foothold.** 2 OCPU / 12 GB often succeeds when
    4 / 24 doesn't. You can change the shape's size later, once you're in. A running
    small machine beats a perfect machine you don't have.
@@ -682,10 +892,35 @@ Paste-the-error pattern, for your assistant:
 > account. What does this mean and what are my options?
 </details>
 
+### Step 3.9 — Watch it being built
+
+You land on your instance's own page. Beside its name is a **status badge**, and it says
+**Provisioning** in amber. Oracle is building the machine. This takes a few minutes.
+
+The honest progress meter is the **Work requests** tab on that page. It lists one
+operation, **Create instance**, with a state and a percentage that climbs.
+
+![The instance page during provisioning: the amber Provisioning badge beside the instance name, and the Work requests tab showing the Create instance operation In progress at 15 percent](images/ch03-provisioning-work-request.png)
+
+Wait. Reload if you like. The badge turns green.
+
+![The same instance page once building has finished: a green Running badge beside the instance name, and the Create instance work request showing Succeeded at 100 percent](images/ch03-instance-running.png)
+
+**You know this worked when…** the badge beside your instance's name reads **Running** in
+green, and the **Work requests** tab shows **Create instance** as **Succeeded**, 100%.
+That is your computer. It exists.
+
+Now find its address: open the **Details** tab on that same page and look for the
+**public IP address** — four numbers separated by dots. Write it down. Chapter 4 will
+replace it with a permanent one, and chapter 5 will use it to log in.
+
+<!-- TODO-SCREENSHOT: images/ch03-instance-details-ip.png — the instance page's Details tab with the Public IP address field in frame; the address itself, OCIDs, and tenancy/compartment names blurred -->
+
 **With your AI assistant**
 
-> I'm creating a free-tier Oracle Cloud instance: shape VM.Standard.A1.Flex, 4 OCPU,
-> 24 GB RAM, Ubuntu 24.04 for aarch64, with the boot volume enlarged. Explain what each
+> I'm creating a free-tier Oracle Cloud instance: the shape is VM.Standard.A1.Flex with
+> 4 OCPU and 24 GB of RAM, the image is Canonical Ubuntu 24.04, and I enlarged the boot
+> volume. The shape is an Ampere arm64 processor. Explain what each
 > of those five things is, in plain language, as if I've never made a virtual machine
 > before. Then tell me what an "availability domain" is and why an out-of-capacity error
 > is common on this free tier. Save this conversation — your coursework in this class is
@@ -800,7 +1035,7 @@ ssh ubuntu@<your-address>
 ```
 
 Read that command: connect **as the user `ubuntu`**, **at** that address. The login name
-is `ubuntu` because you chose the Ubuntu image; that was step 3.2 paying off.
+is `ubuntu` because you chose the Ubuntu image; that was step 3.3 paying off.
 
 ### Step 5.2 — The machine introduces itself
 
@@ -829,7 +1064,8 @@ computer now. Everything you type goes there.
 - **Times out / no response:** almost always the address. Check it against the instance
   page. Also confirm the instance state is RUNNING.
 - **"Permission denied (publickey)":** the far machine doesn't recognize your key.
-  Confirm you pasted the **public** key in step 3.4, and that you're connecting as
+  Confirm it was the **public** key you pasted when the chapter 3 wizard asked for an
+  SSH key, and that you're connecting as
   `ubuntu`, not as your laptop username.
 - **It asks for a password:** it should not, and no password will work. Same cause as
   above — the key isn't matching.
@@ -883,7 +1119,7 @@ df -h
 ```
 
 How much disk you have. Look for the large number matching the boot volume you asked
-for in step 3.5.
+for in step 3.7.
 
 <!-- TODO-SCREENSHOT: images/ch05-df-h.png — df -h output with the root filesystem's size visible -->
 

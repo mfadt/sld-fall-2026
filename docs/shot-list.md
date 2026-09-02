@@ -4,9 +4,11 @@ Phase 2 capture plan for [`oracle-ampere-node.md`](oracle-ampere-node.md). One r
 frame. Frames land in `docs/images/` and the draft's matching
 `<!-- TODO-SCREENSHOT: ... -->` comment is replaced by the image at capture time.
 
-**30 frames total** — 6 captured, 24 pending. 19 browser/console frames, 11 terminal
-frames. Chapter 1 was captured 2026-09-01 from a live fresh signup; every other frame
-is still to shoot.
+**35 frames total** — 18 captured, 17 pending. 24 browser/console frames, 11 terminal
+frames. Chapter 1 is complete and chapter 3's main path is captured end to end, from
+opening the wizard to a Running instance. Everything still pending is a terminal frame,
+a chapter 4–7 console frame, or one of chapter 3's two side paths (out-of-capacity,
+opening a port).
 
 ## Capture rules
 
@@ -39,12 +41,35 @@ harvested off those screens (the US$300-plus-Always-Free split, one account per 
 the tenancy-name and home-region permanence, and the virtual/prepaid card refusal) are now
 console-verified rather than inherited.
 
-One chapter 1 frame remains: **frame 7, the console landing page after first sign-in**,
-which the fresh signup did not reach. It can be shot from either tenancy — it is a
-post-signup screen — so it does not need a second fresh account.
-
 Chapters 2–7 may be captured from the existing tenancy; nothing left on the list depends
 on the account being new.
+
+## Capture session 2 (2026-09-01) — chapter 1 closed, chapter 3 corrected
+
+Twelve more frames landed: the console Home page (closing chapter 1) and eleven from the
+create-instance wizard, which is now captured end to end — wizard open, image, shape,
+security, networking, storage, review, provisioning, Running. Three things the live
+console said that the draft had wrong, all now fixed in the guide:
+
+1. **The wizard is a four-step stepped flow** — 1 Basic information, 2 Security,
+   3 Networking, 4 Storage — with **Previous**/**Next** and a *Tasks Completed N of 4*
+   progress bar, not the single scrolling page the draft assumed. Chapter 3 is now
+   structured as those four steps.
+2. **The Networking step has no usable default.** It opens on *Select existing virtual
+   cloud network* + *Select existing subnet*, which on a fresh tenancy is a dead end: an
+   empty, **required** Subnet dropdown. The student must select **Create new virtual
+   cloud network** and **Create new public subnet**. That correction added a frame
+   (the stuck state) — recognizing it is the lesson.
+3. **The four steps are followed by a fifth pane, Review, and the Create button is
+   there** — not at the bottom of Storage. The progress bar still counts to 4 of 4.
+
+Two screens were not on the original list at all and needed frames of their own: the
+**Security** step, and the **Review** pane.
+
+Still open in chapter 3: **which step contains the Add SSH keys panel.** The panel itself
+is captured; its location is not, and the guide carries it as an unplaced section with an
+ASK-OPERATOR rather than a guess. Also still open: the Always Free block-storage total —
+the Storage step does *not* state it, so it needs another source.
 
 ---
 
@@ -58,30 +83,90 @@ on the account being new.
 | 4 | 1 | `ch01-address-region.png` | captured | The **Address Information** step and — the reason for the frame — the left sidebar summary showing **Home Region** | Street address, city, ZIP, phone number, username/email, tenancy name (region and state may stay) |
 | 5 | 1 | `ch01-card-verification.png` | captured | **Payment/Identity Verification — You will not be charged**: the verification-hold note, the virtual/prepaid/single-use refusal, the logo-debit-card acceptance, *Thank you for verifying your details* with the green check, the **Agreement** box and **Start my free trial** | All card digits, expiry, cardholder name; username and tenancy name in the sidebar. Instructor drives this screen |
 | 6 | 1 | `ch01-provisioning.png` | captured | The full-bleed *Please wait while we finish setting up your account…* screen — chapter 1's closing image | Nothing account-identifying should be in frame; check the browser chrome |
-| 7 | 1 | `ch01-console-home.png` | **pending** | The console landing page after first sign-in, with the region indicator legible | Tenancy name, account email/avatar, any OCID, any resource names |
+| 7 | 1 | `ch01-console-home.png` | **captured** | Console **Home** after first sign-in: the amber *Free Tier account / You are in a Free Trial* banner, the region name in the top bar, and the **Build** panel's **Create a VM instance** link | Tenancy name, account email/avatar, any OCID, any resource names |
 | 8 | 2 | `ch02-keygen-macos.png` | pending | macOS Terminal running `ssh-keygen -t ed25519`: the file-location prompt, passphrase prompt, and the fingerprint block | Fingerprint string, randomart square, local username inside the key path |
 | 9 | 2 | `ch02-keygen-windows.png` | pending | The same command in Windows PowerShell — the point is that it is identical | Fingerprint, randomart, Windows username in the path |
 | 10 | 2 | `ch02-public-key.png` | pending | `cat ~/.ssh/id_ed25519.pub` output as one line, with the `ssh-ed25519` prefix legible | The key body; the trailing `user@host` comment; local username in the path |
-| 11 | 3 | `ch03-create-wizard-top.png` | pending | Top of the create-instance wizard: name field, compartment selector, availability-domain selector | Compartment/tenancy names, any OCID |
-| 12 | 3 | `ch03-image-ubuntu-aarch64.png` | pending | Image selection with **Ubuntu 24.04** chosen and the **aarch64/arm64** architecture label visible in the same frame | Tenancy/compartment names |
-| 13 | 3 | `ch03-shape-a1flex.png` | pending | Shape panel with **VM.Standard.A1.Flex** selected and the OCPU/memory controls reading **4** and **24 GB**; any "Always Free eligible" marking | Tenancy/compartment names |
-| 14 | 3 | `ch03-networking-defaults.png` | pending | The networking section in its **untouched default state**: create-new-VCN/subnet defaults and the public-IP option enabled | Any pre-existing VCN/subnet names from the capture tenancy, OCIDs |
-| 15 | 3 | `ch03-ssh-key-paste.png` | pending | The add-SSH-keys panel with the paste option selected, showing where the public key goes | All key material; the file name if it contains a username |
-| 16 | 3 | `ch03-boot-volume-size.png` | pending | The boot-volume section with the custom-size field filled in, plus any nearby text stating the free allowance | Tenancy/compartment names |
-| 17 | 3 | `ch03-instance-running.png` | pending | Instance detail page: state **RUNNING** and the public-IP field present in frame | The IP address itself, instance OCID, tenancy/compartment, availability-domain identifier if tenancy-specific |
-| 18 | 3 | `ch03-out-of-capacity.png` | pending | The out-of-capacity error exactly as the console presents it, so a student recognizes it instantly | Any request/trace identifiers in the message, tenancy names |
-| 19 | 3 | `ch03-security-list-ingress.png` | pending | The security-list ingress-rule form: source CIDR, protocol, destination-port fields | VCN/security-list names, compartment, OCIDs, any existing rules with real addresses |
-| 20 | 3 | `ch03-iptables-open-port.png` | pending | A terminal **on the node**: the `sudo iptables -I INPUT 5 -p tcp --dport <port> -j ACCEPT` command, then a listing of the INPUT chain with the new ACCEPT rule sitting **above** the REJECT rule — the whole point of the frame is that ordering | Hostname suffix after `ubuntu@`, any addresses in the rule listing or scrollback, anything in prior scrollback |
-| 21 | 4 | `ch04-reserved-ip-create.png` | pending | The create-reserved-public-IP form **and** the resulting entry in the reserved-IP list showing an available, unattached state | The address, compartment name, OCID |
-| 22 | 4 | `ch04-vnic-ipv4-addresses.png` | pending | The VNIC's IPv4 Addresses list **before** the change, with the ephemeral public IP entry visible, and enough breadcrumb to show the Instance → Attached VNICs → VNIC path | All addresses (public and private), VNIC OCID, instance name if tenancy-identifying |
-| 23 | 4 | `ch04-assign-reserved.png` | pending | The edit dialog with the reserved public IP being selected/assigned | All addresses, OCIDs, reservation name if it identifies the tenancy |
-| 24 | 5 | `ch05-host-key-prompt.png` | pending | The first-connection authenticity prompt with the `yes/no` question visible | The fingerprint string, the host address, local username in the prompt |
-| 25 | 5 | `ch05-uname-aarch64.png` | pending | The `ubuntu@` prompt, the typed `uname -m`, and `aarch64` on the next line — the payoff frame, keep it tight | Hostname suffix after `ubuntu@` if tenancy-identifying, any address in scrollback |
-| 26 | 5 | `ch05-htop.png` | pending | `htop` running with **4 CPU meters** and the **~24 GB** memory total clearly readable | Hostname in the header, any usernames beyond `ubuntu`/`root` in the process list |
-| 27 | 5 | `ch05-df-h.png` | pending | `df -h` output with the root filesystem's enlarged size visible | Hostname in prompt |
-| 28 | 6 | `ch06-ssh-config.png` | pending | The `~/.ssh/config` `Host` block open in an editor, showing `Host` / `HostName` / `User` lines | The `HostName` address, local username in the file path and title bar |
-| 29 | 6 | `ch06-instance-actions.png` | pending | The instance action menu showing **Stop / Reboot / Terminate** together in one frame | Instance name, OCID, tenancy/compartment, IP |
-| 30 | 7 | `ch07-node-at-work.png` | pending | A terminal on the node doing real work — a build or install running, ideally with all 4 cores busy — as the closing payoff | Hostname suffix, address, any project paths that identify a real repo |
+| 11 | 3 | `ch03-create-wizard-top.png` | **captured** | Wizard **step 1 Basic information**: Name and compartment fields, **Placement** with its *Ampere A1 in any availability domain* warning and the three AD cards, the default image (Oracle Linux 9), and the *Tasks Completed 0 of 4* bar | Instance name, compartment/tenancy names, any OCID |
+| 12 | 3 | `ch03-image-ubuntu.png` | **captured** | **Select an image**: the OS tiles with **Ubuntu** chosen, and the image rows — including the decoy **Canonical Ubuntu 22.04 Minimal aarch64** — with **Canonical Ubuntu 24.04** selected | Compartment/tenancy names |
+| 13 | 3 | `ch03-shape-a1flex.png` | **captured** | **Browse all shapes**: the **Ampere** series tile, **VM.Standard.A1.Flex** with its **Always Free-eligible** badge, the OCPU/memory columns, and the expanded **4** / **24** fields | Compartment/tenancy names |
+| 14 | 3 | `ch03-security-defaults.png` | **captured** | Wizard **step 2 Security**: **Shielded instance** on by default, the Secure Boot / Measured Boot / TPM toggles, and the amber confidential-computing notice that looks alarming and is not | Nothing account-identifying should be in frame |
+| 15 | 3 | `ch03-networking-stuck.png` | **captured** | Wizard **step 3 Networking** untouched: *Select existing virtual cloud network* + *Select existing subnet*, empty dropdowns, **Subnet** marked **Required**. The dead end students must recognize | Compartment names in the two compartment dropdowns, any pre-existing VCN/subnet names, OCIDs |
+| 16 | 3 | `ch03-networking-resolved.png` | **captured** | The same step after selecting **Create new virtual cloud network** + **Create new public subnet**: auto-filled `vcn-`/`subnet-` names, **CIDR block 10.0.0.0/24**, empty VNIC name | Compartment names, OCIDs |
+| 17 | 3 | `ch03-ssh-keys.png` | **captured** | The **Add SSH keys** panel: all four options (generate for me / upload `.pub` / paste / no keys) with upload chosen and a file listed | The uploaded file's name, all key material. **Still needed: which wizard step this panel sits on** — the frame is cropped to the panel |
+| 18 | 3 | `ch03-boot-volume.png` | **captured** | Wizard **step 4 Storage**: the custom-size toggle on, **Boot volume size 145 GB**, VPU **10** / *Balanced*, the stated **46.6 GB** default, and the *Tasks Completed 3 of 4* bar | Account avatar; compartment names |
+| 19 | 3 | `ch03-review.png` | **captured** | The **Review** pane: Basic information / Placement / Image / Shape / Management read back, with **Canonical Ubuntu 24.04**, **VM.Standard.A1.Flex**, *4 core OCPU, 24 GB memory*, the *Tasks Completed 4 of 4* bar and the **Create** button | Instance name, compartment name, account avatar |
+| 20 | 3 | `ch03-provisioning-work-request.png` | **captured** | The instance page mid-build: the amber **Provisioning** badge beside the name, and the **Work requests** tab showing *Create instance* **In progress**, 15% | Instance name if tenancy-identifying, OCIDs, account avatar |
+| 21 | 3 | `ch03-instance-running.png` | **captured** | The same page after the build: the green **Running** badge and *Create instance* **Succeeded**, 100% — the pair with frame 20 is the whole beat | As above. Note this frame is the **Work requests** tab, so it carries no IP address |
+| 22 | 3 | `ch03-instance-details-ip.png` | pending | The instance page's **Details** tab with the **Public IP address** field in frame — the address students must write down | The address itself, instance OCID, tenancy/compartment, AD identifier |
+| 23 | 3 | `ch03-out-of-capacity.png` | pending (opportunistic — cannot be staged) | The out-of-capacity error exactly as the console presents it, so a student recognizes it instantly | Any request/trace identifiers in the message, tenancy names |
+| 24 | 3 | `ch03-security-list-ingress.png` | pending | The security-list ingress-rule form: source CIDR, protocol, destination-port fields | VCN/security-list names, compartment, OCIDs, any existing rules with real addresses |
+| 25 | 3 | `ch03-iptables-open-port.png` | pending | A terminal **on the node**: the `sudo iptables -I INPUT 5 -p tcp --dport <port> -j ACCEPT` command, then a listing of the INPUT chain with the new ACCEPT rule sitting **above** the REJECT rule — the whole point of the frame is that ordering | Hostname suffix after `ubuntu@`, any addresses in the rule listing or scrollback, anything in prior scrollback |
+| 26 | 4 | `ch04-reserved-ip-create.png` | pending | The create-reserved-public-IP form **and** the resulting entry in the reserved-IP list showing an available, unattached state | The address, compartment name, OCID |
+| 27 | 4 | `ch04-vnic-ipv4-addresses.png` | pending | The VNIC's IPv4 Addresses list **before** the change, with the ephemeral public IP entry visible, and enough breadcrumb to show the Instance → Attached VNICs → VNIC path | All addresses (public and private), VNIC OCID, instance name if tenancy-identifying |
+| 28 | 4 | `ch04-assign-reserved.png` | pending | The edit dialog with the reserved public IP being selected/assigned | All addresses, OCIDs, reservation name if it identifies the tenancy |
+| 29 | 5 | `ch05-host-key-prompt.png` | pending | The first-connection authenticity prompt with the `yes/no` question visible | The fingerprint string, the host address, local username in the prompt |
+| 30 | 5 | `ch05-uname-aarch64.png` | pending | The `ubuntu@` prompt, the typed `uname -m`, and `aarch64` on the next line — the payoff frame, keep it tight | Hostname suffix after `ubuntu@` if tenancy-identifying, any address in scrollback |
+| 31 | 5 | `ch05-htop.png` | pending | `htop` running with **4 CPU meters** and the **~24 GB** memory total clearly readable | Hostname in the header, any usernames beyond `ubuntu`/`root` in the process list |
+| 32 | 5 | `ch05-df-h.png` | pending | `df -h` output with the root filesystem's enlarged size visible | Hostname in prompt |
+| 33 | 6 | `ch06-ssh-config.png` | pending | The `~/.ssh/config` `Host` block open in an editor, showing `Host` / `HostName` / `User` lines | The `HostName` address, local username in the file path and title bar |
+| 34 | 6 | `ch06-instance-actions.png` | pending | The instance action menu showing **Stop / Reboot / Terminate** together in one frame | Instance name, OCID, tenancy/compartment, IP |
+| 35 | 7 | `ch07-node-at-work.png` | pending | A terminal on the node doing real work — a build or install running, ideally with all 4 cores busy — as the closing payoff | Hostname suffix, address, any project paths that identify a real repo |
+
+## Per-frame notes, capture session 2
+
+- **7 · `ch01-console-home.png`** — closes chapter 1. Also answered the wizard menu-path
+  question: the primary route is **Home → Build → Create a VM instance**; the hamburger
+  menu → **Compute → Instances** is the alternate, and is now a `<details>` box rather
+  than the main path. The amber Free-Tier banner in this frame is the one that appears on
+  every console page; the guide explains it here, once.
+- **11 · `ch03-create-wizard-top.png`** — established the stepped flow (numbered
+  **1 Basic information**, footer *Tasks Completed 0 of 4*, Previous/Next). Placement
+  offers **three** AD cards, and Oracle's own warning above them says Ampere A1 instances
+  can be created in **any** availability domain — cited twice in the guide: in step 3.2
+  and in the out-of-capacity box, where it demotes AD-hopping in favour of retry timing.
+- **12 · `ch03-image-ubuntu.png`** — filename changed from the planned
+  `ch03-image-ubuntu-aarch64.png`, because **there is no aarch64 label on the 24.04 row**.
+  The default OS is Oracle Linux 9; the student clicks **Change image** → **Ubuntu** tile
+  → the **Canonical Ubuntu 24.04** row. The list also offers **Canonical Ubuntu 22.04
+  Minimal aarch64**, which is a decoy: architecture follows the *shape*, not the image
+  row. The guide now carries that as an explicit warning.
+- **13 · `ch03-shape-a1flex.png`** — reached via **Change shape → Browse all shapes →
+  Ampere**. The **Always Free-eligible** badge is the student's receipt; OCPU and memory
+  read `4 (80 max)` and `24 (512 max)`, and the expanded fields are already 4 and 24.
+- **14 · `ch03-security-defaults.png`** — a frame the original list did not have. Step 2
+  needs about two sentences in the guide: the defaults are already right (Shielded
+  instance on), the confidential-computing warning is normal, click Next.
+- **15 · `ch03-networking-stuck.png`** — the frame that carries the correction. Nothing
+  in the console tells the student what is wrong; the empty **Required** Subnet field is
+  the only signal. Shoot the pair together or neither reads.
+- **16 · `ch03-networking-resolved.png`** — replaces the planned
+  `ch03-networking-defaults.png`, which was named for an assumption that turned out to be
+  false. Auto-filled names are date-stamped (`vcn-YYYYMMDD-HHMM`); the guide tells
+  students to keep them. **Gap:** the **Public IPv4 address assignment** section sits
+  below the fold in this frame, so the state of its control is not captured. The guide
+  therefore tells students to scroll down and check it, without describing the control.
+  Fold it into this frame on a re-shoot if the wizard is opened again.
+- **17 · `ch03-ssh-keys.png`** — the panel is headed **Add SSH keys** and offers four
+  options: *Generate a key pair for me*, *Upload public key file (.pub)*, *Paste public
+  key*, *No SSH keys*. The guide steers students to upload or paste and warns off the
+  other two. **The frame is cropped to the panel, so its step is still unknown** — it is
+  not on the captured views of steps 1, 2 or 4, which points at step 3 below the fold.
+  That is an inference, not an observation, and it stays an ASK-OPERATOR.
+- **18 · `ch03-boot-volume.png`** — replaces the planned `ch03-boot-volume-size.png`.
+  Step 4 states the default boot volume as **46.6 GB**, which gives the guide a real
+  before/after (46.6 → 145). It does **not** state the Always Free block-storage total,
+  so that ASK-OPERATOR stays open and needs a different source.
+- **19 · `ch03-review.png`** — a whole pane the draft did not know existed: after step 4
+  comes **Review**, and the **Create** button lives there, not on Storage. It reads every
+  choice back with per-section **Edit** buttons, which makes it the guide's last cheap
+  moment to catch a wrong image or shape. *Shape build* spells out "4 core OCPU, 24 GB
+  memory" — the cleanest verification line in the chapter.
+- **20 + 21 · `ch03-provisioning-work-request.png` / `ch03-instance-running.png`** — a
+  before/after pair on the instance page: amber **Provisioning** badge with the work
+  request *In progress* at 15%, then green **Running** with *Succeeded* at 100%. Both are
+  the **Work requests** tab, so **neither shows a public IP** — hence new frame 22 on the
+  **Details** tab, which is where students actually get their address.
 
 ---
 
@@ -89,7 +174,8 @@ on the account being new.
 
 | Ch | Question | Nearest frame |
 |----|----------|---------------|
-| 3 | Exact console menu path and button label to reach the create-instance wizard | 11 |
-| 3 | Exact Always Free block-storage total to quote as the boot-volume ceiling | 16 |
-| 4 | Exact console path and labels for **creating** a Reserved Public IP (the attach-side path is already confirmed) | 21 |
+| 3 | ~~Exact console menu path and button label to reach the create-instance wizard~~ **RESOLVED 2026-09-01 (frame 7):** Home → **Build** → **Create a VM instance**; alternate route hamburger menu → **Compute** → **Instances** | 7 |
+| 3 | **Which wizard step contains the *Add SSH keys* panel?** Not on the captured views of steps 1, 2 or 4; likely below the fold on step 3, but unobserved. The guide's SSH-key section is unplaced until this is answered | 17 |
+| 3 | Exact Always Free block-storage total to quote as the boot-volume ceiling. **Not on the Storage step** (it states only the 46.6 GB default and "service limits apply") — needs another source | 18 |
+| 4 | Exact console path and labels for **creating** a Reserved Public IP (the attach-side path is already confirmed) | 26 |
 | 6 | Does Oracle publish a specific idle threshold for reclamation that can be quoted, or does the guide stay qualitative? | — |
