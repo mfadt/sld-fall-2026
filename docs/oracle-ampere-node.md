@@ -3,11 +3,18 @@
 **Week 3 homework support · PSAM 5600 B, Fall 2026**
 
 <!--
-DRAFT — Phase 1 (text only). Screenshots are captured in Phase 2 and live in
-docs/images/. Every frame this guide needs is marked below as:
+DRAFT — Phase 2 (capture) well advanced. Screenshots live in docs/images/ and are
+tracked, one row per frame, in docs/shot-list.md.
+
+Frames still to shoot are marked inline as:
   <!-- TODO-SCREENSHOT: images/chNN-slug.png — what the frame must show -- >
-and is listed with its redaction requirements in docs/shot-list.md.
-Items marked ASK-OPERATOR[...] are facts to confirm before publishing.
+Every remaining one is a nice-to-have: each chapter's main path is illustrated end
+to end, and nothing outstanding blocks publication.
+
+ASK-OPERATOR[...] markers are facts to confirm before publishing. As of 2026-09-01
+there are NONE LEFT — the block-storage ceiling and the idle-reclamation threshold
+were the last two, and both are closed (see the shot list's ASK-OPERATOR table).
+Re-introduce a marker rather than guessing if a new unknown appears.
 -->
 
 By the end of this guide you will "own" a real computer that lives in a data center,
@@ -780,15 +787,62 @@ to the node — you have to open that door.
 > and nothing happens: your page just never loads, with no error to read. This is the
 > most predictable "but I did everything right" in the whole guide, and now you know
 > why.
+>
+> You do not have to take this from us. Oracle prints it on the page you are about to
+> visit, in one line under the heading: *"Instance traffic is controlled by firewall
+> rules on each Instance in addition to this Security List."* **"In addition to"** is the
+> whole lesson.
 
-**Door 1 — the network, in the console.** Add an **ingress rule** to the security list
-attached to the subnet the wizard made for you, in the console's networking section:
-source `0.0.0.0/0`, protocol TCP, and the destination port you want.
+**Door 1 — the network, in the console.**
 
-<!-- TODO-SCREENSHOT: images/ch03-security-list-ingress.png — the security list ingress rule form, showing source CIDR, protocol, and destination port fields; VCN and compartment names blurred -->
+Getting to this page is a walk. From the **menu** (three stacked lines, top left):
+**Networking → Virtual cloud networks →** your VCN (the `vcn-`-and-a-date one the wizard
+made) **→** its **default security list → Security rules** tab.
 
-*You know this worked when…* the new rule appears in the security list, showing your
-port number.
+What you land on is worth reading before you change anything, because it explains
+something you already experienced:
+
+![The Default Security List page, Security rules tab: an Ingress Rules table with three default rules — TCP from 0.0.0.0/0 to destination port 22 described as SSH Remote Login Protocol, and two ICMP rules — above them the Add Ingress Rules button](images/ch03-security-list-rules.png)
+
+Three rules are already there, and the first one is the reason chapter 5 worked at all:
+**source `0.0.0.0/0`, protocol TCP, destination port `22`**, described as *SSH Remote
+Login Protocol*. Source `0.0.0.0/0` means "from anywhere on the internet." Nobody set
+that up — the wizard's default network came with SSH already open, which is why you
+logged in without ever touching a firewall. (The other two rules are ICMP, the protocol
+behind `ping` and some necessary network plumbing. Leave them alone.)
+
+Now add yours. Click **Add Ingress Rules**.
+
+![The Add Ingress Rules form, empty: a Stateless toggle switched off, Source Type set to CIDR, an empty Source CIDR field marked Required, IP Protocol set to TCP, empty Source Port Range and Destination Port Range fields, a Description field, and the Another Ingress Rule and Add Ingress Rules buttons](images/ch03-security-list-ingress.png)
+
+The form starts out almost right. Only two fields need you:
+
+- **Stateless** — leave it **off**. Off means the firewall remembers the conversation and
+  lets the replies back out on its own, which is what you want. On means you would have
+  to write a second rule going the other way.
+- **Source Type** — leave on **CIDR**.
+- **Source CIDR** — the one required field, and it starts empty. Type `0.0.0.0/0` for
+  "reachable from anywhere," which is what you need if you want to open the page on your
+  phone or show it in class. If you only ever want to reach it from one place, put that
+  place's address here instead — narrower is safer.
+- **IP Protocol** — already **TCP**. Correct for a web page or an API.
+- **Source Port Range** — leave it empty. That means "any", and it refers to the port on
+  *your laptop's* end, which you neither know nor care about.
+- **Destination Port Range** — **your port**. This is the one people get backwards: the
+  destination is the port on the *node*, the one your service is listening on.
+- **Description** — optional, and worth thirty seconds. Write what it is for. In eight
+  weeks, `sensor API for final project` will be the difference between confidently
+  deleting a rule and leaving a door open because you can't remember.
+
+Then click **Add Ingress Rules** at the bottom.
+
+> The form in the frame above is deliberately blank and was never submitted — it is there
+> so you recognize the screen, not so you copy values off it. Fill in your own **Source
+> CIDR** and **Destination Port Range**, and submit yours.
+
+*You know this worked when…* you are back on the **Ingress Rules** table and there are
+now **four** rows instead of three, with your port number in the **Destination Port
+Range** column.
 
 **Door 2 — the machine, over SSH.** The image arrives with firewall rules already
 loaded: it accepts SSH on port 22, replies to pings, keeps conversations you started —
@@ -843,15 +897,34 @@ second disk.
 
 ![The wizard's step 4 Storage: the custom boot volume toggle switched on, Boot volume size set to 145 GB, performance VPU 10 with its Balanced rating, and the Tasks Completed 3 of 4 bar](images/ch03-boot-volume.png)
 
-The space costs nothing (it is inside the free storage allowance) and it is another
-Week 11 decision: model files are large, and so are the toolchains you will build.
-Filling a disk later is tedious to fix; asking for the space now is one number in one
-field.
+The space costs nothing and it is another Week 11 decision: model files are large, and so
+are the toolchains you will build. Filling a disk later is tedious to fix; asking for the
+space now is one number in one field.
 
-ASK-OPERATOR[Confirm the exact Always Free block-storage total to quote here, so students
-know the ceiling and don't request more than the allowance covers. The Storage step does
-NOT state it — it gives only the 46.6 GB default and a general "service limits apply"
-note — so this needs a source elsewhere in the console or in Oracle's free-tier page.]
+#### Where 145 comes from, and the ceiling you are working under
+
+The wizard never tells you how much disk you are allowed, which makes "145" look like a
+number we invented. It isn't. Oracle's free-tier page lists the storage allowance, and
+the **Block Volume Storage** card is the one that governs your disk:
+
+![The Services available on Oracle Cloud Free Tier page filtered to Storage, showing the Always Free cards including Block Volume Storage with an allowance of up to 2 block volumes, 200 GB total, plus 5 volume backups](images/ch03-free-tier-storage.png)
+
+> **Always Free — Up to 2 block volumes, 200 GB total. Plus 5 volume backups.**
+
+Two limits, and **both** of them apply to you:
+
+- **200 GB in total.** Your boot volume counts toward this. At **145 GB** you have taken
+  most of it and left yourself about 55 GB of headroom — room to add a second disk later,
+  or to grow, without hitting the wall.
+- **At most 2 block volumes.** This is the limit people don't see coming, and it is
+  another reason **one generous machine beats several small ones**. Every instance needs
+  a boot volume, so two volumes means *at most two machines*, ever — before you have
+  added a single extra disk to either of them. Four small nodes were never actually
+  available to you.
+
+You could ask for the full 200 GB here. We suggest 145 because it leaves you a second
+volume's worth of room for a decision you haven't made yet, and because you can grow a
+boot volume later but cannot shrink one.
 
 **You know this worked when…** the boot volume size field reads **145** instead of 46.6,
 and the bar at the bottom says **Tasks Completed 3 of 4**. Click **Next**.
@@ -1269,8 +1342,28 @@ Reserved public IPs**. Your row's **VNIC** column no longer shows a dash — it 
 your machine's network card. That dash disappearing is the same event seen from the
 address's side, and step 4.3 is what made it meaningful.
 
-Finally, your instance's own **Details** tab now shows the reserved address as its public
-IP — the address you will type in chapter 5.
+#### The view from outside — and where you'll look from now on
+
+One last look, and it is the one you will actually use for the rest of the semester. Go
+to **Compute → Instances**, the plain list of your machines.
+
+![The Instances list page: the Always Free allowance warning banner across the top, and one instance row showing the name, a green Running state, a populated Public IP column, the private IP beside it, the VM.Standard.A1.Flex shape, and 4 OCPUs and 24 GB](images/ch04-instance-list-with-ip.png)
+
+This is the same page whose amber banner gave you the free-allowance arithmetic back in
+chapter 3. Now read the row itself: **Running**, a **Public IP** — your reserved address,
+in its own column — the **Private IP** beside it, then **VM.Standard.A1.Flex**, **4**
+OCPUs, **24** GB. Everything you asked for across three chapters, read back to you in a
+single line.
+
+That **Public IP** column is where this chapter lands. When you come back in Week 6 having
+forgotten your address, this is the page to open: one click from the console home, no tabs
+to dig through, no VNIC to find. The six-door walk was a one-time trip.
+
+**You know this worked when…** the **Public IP** column on the Instances list holds an
+address instead of a dash, and it matches the address in your notes.
+
+Your instance's own **Details** tab shows the same address, alongside the
+`Username: ubuntu` you will need in chapter 5.
 
 <!-- TODO-SCREENSHOT: images/ch03-instance-details-ip.png — the instance page's Details tab with the Public IP address field populated; the address itself, OCIDs, and tenancy/compartment names blurred. CROSS-WIRED: this is the same frame chapter 3 step 3.9 needs — capture once, insert in both places. -->
 
@@ -1407,6 +1500,12 @@ You will not be asked again.
 `ubuntu@` followed by your instance's name and ending in `:~$`. That prompt is the
 verification: **you are typing on the far computer now.** Everything you type goes there
 until you type `exit`.
+
+> Worth noticing: **you opened no firewall and configured no ports to get here.** The
+> network the wizard built for you in step 3.6 came with one door already open — SSH on
+> port 22, from anywhere — which you can go and look at any time. Chapter 3's
+> "opening another port" box shows you that rule sitting in the security list, and it is
+> where you will go when your project needs a second door.
 
 <details>
 <summary>Typed <code>yes</code> before you read it? Here's how to see it again</summary>
@@ -1643,6 +1742,12 @@ Three different words that sound similar and mean very different things:
 There is no undo for terminate. Read the confirmation dialog before you click it — it
 is the only truly dangerous button in the console.
 
+> **There is a safety net, if you set it up.** The same free allowance that gave you your
+> disk (step 3.7) also includes **5 volume backups** — snapshots of your disk that survive
+> the machine. This guide does not teach them, but they exist, they are free, and they are
+> worth asking your assistant about once your project has something in it you would hate
+> to lose.
+
 <!-- TODO-SCREENSHOT: images/ch06-instance-actions.png — the instance action menu showing Stop / Reboot / Terminate options; instance name and OCID blurred -->
 
 **You know this worked when…** you can say out loud which of those three you would use
@@ -1652,11 +1757,14 @@ to save power over winter break (stop), and which you would never click by accid
 ### Step 6.3 — Log in once a week (this is not optional)
 
 Oracle reclaims **idle** Always Free machines. This is a real published policy, not a
-rumor. A student who sets this node up in Week 3 and ignores it until Week 11 may find
-it stopped — or gone.
+rumor. A student who sets this node up in Week 3 and ignores it until Week 11 may find it
+stopped — or gone.
 
-ASK-OPERATOR[Confirm whether Oracle publishes a specific idle threshold (CPU % over
-how many days) that we can quote here, or whether we keep this qualitative.]
+Don't go looking for the exact rule. Oracle does not publish a number you can plan
+against — no "below X% processor use for Y days" you could satisfy with a clever trick —
+and any specific threshold you find on a forum is somebody's guess. **Treat it as: a
+machine nobody uses is a machine at risk.** That is both the honest version and, as it
+happens, the useful one.
 
 The fix is a habit, not a setting:
 

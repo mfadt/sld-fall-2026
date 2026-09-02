@@ -4,15 +4,21 @@ Phase 2 capture plan for [`oracle-ampere-node.md`](oracle-ampere-node.md). One r
 frame. Frames land in `docs/images/` and the draft's matching
 `<!-- TODO-SCREENSHOT: ... -->` comment is replaced by the image at capture time.
 
-**40 frames total** — 27 captured, 12 pending, 1 optional. 28 browser/console frames,
-12 terminal frames. Chapter 1 is complete; chapter 3's main path is captured end to end
-(wizard open → Running instance); **chapter 4 is now complete, create *and* attach**; and
+**43 frames total** — 31 captured, 11 pending, 1 optional. 32 browser/console frames,
+11 terminal frames. Chapter 1 is complete; chapter 3's main path is captured end to end
+(wizard open → Running instance) **and its open-a-port box is now fully illustrated**;
+**chapter 4 is complete, create *and* attach, closing on the Instances list**; and
 chapter 5's front door — the fingerprint question and the first login — is captured.
-Everything still pending is a chapter 2/5/6/7 terminal frame, chapter 3's two side paths
-(out-of-capacity, opening a port), or frame 22, the instance **Details** tab with the
-address populated.
 
-Note: 13 `TODO-SCREENSHOT` markers cover these 12 pending frames — frame 22 is
+**Everything still pending is a terminal frame** (chapters 2, 3, 5, 6, 7), plus two
+console frames that cannot be forced: frame 23 (the instance **Details** tab, now
+non-blocking — see its row) and frame 24 (out-of-capacity, which cannot be staged at
+all).
+
+**Nothing pending blocks publication.** Every chapter's main path is illustrated end to
+end; what remains would deepen chapters that already work.
+
+Note: 12 `TODO-SCREENSHOT` markers cover these 11 pending frames — frame 23 is
 referenced from two places (see its row).
 
 ## Capture rules
@@ -33,7 +39,7 @@ referenced from two places (see its row).
    teaches that range as `10.0.0.0/24`, and they identify nothing.)
 3a. **Read every blur back at 4× zoom before saving.** A hand-placed blur bar that misses
    its text by 30px is invisible at browser scale and perfectly legible in the committed
-   PNG. This has happened once (frame 29, session 3) and it is the only redaction failure
+   PNG. This has happened once (frame 31, session 3) and it is the only redaction failure
    mode that survives a careful eye.
 4. **Crop tight.** Frame the control being described plus enough surrounding chrome to
    locate it. Full-window screenshots carry identifiers into the corners.
@@ -89,8 +95,9 @@ of step 3 Networking**, below the IPv6 section and that step's Advanced options,
 collapsed *Storage 4* and *Review* rows beneath it. The guide's SSH-key section now sits
 inside step 3.6 with an explicit "keep scrolling" beat, and that ASK-OPERATOR is struck.
 
-Still open in chapter 3: the Always Free block-storage total — the Storage step does *not*
-state it, so it needs another source.
+Still open in chapter 3 at the end of session 2: the Always Free block-storage total —
+the Storage step does *not* state it. **Resolved in session 4** from Oracle's public
+free-tier page (frame 19).
 
 ---
 
@@ -116,28 +123,31 @@ state it, so it needs another source.
 | 16 | 3 | `ch03-networking-resolved.png` | **captured** | The same step after selecting **Create new virtual cloud network** + **Create new public subnet**: auto-filled `vcn-`/`subnet-` names, **CIDR block 10.0.0.0/24**, empty VNIC name | Compartment names, OCIDs |
 | 17 | 3 | `ch03-ssh-keys.png` | **captured** | The **Add SSH keys** panel — **at the bottom of step 3 Networking** — with all four options (generate for me / upload `.pub` / paste / no keys), upload chosen and a 99-byte `.pub` listed | The uploaded file's name, all key material |
 | 18 | 3 | `ch03-boot-volume.png` | **captured** | Wizard **step 4 Storage**: the custom-size toggle on, **Boot volume size 145 GB**, VPU **10** / *Balanced*, the stated **46.6 GB** default, and the *Tasks Completed 3 of 4* bar | Account avatar; compartment names |
-| 19 | 3 | `ch03-review.png` | **captured** | The **Review** pane: Basic information / Placement / Image / Shape / Management read back, with **Canonical Ubuntu 24.04**, **VM.Standard.A1.Flex**, *4 core OCPU, 24 GB memory*, the *Tasks Completed 4 of 4* bar and the **Create** button | Instance name, compartment name, account avatar |
-| 20 | 3 | `ch03-provisioning-work-request.png` | **captured** | The instance page mid-build: the amber **Provisioning** badge beside the name, and the **Work requests** tab showing *Create instance* **In progress**, 15% | Instance name if tenancy-identifying, OCIDs, account avatar |
-| 21 | 3 | `ch03-instance-running.png` | **captured** | The same page after the build: the green **Running** badge and *Create instance* **Succeeded**, 100% — the pair with frame 20 is the whole beat | As above. Note this frame is the **Work requests** tab, so it carries no IP address |
-| 22 | 3+4 | `ch03-instance-details-ip.png` | pending | The instance page's **Details** tab with the **Public IP address** field populated. **Cross-wired: one frame, two homes** — chapter 3 step 3.9 (find your address) and chapter 4 step 4.4 (the reserved address is attached). Shoot it *after* chapter 4's attach, when the field actually holds the reserved address. **Frame generously:** the same tab carries the full image name (`Canonical-Ubuntu-24.04-aarch64-…`, cited in step 3.9) and the **Instance access** section's `Username: ubuntu` (cited in step 5.1) — one frame can serve all three | The address itself, instance OCID, tenancy/compartment, AD identifier |
-| 23 | 3 | `ch03-out-of-capacity.png` | pending (opportunistic — cannot be staged) | The out-of-capacity error exactly as the console presents it, so a student recognizes it instantly | Any request/trace identifiers in the message, tenancy names |
-| 24 | 3 | `ch03-security-list-ingress.png` | pending | The security-list ingress-rule form: source CIDR, protocol, destination-port fields | VCN/security-list names, compartment, OCIDs, any existing rules with real addresses |
-| 25 | 3 | `ch03-iptables-open-port.png` | pending | A terminal **on the node**: the `sudo iptables -I INPUT 5 -p tcp --dport <port> -j ACCEPT` command, then a listing of the INPUT chain with the new ACCEPT rule sitting **above** the REJECT rule — the whole point of the frame is that ordering | Hostname suffix after `ubuntu@`, any addresses in the rule listing or scrollback, anything in prior scrollback |
-| 26 | 4 | `ch04-reserved-ip-list-empty.png` | **captured** | The **Reserved public IPv4 addresses** page reached via Networking → IP management → Reserved public IPs, **empty** (*No items to display*), with the **Reserve public IP address** button — the student's before-state | Compartment name in the applied-filters chip, account avatar |
-| 27 | 4 | `ch04-reserved-ip-create.png` | **captured** | The **Reserve public IP address** form: name field, both compartment selectors, **IP address source: Oracle**, collapsed Tags, and the submit button | The name typed in, both compartment names, account avatar |
-| 28 | 4 | `ch04-reserved-ip-available.png` | **captured** | The list after reserving: one row, state **Available** in green, and **dashes in the VNIC and IP pool columns** — the create-first checkpoint the chapter leans on | The reservation name, the address itself, compartment chip |
-| 29 | 4 | `ch04-networking-tab.png` | **captured** | The instance's **Networking** tab: the **Primary VNIC** panel with **Public IPv4 address** `–` beside a real **Private IPv4 address**, and — at the bottom — the **Attached VNICs** table with its single row, the **Primary VNIC** chip, and the row's **⋮**. Wrong floor #1 | Internal FQDN, the row's **MAC address** and truncated **FQDN** cell, compartment names, account avatar |
-| 30 | 4 | `ch04-vnic-details.png` | **captured** | The VNIC's **Details** tab: **VNIC Information** left, **Primary IP Information** right with **Public IP address** and **Public IP OCID** both `–`, and the tab row **Details / IP administration / Monitoring / Security / Tags**. Wrong floor #2 — read-only | MAC address, compartment, VNIC OCID, private-IP OCID, FQDN |
-| 31 | 4 | `ch04-attach-edit-dialog.png` | **captured** | The **Edit Private IP Address** panel: **Public IP type** radios (**No public IP / Ephemeral public IP / Reserved public IP**) with Reserved selected, **Select Existing Reserved IP Address** vs **Create new Reserved IP Address**, the compartment + reservation dropdowns, the **Route Table** radios, and **Update** | FQDN, both dropdown values (compartment and reservation name) |
-| 32 | 4 | `ch04-ip-administration-attached.png` | **captured** | The **IP administration** tab after the attach: the **IPv4 addresses** row showing the private address **(Primary IP)** *and* a public address marked **(Reserved)** — plus the open **⋮** menu (Copy ×3, **Edit**, Manage tags, Reserve IPv4 address) showing where Edit lives | The public address itself, FQDN |
-| 33 | 5 | `ch05-ssh-fingerprint-prompt.png` | **captured** | The first connection: *"The authenticity of host … can't be established"*, the **ED25519 key fingerprint** line, *"This key is not known by any other names"*, and the **(yes/no/[fingerprint])** question | The fingerprint string, the host address, the key path and local username in the typed command |
-| 34 | 5 | `ch05-ssh-first-login.png` | **captured** | The whole first login: *"Warning: Permanently added … to the list of known hosts"*, the banner **"Welcome to Ubuntu 24.04.4 LTS (GNU/Linux 6.17.0-1020-oracle aarch64)"**, the system-information block (**Usage of /: 1.4% of 139.41GB**, **IPv4 address for enp0s6**), and the new **`ubuntu@…:~$`** prompt | The host address, the **"Last login … from"** source address (it is the *student's* location), the key path in the typed command |
-| 35 | 5 | `ch05-uname-aarch64.png` | **optional — covered by frame 34** | Was the architecture payoff frame. Frame 34's welcome banner already prints `aarch64`, so this is no longer needed to make the point; `uname -m` stays in the prose as a reinforcement command. Shoot only if a spare tight frame is wanted | Hostname suffix after `ubuntu@`, any address in scrollback |
-| 36 | 5 | `ch05-htop.png` | pending | `htop` running with **4 CPU meters** and the **~24 GB** memory total clearly readable | Hostname in the header, any usernames beyond `ubuntu`/`root` in the process list |
-| 37 | 5 | `ch05-df-h.png` | pending | `df -h` output with the root filesystem's enlarged size visible | Hostname in prompt |
-| 38 | 6 | `ch06-ssh-config.png` | pending | The `~/.ssh/config` `Host` block open in an editor, showing `Host` / `HostName` / `User` lines | The `HostName` address, local username in the file path and title bar |
-| 39 | 6 | `ch06-instance-actions.png` | pending | The instance action menu showing **Stop / Reboot / Terminate** together in one frame | Instance name, OCID, tenancy/compartment, IP |
-| 40 | 7 | `ch07-node-at-work.png` | pending | A terminal on the node doing real work — a build or install running, ideally with all 4 cores busy — as the closing payoff | Hostname suffix, address, any project paths that identify a real repo |
+| 19 | 3 | `ch03-free-tier-storage.png` | **captured** | Oracle's public **Services available on Oracle Cloud Free Tier** page, filtered to **Storage**: the **Block Volume Storage** card reading *"Always Free — Up to 2 block volumes, 200 GB total. Plus 5 volume backups"* — the ceiling behind the guide's 145 GB recommendation. Adjacent cards (Object Storage 20 GB, Archive 20 GB) are in frame and optional to cite | Nothing tenancy-specific — this is a public marketing page, signed out. Crop the browser chrome |
+| 20 | 3 | `ch03-review.png` | **captured** | The **Review** pane: Basic information / Placement / Image / Shape / Management read back, with **Canonical Ubuntu 24.04**, **VM.Standard.A1.Flex**, *4 core OCPU, 24 GB memory*, the *Tasks Completed 4 of 4* bar and the **Create** button | Instance name, compartment name, account avatar |
+| 21 | 3 | `ch03-provisioning-work-request.png` | **captured** | The instance page mid-build: the amber **Provisioning** badge beside the name, and the **Work requests** tab showing *Create instance* **In progress**, 15% | Instance name if tenancy-identifying, OCIDs, account avatar |
+| 22 | 3 | `ch03-instance-running.png` | **captured** | The same page after the build: the green **Running** badge and *Create instance* **Succeeded**, 100% — the pair with frame 20 is the whole beat | As above. Note this frame is the **Work requests** tab, so it carries no IP address |
+| 23 | 3+4 | `ch03-instance-details-ip.png` | **pending — NON-BLOCKING** | The instance page's **Details** tab with the **Public IP address** field populated. **Cross-wired: one frame, two homes** — chapter 3 step 3.9 (find your address) and chapter 4 step 4.4. **No longer blocks anything:** frame 34 (Instances list) now carries the populated-address proof, and chapter 4 closes on it. Keep this row for the *generous* version — the same tab also carries the full image name (`Canonical-Ubuntu-24.04-aarch64-…`, cited in step 3.9) and the **Instance access** section's `Username: ubuntu` (cited in step 5.1), so **one frame would picture all three citations at once**. Shoot it if there is time; ship without it if there isn't | The address itself, instance OCID, tenancy/compartment, AD identifier |
+| 24 | 3 | `ch03-out-of-capacity.png` | pending (opportunistic — cannot be staged) | The out-of-capacity error exactly as the console presents it, so a student recognizes it instantly | Any request/trace identifiers in the message, tenancy names |
+| 25 | 3 | `ch03-security-list-rules.png` | **captured** | The VCN's **Default Security List**, **Security rules** tab: the **Ingress Rules** table with the three defaults — **TCP, source `0.0.0.0/0`, destination port 22, *SSH Remote Login Protocol*** plus two ICMP rules — and the **Add Ingress Rules** button. Also carries the page's own two-door sentence: *"Instance traffic is controlled by firewall rules on each Instance in addition to this Security List"* | Compartment/tenancy names, OCIDs. The date-stamped `vcn-`/security-list name may stay — the guide already teaches that auto-naming pattern |
+| 26 | 3 | `ch03-security-list-ingress.png` | **captured** | The **Add Ingress Rules** form, **empty and never submitted**: **Stateless** toggle off, **Source Type CIDR**, empty **Source CIDR** marked *Required*, **IP Protocol TCP**, empty **Source Port Range** / **Destination Port Range**, **Description**, and the **+ Another Ingress Rule** / **Add Ingress Rules** buttons | Nothing filled in, by design — the frame is for recognition, and the guide tells students to supply their own values |
+| 27 | 3 | `ch03-iptables-open-port.png` | pending | A terminal **on the node**: the `sudo iptables -I INPUT 5 -p tcp --dport <port> -j ACCEPT` command, then a listing of the INPUT chain with the new ACCEPT rule sitting **above** the REJECT rule — the whole point of the frame is that ordering | Hostname suffix after `ubuntu@`, any addresses in the rule listing or scrollback, anything in prior scrollback |
+| 28 | 4 | `ch04-reserved-ip-list-empty.png` | **captured** | The **Reserved public IPv4 addresses** page reached via Networking → IP management → Reserved public IPs, **empty** (*No items to display*), with the **Reserve public IP address** button — the student's before-state | Compartment name in the applied-filters chip, account avatar |
+| 29 | 4 | `ch04-reserved-ip-create.png` | **captured** | The **Reserve public IP address** form: name field, both compartment selectors, **IP address source: Oracle**, collapsed Tags, and the submit button | The name typed in, both compartment names, account avatar |
+| 30 | 4 | `ch04-reserved-ip-available.png` | **captured** | The list after reserving: one row, state **Available** in green, and **dashes in the VNIC and IP pool columns** — the create-first checkpoint the chapter leans on | The reservation name, the address itself, compartment chip |
+| 31 | 4 | `ch04-networking-tab.png` | **captured** | The instance's **Networking** tab: the **Primary VNIC** panel with **Public IPv4 address** `–` beside a real **Private IPv4 address**, and — at the bottom — the **Attached VNICs** table with its single row, the **Primary VNIC** chip, and the row's **⋮**. Wrong floor #1 | Internal FQDN, the row's **MAC address** and truncated **FQDN** cell, compartment names, account avatar |
+| 32 | 4 | `ch04-vnic-details.png` | **captured** | The VNIC's **Details** tab: **VNIC Information** left, **Primary IP Information** right with **Public IP address** and **Public IP OCID** both `–`, and the tab row **Details / IP administration / Monitoring / Security / Tags**. Wrong floor #2 — read-only | MAC address, compartment, VNIC OCID, private-IP OCID, FQDN |
+| 33 | 4 | `ch04-attach-edit-dialog.png` | **captured** | The **Edit Private IP Address** panel: **Public IP type** radios (**No public IP / Ephemeral public IP / Reserved public IP**) with Reserved selected, **Select Existing Reserved IP Address** vs **Create new Reserved IP Address**, the compartment + reservation dropdowns, the **Route Table** radios, and **Update** | FQDN, both dropdown values (compartment and reservation name) |
+| 34 | 4 | `ch04-ip-administration-attached.png` | **captured** | The **IP administration** tab after the attach: the **IPv4 addresses** row showing the private address **(Primary IP)** *and* a public address marked **(Reserved)** — plus the open **⋮** menu (Copy ×3, **Edit**, Manage tags, Reserve IPv4 address) showing where Edit lives | The public address itself, FQDN |
+| 35 | 4 | `ch04-instance-list-with-ip.png` | **captured** | The **Instances** list after the attach: the row's **Public IP** column **populated** beside the **Private IP**, state **Running**, **VM.Standard.A1.Flex**, **4** OCPUs / **24** GB — and the Always Free allowance **Warning** banner across the top. Chapter 4's closing verification, and the page students will actually use to re-find their address | The public address itself, the applied-filters compartment chip, account avatar |
+| 36 | 5 | `ch05-ssh-fingerprint-prompt.png` | **captured** | The first connection: *"The authenticity of host … can't be established"*, the **ED25519 key fingerprint** line, *"This key is not known by any other names"*, and the **(yes/no/[fingerprint])** question | The fingerprint string, the host address, the key path and local username in the typed command |
+| 37 | 5 | `ch05-ssh-first-login.png` | **captured** | The whole first login: *"Warning: Permanently added … to the list of known hosts"*, the banner **"Welcome to Ubuntu 24.04.4 LTS (GNU/Linux 6.17.0-1020-oracle aarch64)"**, the system-information block (**Usage of /: 1.4% of 139.41GB**, **IPv4 address for enp0s6**), and the new **`ubuntu@…:~$`** prompt | The host address, the **"Last login … from"** source address (it is the *student's* location), the key path in the typed command |
+| 38 | 5 | `ch05-uname-aarch64.png` | **optional — covered by frame 37** | Was the architecture payoff frame. Frame 37's welcome banner already prints `aarch64`, so this is no longer needed to make the point; `uname -m` stays in the prose as a reinforcement command. Shoot only if a spare tight frame is wanted | Hostname suffix after `ubuntu@`, any address in scrollback |
+| 39 | 5 | `ch05-htop.png` | pending | `htop` running with **4 CPU meters** and the **~24 GB** memory total clearly readable | Hostname in the header, any usernames beyond `ubuntu`/`root` in the process list |
+| 40 | 5 | `ch05-df-h.png` | pending | `df -h` output with the root filesystem's enlarged size visible | Hostname in prompt |
+| 41 | 6 | `ch06-ssh-config.png` | pending | The `~/.ssh/config` `Host` block open in an editor, showing `Host` / `HostName` / `User` lines | The `HostName` address, local username in the file path and title bar |
+| 42 | 6 | `ch06-instance-actions.png` | pending | The instance action menu showing **Stop / Reboot / Terminate** together in one frame | Instance name, OCID, tenancy/compartment, IP |
+| 43 | 7 | `ch07-node-at-work.png` | pending | A terminal on the node doing real work — a build or install running, ideally with all 4 cores busy — as the closing payoff | Hostname suffix, address, any project paths that identify a real repo |
 
 ## Per-frame notes, capture session 2
 
@@ -201,7 +211,7 @@ state it, so it needs another source.
   request *In progress* at 15%, then green **Running** with *Succeeded* at 100%. The work
   request ran **01:25:20 → 01:25:55 UTC, 35 seconds**, so the guide says "typically under
   a minute" rather than "a few minutes." Both frames are the **Work requests** tab, so
-  **neither shows a public IP** — hence new frame 22 on the **Details** tab, which is
+  **neither shows a public IP** — hence new frame 23 on the **Details** tab, which is
   where students actually get their address.
 
 ### Chapter 4, create-first half (same session)
@@ -219,7 +229,7 @@ state it, so it needs another source.
   those dashes as proof that the replacement exists before anything is removed, and
   generalises it once: make the replacement before you remove the original.
 
-Chapter 4's **attach** half was shot in session 3, below. The shared frame 22 is still
+Chapter 4's **attach** half was shot in session 3, below. The shared frame 23 is still
 outstanding.
 
 ---
@@ -243,7 +253,7 @@ pedagogy of the section, and step 4.4 is now built around it: each floor is a na
 "door" with its own verification, and the two decoys are labelled *wrong floor* in the
 prose before the student can waste time hunting for a control that isn't there.
 
-Frames 29 and 30 exist **to be recognized, not admired**. If either is ever re-shot, the
+Frames 31 and 32 exist **to be recognized, not admired**. If either is ever re-shot, the
 requirement is that the read-only `–` in the Public IP row stays legible; that dash is
 the whole point of the frame.
 
@@ -258,7 +268,7 @@ guides.
 
 ### Two more things the live console said
 
-- **The `IP lifetime` column lies, or at least lags.** Frame 32 was taken *after* a
+- **The `IP lifetime` column lies, or at least lags.** Frame 34 was taken *after* a
   successful attach and the column still read **Ephemeral**, while the **Public IP
   address** cell correctly read the address followed by **(Reserved)**. The guide's
   verification is therefore pinned to the `(Reserved)` marker, with an explicit
@@ -271,26 +281,26 @@ guides.
   *before* anything on the machine is touched. Inline creation collapses those two moments
   into one click.
 
-### Redaction defect found and fixed — frame 29
+### Redaction defect found and fixed — frame 31
 
 `ch04-networking-tab.png` arrived with its two blur bars on the Attached VNICs row
 **misaligned by roughly 30px**, sitting above the text they were meant to cover. The
 row's **MAC address** and a truncated **FQDN** fragment were fully legible. Both cells
 were re-redacted with solid blocks before the frame was committed; the rest of that
-frame's redactions (Internal FQDN, avatar) were correct, as were all of frames 30–34.
+frame's redactions (Internal FQDN, avatar) were correct, as were all of frames 32–37.
 
 **Rule this reinforces:** a blur that is *present* is not a blur that *lands*. Zoom into
 every redacted cell at capture time and read it back. Blur bars applied by hand drift,
 and a screenshot at browser scale hides a 30px offset completely.
 
-### Chapter 5's front door — frames 33 and 34
+### Chapter 5's front door — frames 36 and 37
 
-Frame 34 turned out to be unusually productive: five separate teaching facts, all
+Frame 37 turned out to be unusually productive: five separate teaching facts, all
 console-verified, from one screenshot.
 
 - **`aarch64` is in the welcome banner**: *"Welcome to Ubuntu 24.04.4 LTS (GNU/Linux
   6.17.0-1020-oracle aarch64)"*. Students verify the architecture **before running any
-  command**, which makes frame 35 (`uname -m`) redundant as proof — it is now marked
+  command**, which makes frame 38 (`uname -m`) redundant as proof — it is now marked
   optional, and `uname -m` survives in the prose as a reinforcement command.
 - **`Usage of /: 1.4% of 139.41GB`** — the 145 GB boot volume reads as ~139 GB. The guide
   now heads off "where did my disk go?" with the units/overhead explanation, and gives the
@@ -307,7 +317,7 @@ console-verified, from one screenshot.
   redact it in their own screenshots before posting one in the class repo. This belongs on
   the blanket redaction list for every future terminal frame.
 
-Frame 33 carries one cosmetic wrinkle worth knowing before a re-shoot: the captured
+Frame 36 carries one cosmetic wrinkle worth knowing before a re-shoot: the captured
 command includes `-i ~/.ssh/…`, which the guide's own instructions do not use. The prose
 now notes the difference in one sentence rather than pretending it isn't there. A re-shoot
 should use the plain `ssh ubuntu@<address>` form.
@@ -333,9 +343,83 @@ TODO marker.
    5.1 so students see that the console told them the login name, rather than taking the
    guide's word for it.
 
-If frame 22 is ever shot, facts 2 and 3 are on that same Details tab — capture enough of
+If frame 23 is ever shot, facts 2 and 3 are on that same Details tab — capture enough of
 it to show the image name and the Instance access section, and all three of chapter 3's
 and 5's text citations gain a picture for free.
+
+---
+
+## Capture session 4 (2026-09-01) — the arc closes, and the port box gets its pictures
+
+Four frames (19, 25, 26, 35). **This is the session that took the guide from "publishable
+with gaps" to "no gap that blocks publication" — and it empties the ASK-OPERATOR list.**
+
+### 35 · `ch04-instance-list-with-ip.png` — chapter 4's closing verification
+
+The **Instances** list after the attach, with the **Public IP** column **populated**. This
+is the after-state that closes the arc, and it is better than the frame it substitutes
+for (23): a student re-finding their address in Week 6 goes to the *list*, not to a
+VNIC's IP administration tab. Chapter 4 now ends there, on a single row that reads back
+**Running**, the public address, the private address, **VM.Standard.A1.Flex**, **4**, and
+**24** — three chapters of decisions in one line.
+
+It also quietly re-cites the allowance banner from chapter 3: the same **Warning** banner
+is across the top of this page, which is where that quotation came from. The guide points
+at that on the way past.
+
+**Consequence for frame 23:** downgraded to **non-blocking**. It stays on the list because
+one generous Details-tab frame would picture the image name *and* `Username: ubuntu` *and*
+the address together — but nothing waits on it now.
+
+### 25 + 26 · the security-list pair — chapter 3's open-a-port box
+
+Both frames were shot on this path, which is worth recording because it is a walk:
+**hamburger → Networking → Virtual cloud networks → your VCN → the default security list
+→ Security rules tab → Add Ingress Rules.** The guide now prints that path rather than
+waving at "the console's networking section."
+
+**Frame 25 does double duty, and the second job is the better one.**
+
+1. *The obvious job:* it shows the three default ingress rules, so the student sees what
+   they are adding to.
+2. *The better job:* **the first default rule is why chapter 5 worked.** TCP, source
+   `0.0.0.0/0`, destination port **22**, described by Oracle as *SSH Remote Login
+   Protocol*. Nobody configured that — the wizard's default network shipped with SSH
+   already open. Chapter 5 now gets one sentence pointing at it ("you opened no firewall
+   to get here"), which turns an invisible convenience into a thing the student knows
+   about before they need to change it.
+
+**And the page states the two-door lesson in Oracle's own words**, in a single line under
+the heading: *"Instance traffic is controlled by firewall rules on each Instance in
+addition to this Security List."* The open-a-port box has always taught that the console
+rule and the on-node `iptables` rule are both required; it now quotes the console saying
+so. **"In addition to" is the whole lesson**, and having it in Oracle's voice rather than
+ours is worth more than another paragraph of explanation.
+
+**Frame 26 — the empty form.** Captured deliberately **blank and never submitted**. That
+was the right call and should be preserved on any re-shoot: the frame's job is
+recognition, and a form with someone else's port and CIDR in it invites copying. The
+guide now walks the fields with concrete guidance (`0.0.0.0/0` for from-anywhere;
+**Destination** Port Range is the port on the *node*, which is the one people reverse;
+Stateless stays off; Source Port Range stays empty) and says plainly that the pictured
+form was not submitted and the student submits their own.
+
+One field earned an extra sentence: **Description**. It is optional and everyone skips it.
+The guide argues for thirty seconds spent there, because in eight weeks it is the
+difference between confidently deleting a rule and leaving a door open out of uncertainty.
+
+### What is left, and why none of it blocks
+
+| Frame | Why it is still open |
+|---|---|
+| 8, 9, 10 (ch2 keygen ×2, public key) | Terminal frames, easy, need a clean shell |
+| 23 (instance Details) | Non-blocking — frame 35 covers the proof |
+| 24 (out-of-capacity) | **Cannot be staged.** Opportunistic only |
+| 27 (iptables ordering) | Terminal frame on the node; pairs with frame 26 |
+| 38 (uname) | **Optional** — frame 37's banner already prints `aarch64` |
+| 39, 40 (htop, df -h) | Terminal frames, "look at your computer" |
+| 41, 42 (ssh config, instance actions) | One editor frame, one console menu |
+| 43 (node at work) | The closing payoff image; wants a real build running |
 
 ### Redaction concern closed
 
@@ -347,12 +431,12 @@ The rule that stands: **no prose repeats it**, and the guide's text refers only 
 
 ---
 
-## ASK-OPERATOR items to resolve during this same session
+## ASK-OPERATOR items — **all resolved, list is empty**
 
 | Ch | Question | Nearest frame |
 |----|----------|---------------|
 | 3 | ~~Exact console menu path and button label to reach the create-instance wizard~~ **RESOLVED 2026-09-01 (frame 7):** Home → **Build** → **Create a VM instance**; alternate route hamburger menu → **Compute** → **Instances** | 7 |
 | 3 | ~~Which wizard step contains the *Add SSH keys* panel?~~ **RESOLVED 2026-09-01 (uncropped original of frame 17):** the bottom of **step 3 Networking**, below the IPv6 section and that step's Advanced options | 17 |
-| 3 | Exact Always Free block-storage total to quote as the boot-volume ceiling. **Not on the Storage step** (it states only the 46.6 GB default and "service limits apply") — needs another source | 18 |
-| 4 | ~~Exact console path and labels for **creating** a Reserved Public IP~~ **RESOLVED 2026-09-01 (frame 26):** menu → **Networking** → **IP management** → **Reserved public IPs**, then the **Reserve public IP address** button | 26 |
-| 6 | Does Oracle publish a specific idle threshold for reclamation that can be quoted, or does the guide stay qualitative? | — |
+| 3 | ~~Exact Always Free block-storage total to quote as the boot-volume ceiling~~ **RESOLVED 2026-09-01 (frame 19):** Oracle's free-tier page, Block Volume Storage card — *"Up to 2 block volumes, 200 GB total. Plus 5 volume backups."* Step 3.7 now teaches both limits (the 200 GB total that the boot volume counts against, and the 2-volume cap that is another argument for one big node); chapter 6 points at the backups | 19 |
+| 4 | ~~Exact console path and labels for **creating** a Reserved Public IP~~ **RESOLVED 2026-09-01 (frame 28):** menu → **Networking** → **IP management** → **Reserved public IPs**, then the **Reserve public IP address** button | 28 |
+| 6 | ~~Does Oracle publish a specific idle threshold for reclamation that can be quoted?~~ **RESOLVED 2026-09-01 — stays qualitative.** No publishable threshold exists to plan against, and forum numbers are guesswork. Step 6.3 now says so explicitly ("don't go looking for the exact rule") and teaches the weekly-login habit instead. No frame needed | — |
