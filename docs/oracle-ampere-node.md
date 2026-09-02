@@ -846,18 +846,52 @@ Range** column.
 
 **Door 2 — the machine, over SSH.** The image arrives with firewall rules already
 loaded: it accepts SSH on port 22, replies to pings, keeps conversations you started —
-and refuses everything else. Your port is in "everything else". Log into the node and
-add your port ahead of that refusal:
+and refuses everything else. Your port is in "everything else". So log into the node and
+add your port ahead of that refusal.
+
+**Look before you leap.** The firewall is an ordered list, and you are about to insert
+into it by number — so first ask what the list currently looks like:
+
+```bash
+sudo iptables -L INPUT -n --line-numbers
+```
+
+That prints the rules with a number beside each one. On a fresh node there are **five**,
+and the shape of them is the whole story: rules 1–4 accept things (replies to
+conversations you started, some network plumbing, and `tcp dpt:22`, which is your SSH),
+and then **rule 5 is `REJECT`** — the catch-all that turns away everything the first four
+didn't allow.
+
+**Find the number of your `REJECT` line. That is the number you insert at.** Here it is
+5; on your node it should be too, but read it rather than trusting us. Inserting *at* 5
+pushes REJECT down to 6 and slots your rule in just above it.
 
 ```bash
 sudo iptables -I INPUT 5 -p tcp --dport <port> -j ACCEPT
 ```
 
-Replace `<port>` with your number, no angle brackets. The `5` is a position: it puts
-your rule just before the rule that does the refusing. Order is everything in a
-firewall — a rule after the refusal never gets read.
+Replace `<port>` with your number, no angle brackets — the worked example below uses
+**8080**, a common choice for a web app. The `5` is a position, not a setting: order is
+everything in a firewall, and **a rule placed after the refusal never gets read**.
 
-<!-- TODO-SCREENSHOT: images/ch03-iptables-open-port.png — a terminal on the node running the iptables insert and then listing the INPUT chain, with the new ACCEPT rule sitting above the REJECT rule; hostname suffix and any addresses blurred -->
+**This command prints nothing at all.** That is not a failure and not a hang — on this
+family of tools, silence means it worked. Which is exactly why you list the rules again
+rather than assuming:
+
+```bash
+sudo iptables -L INPUT -n --line-numbers
+```
+
+![A terminal on the node: listing the INPUT chain with line numbers shows five rules ending in REJECT at position 5; the insert command for port 8080 at position 5 prints no output; listing again shows six rules, with the new ACCEPT for tcp dpt:8080 at position 5 and REJECT pushed down to position 6](images/ch03-iptables-open-port.png)
+
+Read the before and after against each other. The list grew from five rules to six, your
+`ACCEPT … tcp dpt:8080` is sitting at position **5**, and `REJECT` — which was 5 — has
+been pushed down to **6**. Your rule is above the refusal. That is the entire job.
+
+> **The habit here is worth more than the command:** list, change, list again. It works
+> for anything ordered and invisible, and it is how you catch a change that silently
+> landed in the wrong place — which, with a firewall, is indistinguishable from not
+> landing at all until something mysteriously refuses to connect.
 
 *You know this worked when…* the rule is listed above the refusal rule, and — the real
 test — **the port answers from your laptop**. In a browser, visit

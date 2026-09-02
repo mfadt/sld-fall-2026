@@ -4,7 +4,7 @@ Phase 2 capture plan for [`oracle-ampere-node.md`](oracle-ampere-node.md). One r
 frame. Frames land in `docs/images/` and the draft's matching
 `<!-- TODO-SCREENSHOT: ... -->` comment is replaced by the image at capture time.
 
-**43 frames total** — 31 captured, 11 pending, 1 optional. 32 browser/console frames,
+**43 frames total** — 32 captured, 10 pending, 1 optional. 32 browser/console frames,
 11 terminal frames. Chapter 1 is complete; chapter 3's main path is captured end to end
 (wizard open → Running instance) **and its open-a-port box is now fully illustrated**;
 **chapter 4 is complete, create *and* attach, closing on the Instances list**; and
@@ -18,7 +18,7 @@ all).
 **Nothing pending blocks publication.** Every chapter's main path is illustrated end to
 end; what remains would deepen chapters that already work.
 
-Note: 12 `TODO-SCREENSHOT` markers cover these 11 pending frames — frame 23 is
+Note: 11 `TODO-SCREENSHOT` markers cover these 10 pending frames — frame 23 is
 referenced from two places (see its row).
 
 ## Capture rules
@@ -131,7 +131,7 @@ free-tier page (frame 19).
 | 24 | 3 | `ch03-out-of-capacity.png` | pending (opportunistic — cannot be staged) | The out-of-capacity error exactly as the console presents it, so a student recognizes it instantly | Any request/trace identifiers in the message, tenancy names |
 | 25 | 3 | `ch03-security-list-rules.png` | **captured** | The VCN's **Default Security List**, **Security rules** tab: the **Ingress Rules** table with the three defaults — **TCP, source `0.0.0.0/0`, destination port 22, *SSH Remote Login Protocol*** plus two ICMP rules — and the **Add Ingress Rules** button. Also carries the page's own two-door sentence: *"Instance traffic is controlled by firewall rules on each Instance in addition to this Security List"* | Compartment/tenancy names, OCIDs. The date-stamped `vcn-`/security-list name may stay — the guide already teaches that auto-naming pattern |
 | 26 | 3 | `ch03-security-list-ingress.png` | **captured** | The **Add Ingress Rules** form, **empty and never submitted**: **Stateless** toggle off, **Source Type CIDR**, empty **Source CIDR** marked *Required*, **IP Protocol TCP**, empty **Source Port Range** / **Destination Port Range**, **Description**, and the **+ Another Ingress Rule** / **Add Ingress Rules** buttons | Nothing filled in, by design — the frame is for recognition, and the guide tells students to supply their own values |
-| 27 | 3 | `ch03-iptables-open-port.png` | pending | A terminal **on the node**: the `sudo iptables -I INPUT 5 -p tcp --dport <port> -j ACCEPT` command, then a listing of the INPUT chain with the new ACCEPT rule sitting **above** the REJECT rule — the whole point of the frame is that ordering | Hostname suffix after `ubuntu@`, any addresses in the rule listing or scrollback, anything in prior scrollback |
+| 27 | 3 | `ch03-iptables-open-port.png` | **captured** | A terminal **on the node**, showing the full list-change-list cycle: `sudo iptables -L INPUT -n --line-numbers` **before** (five rules, **REJECT at 5**), the insert `sudo iptables -I INPUT 5 -p tcp --dport 8080 -j ACCEPT` **printing nothing**, then the same listing **after** (six rules, `ACCEPT … tcp dpt:8080` at **5**, REJECT pushed to **6**). The ordering *and* the silent success are both the point | **Redacted by cropping — no blurring needed or applied.** The crop starts at the first command, so no prior scrollback is in view; the prompt carries only the generic date-stamped instance name; and every address in the listing is the `0.0.0.0/0` wildcard. Verified 2026-09-01 |
 | 28 | 4 | `ch04-reserved-ip-list-empty.png` | **captured** | The **Reserved public IPv4 addresses** page reached via Networking → IP management → Reserved public IPs, **empty** (*No items to display*), with the **Reserve public IP address** button — the student's before-state | Compartment name in the applied-filters chip, account avatar |
 | 29 | 4 | `ch04-reserved-ip-create.png` | **captured** | The **Reserve public IP address** form: name field, both compartment selectors, **IP address source: Oracle**, collapsed Tags, and the submit button | The name typed in, both compartment names, account avatar |
 | 30 | 4 | `ch04-reserved-ip-available.png` | **captured** | The list after reserving: one row, state **Available** in green, and **dashes in the VNIC and IP pool columns** — the create-first checkpoint the chapter leans on | The reservation name, the address itself, compartment chip |
@@ -415,7 +415,6 @@ difference between confidently deleting a rule and leaving a door open out of un
 | 8, 9, 10 (ch2 keygen ×2, public key) | Terminal frames, easy, need a clean shell |
 | 23 (instance Details) | Non-blocking — frame 35 covers the proof |
 | 24 (out-of-capacity) | **Cannot be staged.** Opportunistic only |
-| 27 (iptables ordering) | Terminal frame on the node; pairs with frame 26 |
 | 38 (uname) | **Optional** — frame 37's banner already prints `aarch64` |
 | 39, 40 (htop, df -h) | Terminal frames, "look at your computer" |
 | 41, 42 (ssh config, instance actions) | One editor frame, one console menu |
