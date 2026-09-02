@@ -4,7 +4,7 @@ Phase 2 capture plan for [`oracle-ampere-node.md`](oracle-ampere-node.md). One r
 frame. Frames land in `docs/images/` and the draft's matching
 `<!-- TODO-SCREENSHOT: ... -->` comment is replaced by the image at capture time.
 
-**43 frames total** — 32 captured, 9 pending, 1 optional, 1 dropped. 32 browser/console
+**43 frames total** — 34 captured, 7 pending, 1 optional, 1 dropped. 32 browser/console
 frames, 10 terminal frames. Chapter 1 is complete; chapter 3's main path is captured end to end
 (wizard open → Running instance) **and its open-a-port box is now fully illustrated**;
 **chapter 4 is complete, create *and* attach, closing on the Instances list**; and
@@ -18,7 +18,7 @@ all).
 **Nothing pending blocks publication.** Every chapter's main path is illustrated end to
 end; what remains would deepen chapters that already work.
 
-Note: 10 `TODO-SCREENSHOT` markers cover these 9 pending frames — frame 23 is
+Note: 8 `TODO-SCREENSHOT` markers cover these 7 pending frames — frame 23 is
 referenced from two places (see its row). Frame 9 (Windows keygen) was dropped by
 instructor ruling 2026-09-02 and its marker removed; see its row.
 
@@ -113,9 +113,9 @@ free-tier page (frame 19).
 | 5 | 1 | `ch01-card-verification.png` | captured | **Payment/Identity Verification — You will not be charged**: the verification-hold note, the virtual/prepaid/single-use refusal, the logo-debit-card acceptance, *Thank you for verifying your details* with the green check, the **Agreement** box and **Start my free trial** | All card digits, expiry, cardholder name; username and tenancy name in the sidebar. Instructor drives this screen |
 | 6 | 1 | `ch01-provisioning.png` | captured | The full-bleed *Please wait while we finish setting up your account…* screen — chapter 1's closing image | Nothing account-identifying should be in frame; check the browser chrome |
 | 7 | 1 | `ch01-console-home.png` | **captured** | Console **Home** after first sign-in: the amber *Free Tier account / You are in a Free Trial* banner, the region name in the top bar, and the **Build** panel's **Create a VM instance** link | Tenancy name, account email/avatar, any OCID, any resource names |
-| 8 | 2 | `ch02-keygen-macos.png` | pending | macOS Terminal running `ssh-keygen -t ed25519`: the file-location prompt, passphrase prompt, and the fingerprint block | Fingerprint string, randomart square, local username inside the key path |
+| 8 | 2 | `ch02-keygen-macos.png` | **captured** | macOS Terminal running `ssh-keygen -t ed25519`: the file-location prompt, passphrase prompt, and the fingerprint block | Fingerprint string, randomart square, local username inside the key path. **Redacted by cropping (title bar off) + solid black blocks, not blur:** the whole SHA256 fingerprint line (its `dave@…local` comment included), the entire randomart square, and `dave` in each `/Users/dave/…` path. Read back at 4× before commit. Verified 2026-09-02 |
 | 9 | 2 | `ch02-keygen-windows.png` | **dropped** (instructor ruling 2026-09-02) | Was: the same command in Windows PowerShell. Not worth a frame — most students in the course are on Macs, and the guide's step 2.2 already gives the command once for both platforms; the prose carries the Windows path in text (steps 2.1–2.4). Its TODO marker is removed from the guide | — |
-| 10 | 2 | `ch02-public-key.png` | pending | `cat ~/.ssh/id_ed25519.pub` output as one line, with the `ssh-ed25519` prefix legible | The key body; the trailing `user@host` comment; local username in the path |
+| 10 | 2 | `ch02-public-key.png` | **captured** | `cat ~/.ssh/id_ed25519.pub` output as one line, with the `ssh-ed25519` prefix legible | The key body; the trailing `user@host` comment; local username in the path. **Cropped to the `cat` command plus its output lines; solid black blocks, not blur:** the key body (leaving `ssh-ed25519` legible) and the `dave@…local` comment. The command path uses `~`, so no username in it. Read back at 4× before commit. Verified 2026-09-02 |
 | 11 | 3 | `ch03-create-wizard-top.png` | **captured** | Wizard **step 1 Basic information**: Name and compartment fields, **Placement** with its *Ampere A1 in any availability domain* warning and the three AD cards, the default image (Oracle Linux 9), and the *Tasks Completed 0 of 4* bar | Instance name, compartment/tenancy names, any OCID |
 | 12 | 3 | `ch03-image-ubuntu.png` | **captured** | **Select an image**: the OS tiles with **Ubuntu** chosen, and the image rows — including the decoy **Canonical Ubuntu 22.04 Minimal aarch64** — with **Canonical Ubuntu 24.04** selected | Compartment/tenancy names |
 | 13 | 3 | `ch03-shape-a1flex.png` | **captured** | **Browse all shapes**: the **Ampere** series tile, **VM.Standard.A1.Flex** with its **Always Free-eligible** badge, the OCPU/memory columns, and the expanded **4** / **24** fields | Compartment/tenancy names |
@@ -413,7 +413,6 @@ difference between confidently deleting a rule and leaving a door open out of un
 
 | Frame | Why it is still open |
 |---|---|
-| 8, 9, 10 (ch2 keygen ×2, public key) | Terminal frames, easy, need a clean shell |
 | 23 (instance Details) | Non-blocking — frame 35 covers the proof |
 | 24 (out-of-capacity) | **Cannot be staged.** Opportunistic only |
 | 38 (uname) | **Optional** — frame 37's banner already prints `aarch64` |

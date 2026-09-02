@@ -426,7 +426,7 @@ then ask for a passphrase.
 
 Either choice is fine. Pick one and move on.
 
-<!-- TODO-SCREENSHOT: images/ch02-keygen-macos.png — a macOS Terminal running ssh-keygen, showing the prompts and the "key fingerprint" output; fingerprint and randomart blurred, username in the path cropped -->
+![macOS Terminal running ssh-keygen -t ed25519: the file-location and passphrase prompts, the confirmation that the identification and public key were saved, and the fingerprint and randomart block — with the fingerprint string, the randomart square, and the username inside each key path solid-blocked](images/ch02-keygen-macos.png)
 
 **You know this worked when…** the terminal prints a block of text mentioning a
 **fingerprint** and draws a small square picture made of characters (it is called
@@ -447,7 +447,7 @@ Print the public one:
 cat ~/.ssh/id_ed25519.pub
 ```
 
-<!-- TODO-SCREENSHOT: images/ch02-public-key.png — terminal output of the .pub file, with the key body blurred and only the "ssh-ed25519" prefix and trailing comment legible -->
+![Terminal output of cat ~/.ssh/id_ed25519.pub: a single line beginning with a legible ssh-ed25519 prefix, with the key body and the trailing user@host comment solid-blocked](images/ch02-public-key.png)
 
 **You know this worked when…** you see a single long line that begins with
 `ssh-ed25519` and ends with something like your username and computer name. One line.
