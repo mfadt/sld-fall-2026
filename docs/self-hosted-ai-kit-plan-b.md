@@ -42,7 +42,7 @@ is either:
   credit is alive, with Week 11 then being the *review* of what it taught them; or
 - a **self-funded option at Week 11** for students who choose it with open eyes, priced by
   the table in §1; or
-- the **instructor's demo, run now**, so Week 11 can show real numbers from `mercurious`
+- the **instructor's demo, run now**, so Week 11 can show real numbers from `profcarroll`
   even if no student does it.
 
 All three are useful. The plan below is written for the demo run first, with the student
@@ -133,7 +133,7 @@ that gate on purpose, so the rule needs a procedure rather than a prohibition:
    student, with the Budget in place first. Reasonable house rule: *no GPU without a
    Budget alert at $50 and a calendar reminder to terminate.*
 
-## 3. The recommended split for the demo run on `mercurious`
+## 3. The recommended split for the demo run on `profcarroll`
 
 Its credit ends about 10/1. Proposed:
 
@@ -289,7 +289,7 @@ default; Plan B is how you *know* that rather than assume it.
    Resources* documentation page, the Compute row, read today and screenshotted;
    (b) **Governance → Limits, Quotas and Usage → Compute**, the A1 core and memory limits
    for the tenancy, which show the trial and the Always Free figures separately;
-   (c) what happens to `mercurious` at 4/24 on or about **10/2**. If the answer is 2/12,
+   (c) what happens to `profcarroll` at 4/24 on or about **10/2**. If the answer is 2/12,
    the Week 3 guide's chapter 3 arithmetic, its "take the whole allowance" argument, and
    the Plan A memory budget all need a revision, and every student needs the day-25
    choice in §6 by Week 7 — this becomes the most urgent item in the course, not an

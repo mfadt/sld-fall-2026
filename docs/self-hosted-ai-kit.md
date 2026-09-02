@@ -4,7 +4,7 @@
 
 <!--
 STATUS: PLAN, not yet a guide. This document proposes an experiment to run on the demo
-node (`mercurious`) before Week 11, so the Week 11 student guide is written from a
+node (`profcarroll`) before Week 11, so the Week 11 student guide is written from a
 deployment that was actually proven on the free shape, with redacted screenshots, the
 way docs/oracle-ampere-node.md was.
 
@@ -428,7 +428,7 @@ queue, one coding-tool edit, one MCP tool call, one image.
   option. Possibly a footnote naming the exact tag a student would write.
 - **A wiki page** mirroring the guide, as the Week 3 guide is mirrored.
 
-## 9. First-session runbook for `mercurious`
+## 9. First-session runbook for `profcarroll`
 
 For the sitting that starts this, in order, with the assistant explaining each command
 first:
