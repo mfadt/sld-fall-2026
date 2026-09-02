@@ -4,8 +4,8 @@ Phase 2 capture plan for [`oracle-ampere-node.md`](oracle-ampere-node.md). One r
 frame. Frames land in `docs/images/` and the draft's matching
 `<!-- TODO-SCREENSHOT: ... -->` comment is replaced by the image at capture time.
 
-**43 frames total** — 32 captured, 10 pending, 1 optional. 32 browser/console frames,
-11 terminal frames. Chapter 1 is complete; chapter 3's main path is captured end to end
+**43 frames total** — 32 captured, 9 pending, 1 optional, 1 dropped. 32 browser/console
+frames, 10 terminal frames. Chapter 1 is complete; chapter 3's main path is captured end to end
 (wizard open → Running instance) **and its open-a-port box is now fully illustrated**;
 **chapter 4 is complete, create *and* attach, closing on the Instances list**; and
 chapter 5's front door — the fingerprint question and the first login — is captured.
@@ -18,8 +18,9 @@ all).
 **Nothing pending blocks publication.** Every chapter's main path is illustrated end to
 end; what remains would deepen chapters that already work.
 
-Note: 11 `TODO-SCREENSHOT` markers cover these 10 pending frames — frame 23 is
-referenced from two places (see its row).
+Note: 10 `TODO-SCREENSHOT` markers cover these 9 pending frames — frame 23 is
+referenced from two places (see its row). Frame 9 (Windows keygen) was dropped by
+instructor ruling 2026-09-02 and its marker removed; see its row.
 
 ## Capture rules
 
@@ -113,7 +114,7 @@ free-tier page (frame 19).
 | 6 | 1 | `ch01-provisioning.png` | captured | The full-bleed *Please wait while we finish setting up your account…* screen — chapter 1's closing image | Nothing account-identifying should be in frame; check the browser chrome |
 | 7 | 1 | `ch01-console-home.png` | **captured** | Console **Home** after first sign-in: the amber *Free Tier account / You are in a Free Trial* banner, the region name in the top bar, and the **Build** panel's **Create a VM instance** link | Tenancy name, account email/avatar, any OCID, any resource names |
 | 8 | 2 | `ch02-keygen-macos.png` | pending | macOS Terminal running `ssh-keygen -t ed25519`: the file-location prompt, passphrase prompt, and the fingerprint block | Fingerprint string, randomart square, local username inside the key path |
-| 9 | 2 | `ch02-keygen-windows.png` | pending | The same command in Windows PowerShell — the point is that it is identical | Fingerprint, randomart, Windows username in the path |
+| 9 | 2 | `ch02-keygen-windows.png` | **dropped** (instructor ruling 2026-09-02) | Was: the same command in Windows PowerShell. Not worth a frame — most students in the course are on Macs, and the guide's step 2.2 already gives the command once for both platforms; the prose carries the Windows path in text (steps 2.1–2.4). Its TODO marker is removed from the guide | — |
 | 10 | 2 | `ch02-public-key.png` | pending | `cat ~/.ssh/id_ed25519.pub` output as one line, with the `ssh-ed25519` prefix legible | The key body; the trailing `user@host` comment; local username in the path |
 | 11 | 3 | `ch03-create-wizard-top.png` | **captured** | Wizard **step 1 Basic information**: Name and compartment fields, **Placement** with its *Ampere A1 in any availability domain* warning and the three AD cards, the default image (Oracle Linux 9), and the *Tasks Completed 0 of 4* bar | Instance name, compartment/tenancy names, any OCID |
 | 12 | 3 | `ch03-image-ubuntu.png` | **captured** | **Select an image**: the OS tiles with **Ubuntu** chosen, and the image rows — including the decoy **Canonical Ubuntu 22.04 Minimal aarch64** — with **Canonical Ubuntu 24.04** selected | Compartment/tenancy names |

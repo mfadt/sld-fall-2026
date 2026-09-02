@@ -427,7 +427,6 @@ then ask for a passphrase.
 Either choice is fine. Pick one and move on.
 
 <!-- TODO-SCREENSHOT: images/ch02-keygen-macos.png — a macOS Terminal running ssh-keygen, showing the prompts and the "key fingerprint" output; fingerprint and randomart blurred, username in the path cropped -->
-<!-- TODO-SCREENSHOT: images/ch02-keygen-windows.png — the same command in Windows PowerShell, showing that it is the identical command -->
 
 **You know this worked when…** the terminal prints a block of text mentioning a
 **fingerprint** and draws a small square picture made of characters (it is called
