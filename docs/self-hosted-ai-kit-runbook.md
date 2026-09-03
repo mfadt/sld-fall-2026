@@ -63,15 +63,48 @@ can. The demo tenancy's trial ends on or about **10/1**, a week or more before a
 student's, which makes this node the canary. Until then, read what the console says the
 limit is:
 
-**Menu → Governance & Administration → Tenancy Management → Limits, Quotas and Usage.**
-Set the service filter to **Compute**, then filter the table on `A1`. Two rows matter:
+#### Finding the Limits page
 
-- **Cores for Standard.A1 based VM and BM instances**
-- **Memory for Standard.A1 based VM and BM instances**
+The page is called **Limits, Quotas and Usage**, and it is not under Compute, where you
+would look for it. Three ways in; the first is the one to teach, because it works no
+matter how the menus are arranged this month:
 
-Write down the **Limit** and the **Usage** columns of each. The demo node is using 4 and 24.
+1. **The search box.** The dark bar at the top of every console page has a search field
+   reading *Search resources, services, documentation, and Marketplace* (frame 35 shows
+   it). Click it, type `limits`, and in the results pick **Limits, Quotas and Usage**
+   under **Services**. This is the console's own shortcut for anything you cannot find;
+   it is worth learning for its own sake.
+2. **The address bar.** Type `cloud.oracle.com/limits` and sign in if asked. The console
+   adds your region to the address by itself.
+3. **The menu.** The three stacked lines at the top left → scroll the menu to
+   **Governance & Administration** → under **Tenancy Management** → **Limits, Quotas and
+   Usage**. This is the path Oracle's own documentation gives; it is the longest of the
+   three and the menu's section names have moved before.
 
-Take a screenshot. Redact the tenancy name and any OCIDs, per `docs/shot-list.md`.
+**You know you are there when…** the page heading reads **Limits, Quotas and Usage** and
+there is a row of filters — **Service**, **Scope**, **Compartment**, **Resource** — above
+a table.
+
+#### Reading it
+
+- **Service** — choose **Compute**. The table fills with dozens of rows, one per shape
+  family.
+- **Scope** — A1 limits are set **per availability domain**. If the dropdown offers
+  availability domains, pick the one your instance lives in (**AD-1** on the demo node,
+  per frame 35); a regional scope may show the A1 rows empty or absent.
+- **Resource** — type `A1` to cut the table to the Ampere rows. Two of them matter:
+  - **Cores for Standard.A1 based VM and BM instances**
+  - **Memory for Standard.A1 based VM and BM instances**
+
+Each row has three numbers: **Service limit** (what the tenancy may have), **Usage**
+(what it has), and **Available** (the difference). Write down limit and usage for both
+rows. The demo node's usage is 4 and 24; whether the limit column matches the banner's
+4 / 24 or reads 2 / 12 is the whole reason you came to this page.
+
+Take a screenshot with both rows in frame. Redact the tenancy name (top right, and in
+the compartment filter) and any OCIDs, per `docs/shot-list.md`.
+
+<!-- TODO-SCREENSHOT: images/ch-w11-limits-a1.png — the Limits, Quotas and Usage page filtered to Compute / A1, both A1 rows with Service limit, Usage and Available visible; tenancy name and compartment blurred -->
 
 MEASURE[a1-limit-rows]: limit / usage for cores: `____ / ____` · for memory (GB): `____ / ____`
 
