@@ -96,18 +96,21 @@ They are behind the **Edit filters** button on the right.
    instance lives in (**AD-1** on the demo node, per frame 35), not a regional scope.
 4. **Compartment** — leave it on the tenancy root, which is normally preselected.
 5. Apply the panel. The table fills with dozens of Compute rows, one per shape family.
-6. In the **Search and Filter** box above the table, type `A1` and press **Search**. Two
-   rows are what you came for:
-   - **Cores for Standard.A1 based VM and BM instances**
-   - **Memory for Standard.A1 based VM and BM instances**
+6. In the **Search and Filter** box above the table, type `standard-a1` and press
+   **Search**. (Not just `A1`: that also matches the A10 and A100 GPU rows, and the table
+   sorts by limit name, so the rows you want end up far down the list.) Three rows come
+   back; ignore the DVH one. The two you came for:
+   - **Cores for Standard.A1 based VM and BM instances** (`standard-a1-core-count`)
+   - **Memory for Standard.A1 based VM and BM instances** (`standard-a1-memory-count`)
 
 Each row has three numbers: **Service Limit** (what the tenancy may have), **Usage**
 (what it has), and **Available** (the difference). Write down limit and usage for both
 rows. The demo node's usage is 4 and 24; whether the limit column matches the banner's
 4 / 24 or reads 2 / 12 is the whole reason you came to this page.
 
-Take a screenshot with both rows in frame. Redact the tenancy name (top right, and in
-the compartment filter) and any OCIDs, per `docs/shot-list.md`.
+Take a screenshot with both rows in frame. Redact the tenancy name — it appears in the
+**Compartment** filter row as *name (root)* — the tenancy-specific prefix in the **Scope**
+row, and any OCIDs, per `docs/shot-list.md`.
 
 <!-- TODO-SCREENSHOT: images/ch-w11-limits-a1.png — the Limits, Quotas and Usage page filtered to Compute / A1, both A1 rows with Service limit, Usage and Available visible; tenancy name and compartment blurred -->
 
