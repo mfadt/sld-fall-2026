@@ -71,32 +71,37 @@ matter how the menus are arranged this month:
 
 1. **The search box.** The dark bar at the top of every console page has a search field
    reading *Search resources, services, documentation, and Marketplace* (frame 35 shows
-   it). Click it, type `limits`, and in the results pick **Limits, Quotas and Usage**
+   it). Click it, type `limits`, and in the results pick **Limits, quotas and usage**
    under **Services**. This is the console's own shortcut for anything you cannot find;
    it is worth learning for its own sake.
 2. **The address bar.** Type `cloud.oracle.com/limits` and sign in if asked. The console
-   adds your region to the address by itself.
+   adds your region to the address by itself (tested 2026-09-02: it lands on the page).
 3. **The menu.** The three stacked lines at the top left → scroll the menu to
-   **Governance & Administration** → under **Tenancy Management** → **Limits, Quotas and
-   Usage**. This is the path Oracle's own documentation gives; it is the longest of the
+   **Governance & Administration** → under **Tenancy Management** → **Limits, quotas and
+   usage**. This is the path Oracle's own documentation gives; it is the longest of the
    three and the menu's section names have moved before.
 
-**You know you are there when…** the page heading reads **Limits, Quotas and Usage** and
-there is a row of filters — **Service**, **Scope**, **Compartment**, **Resource** — above
-a table.
+**You know you are there when…** the page heading reads **Limits, quotas and usage**, the
+left-hand panel shows **Tenancy Management** with that entry highlighted, and under a
+**Filters** tab three rows read **Service**, **Scope** and **Compartment** — each with a
+dash beside it, and a table underneath saying **No items to display**. That empty table
+is normal: nothing shows until you set the filters, and the filters are not on the page.
+They are behind the **Edit filters** button on the right.
 
 #### Reading it
 
-- **Service** — choose **Compute**. The table fills with dozens of rows, one per shape
-  family.
-- **Scope** — A1 limits are set **per availability domain**. If the dropdown offers
-  availability domains, pick the one your instance lives in (**AD-1** on the demo node,
-  per frame 35); a regional scope may show the A1 rows empty or absent.
-- **Resource** — type `A1` to cut the table to the Ampere rows. Two of them matter:
-  - **Cores for Standard.A1 based VM and BM instances**
-  - **Memory for Standard.A1 based VM and BM instances**
+1. Click **Edit filters**. A panel opens with three dropdowns.
+2. **Service** — choose **Compute**.
+3. **Scope** — A1 limits are set **per availability domain**, so choose the one your
+   instance lives in (**AD-1** on the demo node, per frame 35), not a regional scope.
+4. **Compartment** — leave it on the tenancy root, which is normally preselected.
+5. Apply the panel. The table fills with dozens of Compute rows, one per shape family.
+6. In the **Search and Filter** box above the table, type `A1` and press **Search**. Two
+   rows are what you came for:
+   - **Cores for Standard.A1 based VM and BM instances**
+   - **Memory for Standard.A1 based VM and BM instances**
 
-Each row has three numbers: **Service limit** (what the tenancy may have), **Usage**
+Each row has three numbers: **Service Limit** (what the tenancy may have), **Usage**
 (what it has), and **Available** (the difference). Write down limit and usage for both
 rows. The demo node's usage is 4 and 24; whether the limit column matches the banner's
 4 / 24 or reads 2 / 12 is the whole reason you came to this page.
