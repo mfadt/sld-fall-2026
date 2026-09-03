@@ -528,7 +528,11 @@ it — the pair with the download frame is the "network-bound versus CPU-bound" 
 free -h; ollama ps
 ```
 
-MEASURE[ram-per-model], 4B loaded: `free -h` used `________` · `ollama ps` size `________`
+MEASURE[ram-per-model], 4B loaded, 2026-09-02: `free -h` used **5.3Gi** (against 0.7Gi
+idle, so ≈ 4.6 GiB for the model and its 8,192-token context) with 18Gi still available;
+`ollama ps` reports **3.9 GB**, `100% CPU`, context `8192`, and *"28 minutes from now"* —
+the 30-minute keep-alive from step 6, seen working. Ten tokens a second, both runs, within
+a percent of each other: a student's number can be compared with this one.
 
 **You know this worked when…** the script's last two lines are markdown table rows with a
 number in every column but the last, and `~/results/bench.jsonl` has six lines.
