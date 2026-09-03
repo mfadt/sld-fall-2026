@@ -20,6 +20,10 @@ This is one sitting, roughly ninety minutes, most of it waiting for downloads. E
 has a command, a sentence on what it does, and a **You know this worked when…** line.
 Nothing here opens a port. You do all of it over the SSH connection you already have.
 
+The division of labour is the one ETK's Track Manual calls bytes-to-atoms: the assistant
+prepares and explains, the operator runs, and nothing counts as done until it shows on a
+surface you can see — here, a terminal and the console, later a handheld's screen.
+
 Two things to do in the **console** before you SSH in, and the first one settles the open
 question that hangs over the whole Week 3 guide.
 
@@ -44,12 +48,20 @@ rather than off anyone's summary. What was on the table on 2026-09-03:
 - **Press reports** (InfoQ, Linuxiac, July–August 2026) say the Always Free figure was
   halved on 2026-06-15 and over-limit Always Free instances terminated from 2026-08-18,
   and that Oracle support has told some customers Pay As You Go tenancies keep 4 / 24.
+- **A lapsed trial that kept 4 / 24.** The instructor runs a second tenancy — the build
+  node that ETK's `forge.sh` compiles kernels, drivers and emulators on, see
+  `github.com/mercurious/etk` — whose 30-day trial has expired, with the $300 credit
+  unspent and no upgrade. Its 4 OCPU / 24 GB instance is still there (confirmed
+  2026-09-03). MEASURE[lapsed-4-24]: record the date that trial ended and, today,
+  `nproc` and `free -h` on that node: `________`. If the trial ended after 2026-08-18,
+  this is the strongest evidence on the table, and it says the cut has not reached a
+  lapsed trial tenancy.
 
-The reading that fits all of it: **trial and paid tenancies see 4 / 24; a tenancy that lets
-its trial lapse into Always Free-only may drop to 2 / 12.** Nobody outside Oracle can
-confirm that from documentation alone. The demo tenancy can: its trial ends on or about
-**10/1**, a week or more before any student's, which makes this node the canary. Until
-then, read what the console says the limit is:
+The reading that fits all of it: **trial and paid tenancies see 4 / 24, and at least one
+lapsed trial still does.** Documentation alone cannot settle it; two tenancies of our own
+can. The demo tenancy's trial ends on or about **10/1**, a week or more before any
+student's, which makes this node the canary. Until then, read what the console says the
+limit is:
 
 **Menu → Governance & Administration → Tenancy Management → Limits, Quotas and Usage.**
 Set the service filter to **Compute**, then filter the table on `A1`. Two rows matter:
