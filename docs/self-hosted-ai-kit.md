@@ -215,7 +215,7 @@ whole experiment**; everything after this phase is about moving them around.
 ### Phase 2 — The model ladder and the benchmark (one evening, mostly waiting)
 
 Pull one model per size class (§4), run the benchmark script against each
-(`examples/week11-self-hosted-ai/bench.py`, three fixed prompts including a ≈ 2,000-token one, reads
+(`examples/week11-self-hosted-ai/bench.py`, three fixed prompts including a ≈ 4,000-token one, reads
 Ollama's own timing fields, prints a markdown row), and fill in the results table (§6).
 
 ```bash
@@ -374,9 +374,9 @@ quantizations unless noted; disk size ≈ memory needed at rest, plus context.
 |---|---|---|---|---|---|
 | 1 | ≈ 1B | `qwen3.5:0.8b`, `llama3.2:1b`, `gemma4:e2b` (check size) | 0.6–1.3 GB | 20–30 tok/s, first token < 1 s — **measured 37.9 tok/s** (§6) | *Instant.* Toy quality, perfect for learning the mechanics. |
 | 2 | ≈ 4B | **`qwen3.5:4b`** (default, 3.4 GB), `gemma4:e4b` (vision, tools), `phi4-mini` | 2.5–3.4 GB | 8–12 tok/s — **measured 10.2 tok/s** (§6) | *Usable.* The sweet spot — probably the daily driver. |
-| 3 | ≈ 8B | `qwen3:8b`, `llama3.1:8b`, **`qwen2.5-coder:7b`** (code) | 4.7–5 GB | 5–8 tok/s | *Patient.* Reading speed, roughly. Fine for drafts and code review, not for chatting. |
+| 3 | ≈ 8B | `qwen3:8b`, `qwen3.5:9b` (6.6 GB, same family as rungs 1–2), `llama3.1:8b`, **`qwen2.5-coder:7b`** (code) | 4.7–6.6 GB | 5–8 tok/s | *Patient.* Reading speed, roughly. Fine for drafts and code review, not for chatting. |
 | 4 | ≈ 14B | `qwen3:14b` | ≈ 9 GB | 3–4 tok/s | *Batch only.* Ask, go make tea. |
-| 5 | 30B MoE (3B active) | **`qwen3-coder:30b-a3b-q4_K_M`**, `qwen3:30b-a3b` | 18.6 GB | MEASURE — rung-2 speed with rung-5 answers, *if it fits* | *The headline, or the cautionary tale.* |
+| 5 | 30B MoE (3B active) | **`qwen3-coder:30b-a3b-q4_K_M`**, `qwen3:30b-a3b` (the newer `qwen3.5:35b-a3b` is 24 GB — bigger than the box) | 18.6 GB | MEASURE — rung-2 speed with rung-5 answers, *if it fits* | *The headline, or the cautionary tale.* |
 | E | embeddings | `nomic-embed-text`, `bge-m3` | 0.3–1.2 GB | fast | Required for RAG in the UI. |
 
 Expected numbers are from published runs on this exact shape and from CPU rule-of-thumb;
