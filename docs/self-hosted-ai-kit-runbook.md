@@ -484,13 +484,21 @@ While it downloads, open a second terminal, `ssh mynode`, and run `htop`: the pu
 network-bound and the cores are idle. Screenshot it. Leave `htop` open for the run.
 
 Now the benchmark script. It is in this repo, not on the node, and the repo is private,
-so copy it over from your laptop (a third terminal, in your clone of the class repo):
+so copy it over from your laptop. **Read your prompt before you type.** `ubuntu@instance-…`
+is the node; `you@your-laptop` is the laptop. The next two commands are laptop commands —
+on the node they fail with *"not a git repository"* and *"No such file or directory"*,
+which is how the demo run learned to look at the prompt first. In a second terminal on
+the laptop, `cd` into your clone of the class repo, make sure it is current, and copy:
 
 ```bash
+git pull
 scp examples/week11-self-hosted-ai/bench.py mynode:~/
 ```
 
 (No `mynode` yet? `scp -i ~/.ssh/<key-for-this-node> examples/week11-self-hosted-ai/bench.py ubuntu@<your-reserved-ip>:~/`.)
+
+**You know this worked when…** `scp` prints a one-line progress bar ending in `100%`, and
+back in the node's window `ls -l ~/bench.py` shows the file.
 
 Back on the node:
 
