@@ -163,9 +163,13 @@ backups list. Two routes to the volume:
   row of about 145 GB); or
 - **Compute → Instances → your instance → Storage tab → Boot volume** → click its name.
 
-On the volume's page, find **Boot volume backups** (a **Resources** entry down the left, or
-a tab under the volume's name), then **Create boot volume backup**. Name it
-`before-ai-kit`, type **Full**.
+The volume's page opens on its **Details** tab, under two amber warnings — one of them
+saying the volume has not been backed up in the last 7 days, which is the console asking
+you to do this step. Beside the volume's name sit two chips, **Available** and
+**Always Free**; the second is your receipt that the disk costs nothing. In the tab row
+under the warnings — **Details · Attached instances · Backups · Clones · Replicas ·
+Monitoring · Tags** — click **Backups**, then **Create boot volume backup** (the **Actions**
+menu at the top right offers the same). Name it `before-ai-kit`, type **Full**.
 
 > **The decoy:** **Storage → Block Storage → Boot Volume Backups** is a *list* of backups
 > that already exist. On a fresh tenancy it says **No items to display** and has no
