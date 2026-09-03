@@ -43,7 +43,7 @@ Assignments marked ※ are due the following session.
 | 8 | 10/14 | Workshop: Bootstrap & Harness | Design/test your bootstrap+harness files; push to your GitHub |
 | 9 | 10/21 | Workshop: Telemetry & Testing | Design/test your testing process and tooling |
 | 10 | 10/28 | Studio: Project Feedback | Present work-in-progress |
-| 11 | 11/4 | Workshop: Self-Hosted AI | Enable cloud node with self-hosted model |
+| 11 | 11/4 | Workshop: Self-Hosted AI,  Guest Speaker: [Thiago Hersan](https://github.com/thiagohersan)  | Enable cloud node with self-hosted model.| 
 | 12 | 11/11 | Workshop: MCP, Agentic Methods, Advanced Modalities | Iterate; expand beyond monolithic script |
 | 13 | 11/18 | Studio: Project Feedback | Test, iterate, publish, release, documentation |
 | 14 | 12/2 | Desk Crits · Course Evaluations | Prepare final presentation |
