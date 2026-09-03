@@ -27,8 +27,11 @@ services:
       # Let Ollama do document embeddings: keeps the UI's own memory use near 1 GB.
       RAG_EMBEDDING_ENGINE: "ollama"
       RAG_EMBEDDING_MODEL: "nomic-embed-text"
-      # The first account created becomes admin. After that, set this to "false" in .env
-      # (or flip it in Admin Settings) so strangers cannot sign up on a public node.
+      # The first account created becomes admin. After that, turn signup OFF in
+      # Admin Panel -> Settings -> General -> Enable New Sign Ups, so strangers cannot
+      # sign up on a public node. Open WebUI stores this setting in its database on
+      # first start and ignores the environment variable afterwards, so changing .env
+      # and restarting will NOT flip it.
       ENABLE_SIGNUP: "${ENABLE_SIGNUP:-true}"
       WEBUI_URL: "https://${SITE_ADDRESS:-localhost}"
       # Keep the UI honest about what it is: one small CPU node.
