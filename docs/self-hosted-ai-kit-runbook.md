@@ -508,7 +508,7 @@ python3 ~/bench.py qwen3.5:0.8b qwen3.5:4b
 ```
 
 What it does: for each model, one warm-up call (that is the **Load** column), then three
-fixed prompts — short, code, and a ≈ 2,000-token log to summarize — reading Ollama's own
+fixed prompts — short, code, and a ≈ 4,000-token log to summarize — reading Ollama's own
 nanosecond timing fields, never a stopwatch. It prints progress to the terminal as it
 goes, appends the raw JSON to `~/results/bench.jsonl`, and ends with two markdown rows.
 Expect the 4B model's long prompt to take a minute or two; that *is* the measurement.
@@ -524,6 +524,21 @@ MEASURE[ram-per-model], 4B loaded: `free -h` used `________` · `ollama ps` size
 
 **You know this worked when…** the script's last two lines are markdown table rows with a
 number in every column but the last, and `~/results/bench.jsonl` has six lines.
+
+Demo node, 2026-09-02, `qwen3.5:0.8b`, thinking off, Python 3.12.3:
+
+```
+short  in    29 tok @  196.9 tok/s   out   78 tok @  37.7 tok/s   ttft    0.1s   wall    2.2s
+code   in    47 tok @  215.9 tok/s   out  300 tok @  38.0 tok/s   ttft    0.2s   wall    8.1s
+long   in  4018 tok @  177.2 tok/s   out   78 tok @  31.2 tok/s   ttft   22.7s   wall   25.2s
+```
+
+Two things to read off it. First, the plan's hypothesis 1 is already visible at rung 1:
+this model *writes* at 38 tok/s but needed 22.7 s to *read* a 4,000-token prompt. Second,
+that run caught a bug: the "long" prompt is ≈ 4,000 tokens, not the 2,000 the script
+claimed, and with the context window at 4,096 only 78 output tokens fit before it was
+full. The prompt-eval and TTFT columns are unaffected, which is what the table takes from
+that prompt; `bench.py` now defaults to `--ctx 8192` and flags a full window.
 
 ### 9 — Record, then stop
 

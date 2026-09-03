@@ -11,7 +11,7 @@ response, so nothing here is estimated. Three fixed prompts per model:
 
   short  — one question, a few tokens in, a paragraph out       (generation rate)
   code   — write a small function                                (what students will ask)
-  long   — read ~2,000 tokens of text and summarize it           (prompt-eval rate, TTFT)
+  long   — read ~4,000 tokens of text and summarize it           (prompt-eval rate, TTFT)
 
 The markdown row matches the results table in docs/self-hosted-ai-kit.md §6.
 Raw JSON for every call is appended to results/bench.jsonl for the record.
@@ -39,8 +39,11 @@ CODE = (
     "median of each sliding window over `values`. Include a short docstring and one example."
 )
 
-# A deliberately long, boring prompt (~2,000 tokens): a fake service log. Prompt-eval
-# speed on a CPU is the number that decides whether RAG and coding agents are usable.
+# A deliberately long, boring prompt: a fake service log. It tokenizes to about 4,000
+# tokens on the Qwen tokenizer (measured 4,018 on the demo node, 2026-09-02), which is why
+# the default context below is 8192: at 4096 the window filled after 78 output tokens.
+# Prompt-eval speed on a CPU is the number that decides whether RAG and coding agents are
+# usable.
 _LOG_LINE = (
     "2026-09-{d:02d}T{h:02d}:{m:02d}:00Z sensor-node-{n:02d} temp={t:.1f}C humidity={hu:d}% "
     "battery={b:d}% status={s}\n"
@@ -126,9 +129,10 @@ def bench_model(host, model, ctx, timeout, log, think):
         log.write(json.dumps({"model": model, "ctx": ctx, "think": think, "ts": time.time(), **row,
                               "response_head": r.get("response", "")[:200]}) + "\n")
         log.flush()
+        full = "  (context full!)" if row["prompt_tokens"] + row["gen_tokens"] >= ctx else ""
         print(f"  {name:5s}  in {row['prompt_tokens']:5d} tok @ {row['prompt_eval_tok_s']:6.1f} tok/s   "
               f"out {row['gen_tokens']:4d} tok @ {row['gen_tok_s']:5.1f} tok/s   "
-              f"ttft {row['ttft_s']:6.1f}s   wall {wall:6.1f}s", file=sys.stderr)
+              f"ttft {row['ttft_s']:6.1f}s   wall {wall:6.1f}s{full}", file=sys.stderr)
     return out
 
 
@@ -142,7 +146,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("models", nargs="+", help="Ollama model tags, e.g. qwen3.5:4b")
     ap.add_argument("--host", default=os.environ.get("OLLAMA_HOST_URL", "http://127.0.0.1:11434"))
-    ap.add_argument("--ctx", type=int, default=4096, help="context window (num_ctx); bigger = more RAM")
+    ap.add_argument("--ctx", type=int, default=8192,
+                    help="context window (num_ctx); must exceed the long prompt (~4,000 tok) plus 300")
     ap.add_argument("--timeout", type=int, default=1800, help="seconds per call; a 14B long prompt is slow")
     ap.add_argument("--think", action="store_true", help="let thinking models deliberate (default: off)")
     args = ap.parse_args()
