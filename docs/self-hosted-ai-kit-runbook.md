@@ -156,8 +156,20 @@ The "make the replacement before you remove the original" habit from chapter 4, 
 to a disk. The free tier includes five backups. Take one now, before anything is installed,
 so the whole experiment can be undone.
 
-**Compute → Instances → your instance → Storage tab → Boot volume** (click its name) **→
-Boot volume backups → Create boot volume backup.** Name it `before-ai-kit`, type **Full**.
+A backup is made **from the boot volume's own page**, so go to the volume, not to the
+backups list. Two routes to the volume:
+
+- **Menu → Storage → Block Storage → Boot Volumes** → click your volume's **name** (the
+  row of about 145 GB); or
+- **Compute → Instances → your instance → Storage tab → Boot volume** → click its name.
+
+On the volume's page, find **Boot volume backups** (a **Resources** entry down the left, or
+a tab under the volume's name), then **Create boot volume backup**. Name it
+`before-ai-kit`, type **Full**.
+
+> **The decoy:** **Storage → Block Storage → Boot Volume Backups** is a *list* of backups
+> that already exist. On a fresh tenancy it says **No items to display** and has no
+> create button. That is not where you make one; it is where you will see it afterwards.
 
 **You know this worked when…** the backup row reads **Available**. It takes a few minutes;
 you can start step 1 while it runs, but do not install anything (step 3) until it is done.
