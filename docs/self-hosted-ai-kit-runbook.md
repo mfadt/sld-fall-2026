@@ -244,8 +244,14 @@ What it does: architecture, core count, the processor's name and instruction fla
 memory, and disk — the five numbers §1 of the plan is built on.
 
 **You know this worked when…** `uname -m` prints `aarch64`, `nproc` prints `4`, `free -h`
-shows about `23Gi` total, and `df -h /` shows about `137G`. If `nproc` prints `2`, you are
-on a 12 GB node — read the box at the end of this file before going on.
+shows about `23Gi` total, and `df -h /` shows a `140G` disk with about `137G` free. If
+`nproc` prints `2`, you are on a 12 GB node — read the box at the end of this file before
+going on.
+
+Demo node, 2026-09-02: `aarch64`, `4`, **Neoverse-N1**, `23Gi` total with `672Mi` used,
+`/dev/sda1` 140G with 137G free — and **swap 0B**. No swap is worth knowing before
+Phase 5: a model that does not fit will be killed cleanly by the kernel, not thrash the
+disk for an hour, so "does not fit" will be a fast, honest answer.
 
 Now the one flag check that decides a later A/B test:
 
@@ -257,7 +263,7 @@ lscpu | grep -o -E 'asimddp|i8mm|sve' | sort -u
 nor `sve`. That confirms §1's claim about the Neoverse N1 and means the `Q4_0`
 dot-product path is the one worth testing in Phase 5.
 
-MEASURE[cpu-flags]: `________`
+MEASURE[cpu-flags], 2026-09-02: `asimddp` — and neither `i8mm` nor `sve`. Confirmed.
 
 ### 2 — Confirm the firewall is still the Week 3 firewall
 
@@ -309,7 +315,8 @@ security upgrades install themselves. If either reads `"0"`, run
 free -h | tee -a ~/phase0-baseline.txt
 ```
 
-MEASURE[idle-footprint-os]: used, with nothing but the OS: `________`
+MEASURE[idle-footprint-os]: used, with nothing but the OS: `672Mi` before updates
+(2026-09-02; the plan estimated 0.6 GB). Re-read after step 3: `________`
 
 **Phase 0 is done when…** the backup shows **Available** in the console, the baseline file
 has the five numbers, the firewall has five rules, and the automatic-updates file says `1`
