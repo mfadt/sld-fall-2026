@@ -127,8 +127,10 @@ that gate on purpose, so the rule needs a procedure rather than a prohibition:
    of *forecast* spend**, emailed to the student. Alerts are evaluated once every 24
    hours, so they are a fence, not a tripwire. This is the first step of Plan B, before
    any resize, and it is the screenshot the guide opens with.
-2. **Track 1 needs no upgrade** if MEASURE[trial-a1-limit] allows the resize on credit.
-   A student can do all of Track 1 with the trial's own safety net intact.
+2. **Track 1 needs no upgrade.** ~~if MEASURE[trial-a1-limit] allows the resize on credit~~
+   Closed 2026-09-02 (§1, §7): the trial's regional A1 limit is 16 / 96, so the resize
+   runs on credit with no gate beyond the Budget. A student can do all of Track 1 with the
+   trial's own safety net intact.
 3. **Track 2 requires the upgrade** and therefore the instructor's go-ahead, given per
    student, with the Budget in place first. Reasonable house rule: *no GPU without a
    Budget alert at $50 and a calendar reminder to terminate.*

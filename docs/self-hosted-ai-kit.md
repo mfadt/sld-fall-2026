@@ -65,7 +65,7 @@ here is adjustable without leaving the free tier.
 | Resource | What the free node has | What it means for AI |
 |---|---|---|
 | Processor | 4 OCPU Ampere Altra, 3.0 GHz — **Neoverse N1** cores, one core per OCPU (no hyperthreading) | Everything runs on the CPU. There is no GPU and there will never be one on this shape. Run inference with exactly **4 threads**. |
-| CPU instructions | Armv8.2: NEON and **dot-product** (`asimddp`) yes; **I8MM no, SVE no** | llama.cpp's fastest Arm kernels (the I8MM and SVE paths) do not apply. The dot-product `Q4_0` path is the fast one here — one of the A/B tests below. |
+| CPU instructions | Armv8.2: NEON and **dot-product** (`asimddp`) yes; **I8MM no, SVE no** (measured 2026-09-02: `lscpu` shows `asimddp` and neither `i8mm` nor `sve`) | llama.cpp's fastest Arm kernels (the I8MM and SVE paths) do not apply. The dot-product `Q4_0` path is the fast one here — one of the A/B tests below. |
 | Memory | 24 GB (≈ 23.4 GiB usable) | The hard ceiling on model size. Budget ≈ 20 GB for model weights + context cache, ≈ 3–4 GB for the OS, Docker, and the web UI. Memory *bandwidth*, not compute, is what limits tokens per second. |
 | Disk | 145 GB boot volume (≈ 139 GB reported), ≈ 55 GB of free-tier block storage still unclaimed | Room for a whole ladder of models (≈ 40–50 GB total for everything in §4) plus Docker images. Watch `df -h` anyway — model files are the biggest things a student has ever downloaded. |
 | Network | One reserved public IP; security list allows only **TCP 22**; in-node `iptables` has `REJECT` at rule 5 | Any web front door means opening **both** firewall doors (the guide's chapter 3 box), or using an SSH tunnel and opening nothing. |
@@ -193,8 +193,8 @@ not in Ollama's `envconfig/config.go`, whatever the blogs say. Ollama picks its 
 count from the physical cores by itself, which is four here; the per-request
 `num_thread` option is the knob if the Phase 5 A/B test ever needs one.)
 
-First model: the smallest useful one, so the download is a minute and the first answer
-comes in seconds.
+First model: the smallest useful one, so the download is seconds (475 MB/s on the demo
+node, 2026-09-02; the plan had allowed a minute) and the first answer comes in seconds.
 
 ```bash
 ollama pull qwen3.5:0.8b
@@ -206,6 +206,8 @@ Type a question. Read the answer. Then read the statistics `--verbose` prints be
 whole experiment**; everything after this phase is about moving them around.
 
 - MEASURE[first-tok-s]: generation rate for the 0.8B model. Expect 20–30 tok/s.
+  **Measured 2026-09-02: 37.9 tok/s** from `bench.py`, and 35.6–38.3 tok/s in `--verbose`
+  chat with thinking on or off — the rate measures the machine, not the model's mood.
 - **You know this worked when…** a model answers a question in your terminal, on your
   own machine in a data center, and `ollama list` shows one row. No port was opened; you
   did this over SSH.
@@ -370,8 +372,8 @@ quantizations unless noted; disk size ≈ memory needed at rest, plus context.
 
 | Rung | Class | Candidate tags (2026-09) | Disk | Expected on this box | Verdict to test |
 |---|---|---|---|---|---|
-| 1 | ≈ 1B | `qwen3.5:0.8b`, `llama3.2:1b`, `gemma4:e2b` (check size) | 0.6–1.3 GB | 20–30 tok/s, first token < 1 s | *Instant.* Toy quality, perfect for learning the mechanics. |
-| 2 | ≈ 4B | **`qwen3.5:4b`** (default, 3.4 GB), `gemma4:e4b` (vision, tools), `phi4-mini` | 2.5–3.4 GB | 8–12 tok/s | *Usable.* The sweet spot — probably the daily driver. |
+| 1 | ≈ 1B | `qwen3.5:0.8b`, `llama3.2:1b`, `gemma4:e2b` (check size) | 0.6–1.3 GB | 20–30 tok/s, first token < 1 s — **measured 37.9 tok/s** (§6) | *Instant.* Toy quality, perfect for learning the mechanics. |
+| 2 | ≈ 4B | **`qwen3.5:4b`** (default, 3.4 GB), `gemma4:e4b` (vision, tools), `phi4-mini` | 2.5–3.4 GB | 8–12 tok/s — **measured 10.2 tok/s** (§6) | *Usable.* The sweet spot — probably the daily driver. |
 | 3 | ≈ 8B | `qwen3:8b`, `llama3.1:8b`, **`qwen2.5-coder:7b`** (code) | 4.7–5 GB | 5–8 tok/s | *Patient.* Reading speed, roughly. Fine for drafts and code review, not for chatting. |
 | 4 | ≈ 14B | `qwen3:14b` | ≈ 9 GB | 3–4 tok/s | *Batch only.* Ask, go make tea. |
 | 5 | 30B MoE (3B active) | **`qwen3-coder:30b-a3b-q4_K_M`**, `qwen3:30b-a3b` | 18.6 GB | MEASURE — rung-2 speed with rung-5 answers, *if it fits* | *The headline, or the cautionary tale.* |
@@ -386,9 +388,13 @@ they are hypotheses. The table in §6 replaces them.
    runs perhaps 3–5× its generation rate. A 4,000-token prompt (one big source file, or a
    RAG hit) means a minute or two before the first word. This, not tokens per second, is
    what makes coding agents impractical here and chat perfectly practical.
+   *Confirmed for the 4B, 2026-09-02:* 131 s to the first word on the ≈ 4,000-token
+   prompt, prompt-eval at 3× generation, and generation down to 7.9 tok/s once the
+   context was full (§6). The 8B measurement is still open.
 2. **The 4B class is the daily driver.** Good enough to explain a Linux error, draft a
    README, summarize a PDF, or write a small function; fast enough that a student will
-   actually wait for it.
+   actually wait for it. *Supported 2026-09-02:* reading-speed chat at 10.2 tok/s (§6);
+   whether a student actually waits is Phase 4.
 3. **The MoE 30B fits, barely, and is the best model on the box** — or it thrashes the
    page cache and teaches a memorable lesson about memory budgets. Either way it is the
    most interesting hour of the experiment.
@@ -433,7 +439,7 @@ outcome, ten-user queue, one coding-tool edit, one MCP tool call, one image.
 | Student is on a 2 OCPU / 12 GB foothold node (chapter 3's out-of-capacity advice) | medium | Rungs 1–3 still work; note the 12 GB variant of the budget table |
 | Disk fills from a ladder of models | low | `ollama rm`; one model per class in the guide, the ladder is the demo's job |
 | Oracle reclaims the demo node mid-experiment | low | Boot volume backup after Phase 0 and after Phase 3 |
-| **The Always Free A1 allowance may be 2 OCPU / 12 GB after the trial** (the console on this tenancy said 4/24 on 2026-09-02, and the 4/24 node runs) | **unresolved, high impact.** As of 2026-09-03 Oracle's own pages disagree: the *Arm-Based Compute* reference says all tenancies "including paid and trial accounts" get 3,000 OCPU-hours (4/24); the *Always Free Resources* page says 1,500 (2/12) for Always Free tenancies; the *Promotion Expires* page still says "no more than 4 OCPUs and 24 GB". Press reports say the cut applies to Always Free tenancies and that Pay As You Go keeps 4/24. Against the cut: the instructor's second tenancy (ETK's build node) let its trial lapse, never upgraded, and still runs 4/24 as of 2026-09-03 | Stays ASK-OPERATOR[a1-allowance] in the Week 3 guide. The demo tenancy's trial ends about 10/1, before any student's: runbook step 0.1 records the Limits page now and again on 9/30, and that reading decides it. Chapter 3 does not change on documentation alone. Every rung in §4 must be re-measured at 12 GB (rungs 1–3 fit; 4 and 5 do not), the memory budget halves (runbook, last section), and the day-25 shrink-or-pay decision in `docs/self-hosted-ai-kit-plan-b.md` §6 becomes mandatory for every student by Week 7 |
+| **The Always Free A1 allowance may be 2 OCPU / 12 GB after the trial** (the console on this tenancy said 4/24 on 2026-09-02, and the 4/24 node runs) | **unresolved, high impact.** As of 2026-09-03 Oracle's own pages disagree: the *Arm-Based Compute* reference says all tenancies "including paid and trial accounts" get 3,000 OCPU-hours (4/24); the *Always Free Resources* page says 1,500 (2/12) for Always Free tenancies; the *Promotion Expires* page still says "no more than 4 OCPUs and 24 GB". Press reports say the cut applies to Always Free tenancies and that Pay As You Go keeps 4/24. Against the cut: the instructor's second tenancy (ETK's build node) let its trial lapse, never upgraded, and still runs 4/24 as of 2026-09-03 | Stays ASK-OPERATOR[a1-allowance] in the Week 3 guide. The demo tenancy's trial ends about 10/1, before any student's. Runbook step 0.1 found that the Limits page **cannot** decide it: the per-AD A1 rows read *Dynamic*, and the regional rows (16 / 96) are the trial's create ceiling, not the free allowance. What decides it is the Instances-list banner and whether the node is still **Running** at 4 / 24 after about 10/2; step 0.1 re-reads both on 9/30. Chapter 3 does not change on documentation alone. Every rung in §4 must be re-measured at 12 GB (rungs 1–3 fit; 4 and 5 do not), the memory budget halves (runbook, last section), and the day-25 shrink-or-pay decision in `docs/self-hosted-ai-kit-plan-b.md` §6 becomes mandatory for every student by Week 7 |
 
 ## 8. What lands in the repo afterward
 
@@ -460,10 +466,12 @@ Written out command by command, with checks, in **`docs/self-hosted-ai-kit-runbo
 The shape of it, in order, with the assistant explaining each command first:
 
 1. Phase 0 entirely, including the console backup.
-2. Phase 1 through `ollama run qwen3.5:0.8b --verbose`. Screenshot the statistics block.
-3. Pull `qwen3.5:4b`, run `bench.py` on both. Two rows in §6.
-4. Stop. Push the two rows and the two screenshots to this branch. Everything else is
-   the next evening.
+2. Phase 1 through `ollama run qwen3.5:0.8b --verbose`, then `/set nothink` and the same
+   question. Screenshot the statistics blocks.
+3. Pull `qwen3.5:4b` with `htop` open in a second terminal, run `bench.py` on both under
+   `nohup`. Two rows in §6, and the `htop` pair (network-bound pull, CPU-bound run).
+4. Stop. Push the two rows and the four screenshots (the limits page, the statistics
+   blocks, the `htop` pair) to this branch. Everything else is the next evening.
 
 **With your AI assistant** (the prompt the guide will open with):
 
