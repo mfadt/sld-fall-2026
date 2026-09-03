@@ -121,7 +121,17 @@ grows."* So there is one more place to look: **Edit filters → Scope → the re
 entry** (the region name with no AD suffix) → **Update**, search `standard-a1` again, and
 read `standard-a1-core-regional-count` and `standard-a1-memory-regional-count`.
 
-MEASURE[a1-regional-rows]: cores limit / usage / available: `________` · memory: `________`
+MEASURE[a1-regional-rows], 2026-09-02: cores limit / usage / available: `16 / 4 / 12` ·
+memory (GB): `96 / 24 / 72`.
+
+**What that means.** The regional rows carry a real number, and it is not the free
+allowance. The **service limit** is the most A1 this tenancy may *create* — on a trial, 16
+OCPU and 96 GB, on credit, with no upgrade. The **Always Free allowance** is a billing rule
+about what is *free*, and it lives in the Instances-list banner (frame 35), not on this
+page. So this page cannot show 4 / 24 versus 2 / 12 and never will; what it shows is that
+the ceiling students hit is the chapter 3 capacity lottery, not a quota. It also closes
+Plan B's second open question: a trial tenancy can resize the node up to 16 / 96 without
+leaving the trial (`docs/self-hosted-ai-kit-plan-b.md` §1, §7).
 
 Take a screenshot with both rows in frame. Redact the tenancy name — it appears in the
 **Compartment** filter row as *name (root)* — the tenancy-specific prefix in the **Scope**
