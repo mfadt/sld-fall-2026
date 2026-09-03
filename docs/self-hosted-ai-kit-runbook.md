@@ -362,16 +362,19 @@ sh ~/install-ollama.sh
 ```
 
 **You know this worked when…** the script ends with the line saying the API is available at
-`127.0.0.1:11434`, and:
+`127.0.0.1:11434`, followed by *"Install complete"* and a **WARNING: No NVIDIA/AMD GPU
+detected. Ollama will run in CPU-only mode.** That warning is correct, not a problem: it
+is the script noticing what §1 of the plan already said. Then:
 
 ```bash
 systemctl status ollama --no-pager | head -5
-curl -s http://127.0.0.1:11434/api/version
+curl -s http://127.0.0.1:11434/api/version; echo
 ```
 
 shows `active (running)` and a JSON version string.
 
-MEASURE[ollama-version]: `________`
+MEASURE[ollama-version], 2026-09-02: `0.33.2`, installed and `active (running)` on the
+first try, about a minute end to end.
 
 ### 6 — Pin the service to this machine
 
