@@ -504,8 +504,16 @@ Back on the node:
 
 ```bash
 python3 --version
-python3 ~/bench.py qwen3.5:0.8b qwen3.5:4b
+nohup python3 ~/bench.py qwen3.5:0.8b qwen3.5:4b > ~/bench.log 2>&1 &
+tail -f ~/bench.log
 ```
+
+`nohup … &` runs the benchmark in the background, immune to the window closing or the
+connection dropping, and writes everything to `~/bench.log`; `tail -f` watches that file
+live. The demo run learned this the usual way: a foreground run died with the window
+partway through the 4B model. When the markdown rows appear at the bottom, `Ctrl` + `C`
+stops the watching (the run is already finished). This is the same habit ETK's forge
+uses for builds that outlive an SSH session.
 
 What it does: for each model, one warm-up call (that is the **Load** column), then three
 fixed prompts — short, code, and a ≈ 4,000-token log to summarize — reading Ollama's own
@@ -533,7 +541,19 @@ code   in    47 tok @  215.9 tok/s   out  300 tok @  38.0 tok/s   ttft    0.2s  
 long   in  4018 tok @  177.2 tok/s   out   78 tok @  31.2 tok/s   ttft   22.7s   wall   25.2s
 ```
 
-Two things to read off it. First, the plan's hypothesis 1 is already visible at rung 1:
+`qwen3.5:4b`, same run, first two prompts (the run stopped before the long one; the
+re-run is below):
+
+```
+short  in    29 tok @   30.6 tok/s   out   96 tok @  10.2 tok/s   ttft    0.9s   wall   10.4s
+code   in    47 tok @   30.9 tok/s   out  300 tok @  10.0 tok/s   ttft    1.5s   wall   31.4s
+```
+
+Ten tokens a second — inside the plan's 8–12 estimate for the rung-2 daily driver — and
+prompt reading at 31 tok/s, which puts a 4,000-token prompt about two minutes from its
+first word.
+
+Two things to read off the 0.8B rows. First, the plan's hypothesis 1 is already visible at rung 1:
 this model *writes* at 38 tok/s but needed 22.7 s to *read* a 4,000-token prompt. Second,
 that run caught a bug: the "long" prompt is ≈ 4,000 tokens, not the 2,000 the script
 claimed, and with the context window at 4,096 only 78 output tokens fit before it was
