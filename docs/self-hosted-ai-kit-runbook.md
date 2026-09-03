@@ -315,8 +315,8 @@ security upgrades install themselves. If either reads `"0"`, run
 free -h | tee -a ~/phase0-baseline.txt
 ```
 
-MEASURE[idle-footprint-os]: used, with nothing but the OS: `672Mi` before updates
-(2026-09-02; the plan estimated 0.6 GB). Re-read after step 3: `________`
+MEASURE[idle-footprint-os]: used, with nothing but the OS: `672Mi` before updates,
+`689Mi` after (2026-09-02; the plan estimated 0.6 GB).
 
 **Phase 0 is done when…** the backup shows **Available** in the console, the baseline file
 has the five numbers, the firewall has five rules, and the automatic-updates file says `1`
@@ -328,16 +328,19 @@ twice.
 
 ### 5 — Download the installer and read it before running it
 
-Chapter 7 told students to question any `curl … | sh`. So: download it to a file, read it,
-and only then run it.
+Chapter 7 told students to question any `curl … | sh`. So this step has **two halves**:
+download the script to a file and *look* at it, then, as a separate command, *run* it.
+Nothing executes in the first half. That is not the step failing; that is the step.
 
 ```bash
 curl -fsSL https://ollama.com/install.sh -o ~/install-ollama.sh
 less ~/install-ollama.sh
 ```
 
-(`q` quits `less`.) What the script does, as read on 2026-09-03, so you know what to look
-for while scrolling:
+`less` is a viewer: space pages down, `q` quits, and `/` followed by a word searches for it
+(`n` jumps to the next match). Four things to find, in this order — `/aarch64`,
+`/useradd`, `/ollama.service`, `/127.0.0.1` — and here is what each one is, as read on
+2026-09-03:
 
 - detects the architecture — `aarch64` becomes `arm64` — and downloads
   `ollama-linux-arm64.tar.zst` (falling back to `.tgz`) from ollama.com, unpacking it under
