@@ -21,8 +21,19 @@ has a command, a sentence on what it does, and a **You know this worked when…*
 Nothing here opens a port. You do all of it over the SSH connection you already have.
 
 The division of labour is the one ETK's Track Manual calls bytes-to-atoms: the assistant
-prepares and explains, the operator runs, and nothing counts as done until it shows on a
-surface you can see — here, a terminal and the console, later a handheld's screen.
+works in bytes — reads, checks, runs, reports — and a human decides at the moments that
+reach the physical world: deploying to hardware, spending money, publishing. Nothing counts
+as done until it shows on a surface you can see — here, a terminal and the console, later
+a handheld's screen.
+
+**How this run was done, and how the next one should be.** The first pass through this
+runbook (2026-09-02) was run from a cloud session with no access to the laptop or the
+node, so every command was pasted by hand and every result pasted back. That was worth
+doing exactly once: it is how a beginner works in Week 3, and it is why the fallback boxes
+below know what the screen shows when things go wrong. It is not the method. The
+professional way — and the course's endgame — is a local assistant session with SSH access
+to the node, where the assistant reads outputs and runs the checks itself and the student
+directs, judges, and approves the three thresholds above. Do the second evening that way.
 
 Two things to do in the **console** before you SSH in, and the first one settles the open
 question that hangs over the whole Week 3 guide.
