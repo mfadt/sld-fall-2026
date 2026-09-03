@@ -35,7 +35,7 @@ Assignments marked ※ are due the following session.
 |---|---|---|---|
 | 1 | 8/26 | Introduction | Obtain your ARM device; configure your AI product |
 | 2 | 9/2 | Lecture: Tech History | Research project concepts; set up your GitHub |
-| 3 | 9/9 | Workshop: Linux Fundamentals | Stand up your free-tier Ampere Oracle Cloud node ([guide](../../wiki)) |
+| 3 | 9/9 | Workshop: Linux Fundamentals | Stand up your free-tier Ampere Oracle Cloud node ([guide](docs/oracle-ampere-node.md)) |
 | 4 | 9/16 | Dev Ops: GitHub, forking and more | Project research and pre-prototyping |
 | 5 | 9/23 | Case Study | Pre-prototype your MVP |
 | 6 | 9/30 | Workshop: Small Linux Devices, Large Language Models | Start your single-script MVP |
@@ -59,5 +59,5 @@ Project Presentation 25% · Project Repository 25% (rubric: [RUBRIC.md](RUBRIC.m
 A low-cost Linux-capable **aarch64/arm64** device (Raspberry Pi class, retro
 handhelds, SBCs — non-duopoly alternatives encouraged) and access to an AI coding
 model. Budget paths exist for both — including found hardware plus a self-hosted
-model on a free cloud node (see the wiki guide). Ask the instructor about license
+model on a free cloud node (see [the cloud node guide](docs/oracle-ampere-node.md)). Ask the instructor about license
 scholarships via the DT program director.
