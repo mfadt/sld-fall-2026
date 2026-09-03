@@ -198,14 +198,17 @@ tunnels in Phase 3, are written against that name.
 
 This bit the demo run. Once you own two nodes (or two tenancies) you own two keys, and
 `ssh` offers its default key first, not the one you gave *this* node's wizard. Find out
-what you have and what was offered:
+what you have and what was offered (typing your real address in place of
+`<your-reserved-ip>`, brackets and all removed — `bash: syntax error near unexpected
+token` means the brackets went in):
 
 ```bash
 ls -l ~/.ssh/*.pub
 ssh -v ubuntu@<your-reserved-ip> 2>&1 | grep -E 'Offering|Trying private key|Authentications that can continue'
 ```
 
-Then connect with the right key named explicitly, `ssh -i ~/.ssh/<that-key>
+The `ls` alone is often enough: the key whose date matches the evening you built this
+node is the one. Connect with it named explicitly, `ssh -i ~/.ssh/<that-key>
 ubuntu@<your-reserved-ip>`, and make it permanent with one `Host` block per node in
 `~/.ssh/config`, each pinned to its own key:
 
