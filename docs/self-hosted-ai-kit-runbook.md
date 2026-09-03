@@ -193,6 +193,38 @@ step, `ssh ubuntu@<your-reserved-ip>` works just as well tonight — but do step
 if you can spare a minute, because every later command in this runbook, and the SSH
 tunnels in Phase 3, are written against that name.
 
+<details>
+<summary><strong>Permission denied (publickey)</strong> — you have more than one key</summary>
+
+This bit the demo run. Once you own two nodes (or two tenancies) you own two keys, and
+`ssh` offers its default key first, not the one you gave *this* node's wizard. Find out
+what you have and what was offered:
+
+```bash
+ls -l ~/.ssh/*.pub
+ssh -v ubuntu@<your-reserved-ip> 2>&1 | grep -E 'Offering|Trying private key|Authentications that can continue'
+```
+
+Then connect with the right key named explicitly, `ssh -i ~/.ssh/<that-key>
+ubuntu@<your-reserved-ip>`, and make it permanent with one `Host` block per node in
+`~/.ssh/config`, each pinned to its own key:
+
+```
+Host mynode
+    HostName <your-reserved-ip>
+    User ubuntu
+    IdentityFile ~/.ssh/<key-for-this-node>
+    IdentitiesOnly yes
+```
+
+`IdentitiesOnly yes` stops `ssh` trying every key it can find, which some servers punish
+by closing the connection after a few wrong offers. Two nodes means two blocks with two
+names; that is the whole system for managing two accounts, and it fits in one file.
+
+**You know this worked when…** `ssh mynode` lands on the `ubuntu@…:~$` prompt with no
+`-i` and no address typed.
+</details>
+
 Then, on the node — `tee` prints each command's output *and* saves a copy to a file, so
 the numbers survive the evening:
 
