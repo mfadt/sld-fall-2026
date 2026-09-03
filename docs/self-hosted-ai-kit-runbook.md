@@ -27,13 +27,29 @@ question that hangs over the whole Week 3 guide.
 
 ### 0.1 — Read the A1 limit off your own tenancy
 
-Oracle's Free Tier documentation now says, in as many words, that an Always Free tenancy
-gets **1,500 OCPU-hours and 9,000 GB-hours per month** of A1 compute, *"equivalent to
-2 OCPUs and 12 GB of memory"*, and that *"before your trial ends"* you must *"ensure that
-you have no more than 2 OCPUs and 12 GB of memory in total across all the OCI Ampere A1
-Compute instances in your tenancy"*. A tenancy over that after the trial has *all* its A1
-instances disabled, then deleted after 30 days, unless it upgrades to a paid account.
-That closes the guide's ASK-OPERATOR[a1-allowance] on paper. Now close it on this tenancy:
+The question is still open, and the sources disagree, so read it off your own tenancy
+rather than off anyone's summary. What was on the table on 2026-09-03:
+
+- **This tenancy's console, 2026-09-02** (frame 35): *"Each tenancy gets the first 3,000
+  OCPU hours and 18,000 GB hours per month for free … (equivalent to 4 OCPUs and 24 GB
+  of memory)."* The demo node was created at 4 / 24 and is running.
+- **Oracle's docs disagree with each other.** The *Arm-Based Compute* reference says all
+  tenancies *"including paid and trial accounts"* get 3,000 OCPU-hours and 18,000
+  GB-hours; the *Always Free Resources* page says 1,500 and 9,000, *"equivalent to
+  2 OCPUs and 12 GB"* for an Always Free tenancy; and the *What Happens When the
+  Promotion Expires* page keeps the old sentence — *"before your trial ends, ensure that
+  you have no more than 4 OCPUs and 24 GB"*. All three also say that a tenancy with more
+  A1 than an Always Free tenancy is allowed has *all* its A1 instances disabled, then
+  deleted after 30 days, unless it upgrades to a paid account.
+- **Press reports** (InfoQ, Linuxiac, July–August 2026) say the Always Free figure was
+  halved on 2026-06-15 and over-limit Always Free instances terminated from 2026-08-18,
+  and that Oracle support has told some customers Pay As You Go tenancies keep 4 / 24.
+
+The reading that fits all of it: **trial and paid tenancies see 4 / 24; a tenancy that lets
+its trial lapse into Always Free-only may drop to 2 / 12.** Nobody outside Oracle can
+confirm that from documentation alone. The demo tenancy can: its trial ends on or about
+**10/1**, a week or more before any student's, which makes this node the canary. Until
+then, read what the console says the limit is:
 
 **Menu → Governance & Administration → Tenancy Management → Limits, Quotas and Usage.**
 Set the service filter to **Compute**, then filter the table on `A1`. Two rows matter:
@@ -47,10 +63,13 @@ Take a screenshot. Redact the tenancy name and any OCIDs, per `docs/shot-list.md
 
 MEASURE[a1-limit-rows]: limit / usage for cores: `____ / ____` · for memory (GB): `____ / ____`
 
-**You know this worked when…** you can say whether the *limit* on this tenancy is the
-trial figure (4 / 24 or higher) or the Always Free figure (2 / 12). If it already reads
-2 / 12, this node is over the line the moment the trial ends on or about 10/1, and the
-last step of this runbook becomes a resize, not a benchmark.
+**You know this worked when…** you have the two limit numbers written down with today's
+date, and a calendar reminder for **9/30** to read them again and check that the instance
+is still **Running** — that second reading is what settles ASK-OPERATOR[a1-allowance].
+If the limit already reads 2 / 12 tonight, stop and decide before installing anything:
+resize to 2 / 12 now, or plan the upgrade-to-Pay-As-You-Go route from Plan B with a
+Budget alert in place first. Either way, do not change chapter 3 of the Week 3 guide on
+this evidence; change it on the 9/30 reading.
 
 ### 0.2 — Back up the boot volume
 
