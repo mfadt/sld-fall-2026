@@ -112,8 +112,16 @@ does not publish a fixed A1 limit here; the ceiling is enforced somewhere this p
 not show. So this page records what you *use*, and proves you can find the console's
 limits at all, but it cannot by itself say whether the tenancy will be held to 4 / 24 or
 2 / 12 after the trial. That makes the 9/30 re-read below, and the lapsed-trial tenancy
-above, the two tests that count. The little ▸ beside each of the two rows expands it;
-note anything it says.
+above, the two tests that count.
+
+The little ▸ beside each of the two rows expands it. On 2026-09-02 it read: *"This limit
+applies to a single availability domain. Change the scope to see the regional limit:
+standard-a1-core-regional-count. Dynamic Limits automatically adjust as your tenancy
+grows."* So there is one more place to look: **Edit filters → Scope → the regional
+entry** (the region name with no AD suffix) → **Update**, search `standard-a1` again, and
+read `standard-a1-core-regional-count` and `standard-a1-memory-regional-count`.
+
+MEASURE[a1-regional-rows]: cores limit / usage / available: `________` · memory: `________`
 
 Take a screenshot with both rows in frame. Redact the tenancy name — it appears in the
 **Compartment** filter row as *name (root)* — the tenancy-specific prefix in the **Scope**
