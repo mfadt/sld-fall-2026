@@ -210,14 +210,19 @@ ssh -v ubuntu@<your-reserved-ip> 2>&1 | grep -E 'Offering|Trying private key|Aut
 The `ls` alone is often enough: the key whose date matches the evening you built this
 node is the one. Connect with it named explicitly, `ssh -i ~/.ssh/<that-key>
 ubuntu@<your-reserved-ip>`, and make it permanent with one `Host` block per node in
-`~/.ssh/config`, each pinned to its own key:
+`~/.ssh/config`, each pinned to its own key. The block is **text for a file on your
+laptop**, not commands — typed at a prompt it produces `Host: command not found`, which
+is how the demo run learned this. Run this on the **laptop**, at the `dave@laptop:~$`
+kind of prompt, not on the node; it appends the block to the file, creating it if needed:
 
-```
+```bash
+mkdir -p ~/.ssh && cat >> ~/.ssh/config <<'EOF'
 Host mynode
     HostName <your-reserved-ip>
     User ubuntu
     IdentityFile ~/.ssh/<key-for-this-node>
     IdentitiesOnly yes
+EOF
 ```
 
 `IdentitiesOnly yes` stops `ssh` trying every key it can find, which some servers punish
