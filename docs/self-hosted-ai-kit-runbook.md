@@ -188,6 +188,11 @@ you can start step 1 while it runs, but do not install anything (step 3) until i
 ssh mynode
 ```
 
+`mynode` is the name from chapter 6, step 6.1 of the Week 3 guide. If you skipped that
+step, `ssh ubuntu@<your-reserved-ip>` works just as well tonight — but do step 6.1 first
+if you can spare a minute, because every later command in this runbook, and the SSH
+tunnels in Phase 3, are written against that name.
+
 Then, on the node — `tee` prints each command's output *and* saves a copy to a file, so
 the numbers survive the evening:
 
