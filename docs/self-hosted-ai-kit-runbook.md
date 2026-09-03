@@ -449,7 +449,21 @@ same question again to see the difference in wall time; the tokens-per-second nu
 should barely move, which is the point — it measures the machine, not the model's mood.
 `/bye` leaves the chat.
 
-MEASURE[first-tok-s]: prompt eval `____` tok/s · eval `____` tok/s (expected 20–30)
+MEASURE[first-tok-s], demo node 2026-09-02, *"In two sentences, what is a firewall?"*:
+
+| | thinking on | `/set nothink` |
+|---|---|---|
+| total duration | **1m17.9s** | **1.57s** |
+| prompt eval | 19 tok @ 163.9 tok/s | 99 tok @ 256.2 tok/s |
+| eval (generation) | **2,766 tok** @ 35.6 tok/s | 44 tok @ 38.3 tok/s |
+
+Read the two rows together: the machine ran at the same speed both times, and the
+77-second answer was 2,766 tokens of deliberation about a two-sentence question. That is
+the frame to show a class — *this is what "thinking" costs, and it is the model's habit,
+not the computer's limit*. Generation at 35–38 tok/s beat the plan's 20–30 estimate for
+this rung. It also decides a benchmark setting: `bench.py` now runs with thinking **off**
+by default, because a 300-token answer cap would otherwise be spent before any answer
+began; `--think` turns it back on.
 
 **You know this worked when…** a model answered you, on your own machine in a data
 center, over SSH, with no port opened, and `ollama list` shows one row.
@@ -472,6 +486,8 @@ so copy it over from your laptop (a third terminal, in your clone of the class r
 ```bash
 scp examples/week11-self-hosted-ai/bench.py mynode:~/
 ```
+
+(No `mynode` yet? `scp -i ~/.ssh/<key-for-this-node> examples/week11-self-hosted-ai/bench.py ubuntu@<your-reserved-ip>:~/`.)
 
 Back on the node:
 

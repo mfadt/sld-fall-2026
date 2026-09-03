@@ -15,6 +15,12 @@ response, so nothing here is estimated. Three fixed prompts per model:
 
 The markdown row matches the results table in docs/self-hosted-ai-kit.md §6.
 Raw JSON for every call is appended to results/bench.jsonl for the record.
+
+Thinking is OFF by default. On the demo node, qwen3.5:0.8b spent 2,766 tokens deliberating
+over a two-sentence question at the same tokens-per-second it answers at, so with thinking
+on the 300-token cap below fills with deliberation and no answer arrives. Tokens per second
+is the same either way; --think turns it back on to measure that for yourself. Models with
+no thinking mode reject the field, and the script silently retries without it.
 """
 import argparse
 import json
@@ -77,13 +83,25 @@ def rate(count, dur_ns):
     return (count / (dur_ns / NS)) if dur_ns else 0.0
 
 
-def bench_model(host, model, ctx, timeout, log):
+def generate(host, payload, timeout, think):
+    """POST /api/generate; if the model has no thinking mode, retry without the field."""
+    if think is not None:
+        try:
+            return post(host, "/api/generate", {**payload, "think": think}, timeout)
+        except urllib.error.HTTPError as e:
+            body = e.read().decode(errors="replace")
+            if e.code != 400 or "think" not in body.lower():
+                raise
+    return post(host, "/api/generate", payload, timeout)
+
+
+def bench_model(host, model, ctx, timeout, log, think):
     tags = {m["name"]: m for m in get(host, "/api/tags").get("models", [])}
     disk = gb(tags[model]["size"]) if model in tags else "?"
 
     # Warm-up: loads the model into memory. We keep the load time, discard the answer.
-    warm = post(host, "/api/generate", {"model": model, "prompt": "Say hi.", "stream": False,
-                                        "options": {"num_ctx": ctx}}, timeout)
+    warm = generate(host, {"model": model, "prompt": "Say hi.", "stream": False,
+                           "options": {"num_ctx": ctx}}, timeout, think)
     load_s = warm.get("load_duration", 0) / NS
 
     loaded = [m for m in get(host, "/api/ps").get("models", []) if m.get("name") == model]
@@ -92,8 +110,8 @@ def bench_model(host, model, ctx, timeout, log):
     out = {"model": model, "disk": disk, "ram": ram, "load_s": load_s}
     for name, prompt in PROMPTS:
         t0 = time.time()
-        r = post(host, "/api/generate", {"model": model, "prompt": prompt, "stream": False,
-                                         "options": {"num_ctx": ctx, "num_predict": 300}}, timeout)
+        r = generate(host, {"model": model, "prompt": prompt, "stream": False,
+                            "options": {"num_ctx": ctx, "num_predict": 300}}, timeout, think)
         wall = time.time() - t0
         row = {
             "prompt": name,
@@ -105,7 +123,7 @@ def bench_model(host, model, ctx, timeout, log):
             "wall_s": wall,
         }
         out[name] = row
-        log.write(json.dumps({"model": model, "ctx": ctx, "ts": time.time(), **row,
+        log.write(json.dumps({"model": model, "ctx": ctx, "think": think, "ts": time.time(), **row,
                               "response_head": r.get("response", "")[:200]}) + "\n")
         log.flush()
         print(f"  {name:5s}  in {row['prompt_tokens']:5d} tok @ {row['prompt_eval_tok_s']:6.1f} tok/s   "
@@ -126,7 +144,9 @@ def main():
     ap.add_argument("--host", default=os.environ.get("OLLAMA_HOST_URL", "http://127.0.0.1:11434"))
     ap.add_argument("--ctx", type=int, default=4096, help="context window (num_ctx); bigger = more RAM")
     ap.add_argument("--timeout", type=int, default=1800, help="seconds per call; a 14B long prompt is slow")
+    ap.add_argument("--think", action="store_true", help="let thinking models deliberate (default: off)")
     args = ap.parse_args()
+    think = True if args.think else False
 
     try:
         get(args.host, "/api/version")
@@ -139,9 +159,9 @@ def main():
     rows = []
     with open("results/bench.jsonl", "a") as log:
         for model in args.models:
-            print(f"== {model}  (ctx {args.ctx})", file=sys.stderr)
+            print(f"== {model}  (ctx {args.ctx}, think {'on' if think else 'off'})", file=sys.stderr)
             try:
-                rows.append(markdown_row(bench_model(args.host, model, args.ctx, args.timeout, log)))
+                rows.append(markdown_row(bench_model(args.host, model, args.ctx, args.timeout, log, think)))
             except urllib.error.HTTPError as e:
                 body = " ".join(e.read().decode(errors="replace").split())[:160]
                 print(f"  FAILED {e.code}: {body}\n  (not pulled? `ollama pull {model}`)", file=sys.stderr)
