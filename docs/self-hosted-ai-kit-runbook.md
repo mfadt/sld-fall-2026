@@ -406,7 +406,7 @@ it), one request at a time, one model in memory at a time, and a loaded model st
 for half an hour so the second question is not a cold start.
 
 ```bash
-systemctl cat ollama
+systemctl cat ollama --no-pager
 ss -ltn | grep 11434
 ```
 
@@ -416,7 +416,10 @@ shows `127.0.0.1:11434` — not `0.0.0.0:11434` or `*:11434`. (An earlier draft 
 `systemctl show ollama -p Environment`, which the terminal cuts off at the right edge with a
 `>` before it reaches your settings. `systemctl cat` shows the file instead.)
 
-Demo node, 2026-09-02: `LISTEN … 127.0.0.1:11434` — localhost only, confirmed.
+Demo node, 2026-09-02: the drop-in printed with all four lines under the stock unit
+(which runs `ollama serve` as its own `ollama` user, `Restart=always`), and
+`LISTEN … 127.0.0.1:11434` — localhost only, confirmed. Without `--no-pager` the first
+command opens a viewer that ends in `lines 1-22/22 (END)`; `q` leaves it.
 
 ### 7 — The first model, in the terminal
 
