@@ -82,6 +82,7 @@ here is adjustable without leaving the free tier.
  ≈ 21 GB  left for Ollama: weights + KV cache + a little page-cache slack
 ```
 MEASURE[idle-footprint]: `free -h` with the full kit up and no model loaded. Expect ≈ 2.5 GB used.
+(OS alone, measured 2026-09-02: 0.67 GB used, 0.69 GB after updates.)
 
 ## 2. What the kit is
 
@@ -405,15 +406,20 @@ estimated. `TTFT` is time to first token on the long prompt.
 
 | Model tag | Disk | RAM loaded | Prompt eval (tok/s) | Generation (tok/s) | TTFT, long prompt (s) | Load (s) | Verdict |
 |---|---|---|---|---|---|---|---|
-| `qwen3.5:0.8b` | | | | | | | |
-| `qwen3.5:4b` | | | | | | | |
+| `qwen3.5:0.8b` | 1.0 GB | — | 177.2 | 37.9 | 22.7 | — | *Instant.* Answers in a blink and invents things (its log summary reported a sensor node that does not exist). Mechanics only. |
+| `qwen3.5:4b` | 3.4 GB | 3.9 GB | 30.7 | 10.2 | 131.1 | 6.4 | *Usable.* Reading-speed chat; but two minutes to the first word on a 4,000-token prompt, and generation slows to 7.9 tok/s once the context is full. RAG and coding agents will feel that. |
 | `qwen3:8b` | | | | | | | |
 | `qwen2.5-coder:7b` | | | | | | | |
 | `qwen3:14b` | | | | | | | |
 | `qwen3-coder:30b-a3b-q4_K_M` | 18.6 GB | | | | | | |
 
-Plus the non-model measurements: idle footprint, UI footprint, TLS outcome, ten-user
-queue, one coding-tool edit, one MCP tool call, one image.
+Measured 2026-09-02 on the demo node (Ollama 0.33.2, thinking off, `--ctx 8192` for the
+4B row, 4096 for the 0.8B row; the long prompt is ≈ 4,000 tokens). The 4B model's memory
+cost, loaded with that context, was 4.6 GiB by `free -h`. Two 4B runs agreed within one
+percent. Full progress lines are in `docs/self-hosted-ai-kit-runbook.md` step 8.
+
+Plus the non-model measurements: idle footprint (**0.67 GB**, measured), UI footprint, TLS
+outcome, ten-user queue, one coding-tool edit, one MCP tool call, one image.
 
 ## 7. Risks and known unknowns
 

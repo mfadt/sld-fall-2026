@@ -555,7 +555,19 @@ code   in    47 tok @   30.9 tok/s   out  300 tok @  10.0 tok/s   ttft    1.5s  
 
 Ten tokens a second — inside the plan's 8–12 estimate for the rung-2 daily driver — and
 prompt reading at 31 tok/s, which puts a 4,000-token prompt about two minutes from its
-first word.
+first word. The detached re-run at `--ctx 8192` finished the job:
+
+```
+short  in    29 tok @   30.5 tok/s   out   94 tok @  10.3 tok/s   ttft    1.0s   wall   10.1s
+code   in    47 tok @   31.0 tok/s   out  300 tok @  10.1 tok/s   ttft    1.5s   wall   31.2s
+long   in  4018 tok @   30.7 tok/s   out  300 tok @   7.9 tok/s   ttft  131.1s   wall  168.9s
+| `qwen3.5:4b` | 3.4 GB | 3.9 GB | 30.7 | 10.2 | 131.1 | 6.4 | |
+```
+
+**131 seconds to the first word** on the long prompt, and generation down from 10 to 7.9
+tok/s once 4,000 tokens of context sit behind every new one. That row is hypothesis 1 of
+the plan, measured, and it is the number the Week 11 guide should put in front of anyone
+planning to point a coding agent at this box.
 
 Two things to read off the 0.8B rows. First, the plan's hypothesis 1 is already visible at rung 1:
 this model *writes* at 38 tok/s but needed 22.7 s to *read* a 4,000-token prompt. Second,
