@@ -1,0 +1,653 @@
+# Plan A, first session — the runbook for `profcarroll`
+
+**Week 11 preparation · PSAM 5600 B, Fall 2026 · companion to `docs/self-hosted-ai-kit.md` §9**
+
+<!--
+STATUS: RUNBOOK for one evening on the demo node. It covers Plan A's Phase 0 and Phase 1
+and the first two rows of the results table, and it stops there on purpose.
+
+Everything here was checked against sources on 2026-09-03 before the node was touched:
+the Ollama install script and its environment-variable list (from the ollama/ollama
+repository), the model tags and sizes in Ollama's library, the Ubuntu 24.04 package
+list, the Open WebUI configuration source, and Oracle's Free Tier documentation. What
+was NOT checked is anything only the node can tell us — those are the MEASURE[...]
+blanks below, same convention as the plan.
+
+Fill the blanks in this file as you go, then paste the results into the plan's §6.
+-->
+
+This is one sitting, roughly ninety minutes, most of it waiting for downloads. Every step
+has a command, a sentence on what it does, and a **You know this worked when…** line.
+Nothing here opens a port. You do all of it over the SSH connection you already have.
+
+The division of labour is the one ETK's Track Manual calls bytes-to-atoms: the assistant
+works in bytes — reads, checks, runs, reports — and a human decides at the moments that
+reach the physical world: deploying to hardware, spending money, publishing. Nothing counts
+as done until it shows on a surface you can see — here, a terminal and the console, later
+a handheld's screen.
+
+**How this run was done, and how the next one should be.** The first pass through this
+runbook (2026-09-02) was run from a cloud session with no access to the laptop or the
+node, so every command was pasted by hand and every result pasted back. That was worth
+doing exactly once: it is how a beginner works in Week 3, and it is why the fallback boxes
+below know what the screen shows when things go wrong. It is not the method. The
+professional way — and the course's endgame — is a local assistant session with SSH access
+to the node, where the assistant reads outputs and runs the checks itself and the student
+directs, judges, and approves the three thresholds above. Do the second evening that way.
+
+Two things to do in the **console** before you SSH in, and the first one settles the open
+question that hangs over the whole Week 3 guide.
+
+## Before you connect
+
+### 0.1 — Read the A1 limit off your own tenancy
+
+The question is still open, and the sources disagree, so read it off your own tenancy
+rather than off anyone's summary. What was on the table on 2026-09-03:
+
+- **This tenancy's console, 2026-09-02** (frame 35): *"Each tenancy gets the first 3,000
+  OCPU hours and 18,000 GB hours per month for free … (equivalent to 4 OCPUs and 24 GB
+  of memory)."* The demo node was created at 4 / 24 and is running.
+- **Oracle's docs disagree with each other.** The *Arm-Based Compute* reference says all
+  tenancies *"including paid and trial accounts"* get 3,000 OCPU-hours and 18,000
+  GB-hours; the *Always Free Resources* page says 1,500 and 9,000, *"equivalent to
+  2 OCPUs and 12 GB"* for an Always Free tenancy; and the *What Happens When the
+  Promotion Expires* page keeps the old sentence — *"before your trial ends, ensure that
+  you have no more than 4 OCPUs and 24 GB"*. All three also say that a tenancy with more
+  A1 than an Always Free tenancy is allowed has *all* its A1 instances disabled, then
+  deleted after 30 days, unless it upgrades to a paid account.
+- **Press reports** (InfoQ, Linuxiac, July–August 2026) say the Always Free figure was
+  halved on 2026-06-15 and over-limit Always Free instances terminated from 2026-08-18,
+  and that Oracle support has told some customers Pay As You Go tenancies keep 4 / 24.
+- **A lapsed trial that kept 4 / 24.** The instructor runs a second tenancy — the build
+  node that ETK's `forge.sh` compiles kernels, drivers and emulators on, see
+  `github.com/mercurious/etk` — whose 30-day trial has expired, with the $300 credit
+  unspent and no upgrade. Its 4 OCPU / 24 GB instance is still there (confirmed
+  2026-09-03). MEASURE[lapsed-4-24]: record the date that trial ended and, today,
+  `nproc` and `free -h` on that node: `________`. If the trial ended after 2026-08-18,
+  this is the strongest evidence on the table, and it says the cut has not reached a
+  lapsed trial tenancy.
+
+The reading that fits all of it: **trial and paid tenancies see 4 / 24, and at least one
+lapsed trial still does.** Documentation alone cannot settle it; two tenancies of our own
+can. The demo tenancy's trial ends on or about **10/1**, a week or more before any
+student's, which makes this node the canary. Until then, read what the console says the
+limit is:
+
+#### Finding the Limits page
+
+The page is called **Limits, Quotas and Usage**, and it is not under Compute, where you
+would look for it. Three ways in; the first is the one to teach, because it works no
+matter how the menus are arranged this month:
+
+1. **The search box.** The dark bar at the top of every console page has a search field
+   reading *Search resources, services, documentation, and Marketplace* (frame 35 shows
+   it). Click it, type `limits`, and in the results pick **Limits, quotas and usage**
+   under **Services**. This is the console's own shortcut for anything you cannot find;
+   it is worth learning for its own sake.
+2. **The address bar.** Type `cloud.oracle.com/limits` and sign in if asked. The console
+   adds your region to the address by itself (tested 2026-09-02: it lands on the page).
+3. **The menu.** The three stacked lines at the top left → scroll the menu to
+   **Governance & Administration** → under **Tenancy Management** → **Limits, quotas and
+   usage**. This is the path Oracle's own documentation gives; it is the longest of the
+   three and the menu's section names have moved before.
+
+**You know you are there when…** the page heading reads **Limits, quotas and usage**, the
+left-hand panel shows **Tenancy Management** with that entry highlighted, and under a
+**Filters** tab three rows read **Service**, **Scope** and **Compartment** — each with a
+dash beside it, and a table underneath saying **No items to display**. That empty table
+is normal: nothing shows until you set the filters, and the filters are not on the page.
+They are behind the **Edit filters** button on the right.
+
+#### Reading it
+
+1. Click **Edit filters**. A panel opens with three dropdowns.
+2. **Service** — choose **Compute**.
+3. **Scope** — A1 limits are set **per availability domain**, so choose the one your
+   instance lives in (**AD-1** on the demo node, per frame 35), not a regional scope.
+4. **Compartment** — leave it on the tenancy root, which is normally preselected.
+5. Apply the panel. The table fills with dozens of Compute rows, one per shape family.
+6. In the **Search and Filter** box above the table, type `standard-a1` and press
+   **Search**. (Not just `A1`: that also matches the A10 and A100 GPU rows, and the table
+   sorts by limit name, so the rows you want end up far down the list.) Three rows come
+   back; ignore the DVH one. The two you came for:
+   - **Cores for Standard.A1 based VM and BM instances** (`standard-a1-core-count`)
+   - **Memory for Standard.A1 based VM and BM instances** (`standard-a1-memory-count`)
+
+Each row has three columns: **Service Limit** (what the tenancy may have), **Usage**
+(what it has), and **Available** (the difference). Write down all three for both rows.
+
+**What the demo tenancy showed on 2026-09-02:** Usage **4** and **24** — and Service
+Limit and Available both reading **Dynamic**, not a number. On a trial tenancy Oracle
+does not publish a fixed A1 limit here; the ceiling is enforced somewhere this page does
+not show. So this page records what you *use*, and proves you can find the console's
+limits at all, but it cannot by itself say whether the tenancy will be held to 4 / 24 or
+2 / 12 after the trial. That makes the 9/30 re-read below, and the lapsed-trial tenancy
+above, the two tests that count.
+
+The little ▸ beside each of the two rows expands it. On 2026-09-02 it read: *"This limit
+applies to a single availability domain. Change the scope to see the regional limit:
+standard-a1-core-regional-count. Dynamic Limits automatically adjust as your tenancy
+grows."* So there is one more place to look: **Edit filters → Scope → the regional
+entry** (the region name with no AD suffix) → **Update**, search `standard-a1` again, and
+read `standard-a1-core-regional-count` and `standard-a1-memory-regional-count`.
+
+MEASURE[a1-regional-rows], 2026-09-02: cores limit / usage / available: `16 / 4 / 12` ·
+memory (GB): `96 / 24 / 72`.
+
+**What that means.** The regional rows carry a real number, and it is not the free
+allowance. The **service limit** is the most A1 this tenancy may *create* — on a trial, 16
+OCPU and 96 GB, on credit, with no upgrade. The **Always Free allowance** is a billing rule
+about what is *free*, and it lives in the Instances-list banner (frame 35), not on this
+page. So this page cannot show 4 / 24 versus 2 / 12 and never will; what it shows is that
+the ceiling students hit is the chapter 3 capacity lottery, not a quota. It also closes
+Plan B's second open question: a trial tenancy can resize the node up to 16 / 96 without
+leaving the trial (`docs/self-hosted-ai-kit-plan-b.md` §1, §7).
+
+Take a screenshot with both rows in frame. Redact the tenancy name — it appears in the
+**Compartment** filter row as *name (root)* — the tenancy-specific prefix in the **Scope**
+row, and any OCIDs, per `docs/shot-list.md`.
+
+<!-- TODO-SCREENSHOT: images/ch-w11-limits-a1.png — the Limits, Quotas and Usage page filtered to Compute / A1, both A1 rows with Service limit, Usage and Available visible; tenancy name and compartment blurred -->
+
+MEASURE[a1-limit-rows], 2026-09-02: cores limit / usage / available: `Dynamic / 4 / Dynamic` ·
+memory (GB): `Dynamic / 24 / Dynamic`. Re-read on 9/30: `________`
+
+**You know this worked when…** you have the two rows written down with today's date,
+and a calendar reminder for **9/30** to read them again and check that the instance is
+still **Running** and still **4 / 24** on the Instances list. If the rows read a number
+instead of *Dynamic* on any day, that number is the answer; if they read *Dynamic* on 9/30
+and the node is still up on 10/2, the tenancy has crossed the line intact, which is the
+result that matters. Do not change chapter 3 of the Week 3 guide on tonight's evidence;
+change it on the October reading.
+
+### 0.2 — Back up the boot volume
+
+The "make the replacement before you remove the original" habit from chapter 4, applied
+to a disk. The free tier includes five backups. Take one now, before anything is installed,
+so the whole experiment can be undone.
+
+A backup is made **from the boot volume's own page**, so go to the volume, not to the
+backups list. Two routes to the volume:
+
+- **Menu → Storage → Block Storage → Boot Volumes** → click your volume's **name** (the
+  row of about 145 GB); or
+- **Compute → Instances → your instance → Storage tab → Boot volume** → click its name.
+
+The volume's page opens on its **Details** tab, under two amber warnings — one of them
+saying the volume has not been backed up in the last 7 days, which is the console asking
+you to do this step. Beside the volume's name sit two chips, **Available** and
+**Always Free**; the second is your receipt that the disk costs nothing. In the tab row
+under the warnings — **Details · Attached instances · Backups · Clones · Replicas ·
+Monitoring · Tags** — click **Backups**, then **Create boot volume backup** (the **Actions**
+menu at the top right offers the same). Name it `before-ai-kit`, type **Full**.
+
+> **The decoy:** **Storage → Block Storage → Boot Volume Backups** is a *list* of backups
+> that already exist. On a fresh tenancy it says **No items to display** and has no
+> create button. That is not where you make one; it is where you will see it afterwards.
+
+**You know this worked when…** the backup row reads **Available**. It takes a few minutes;
+you can start step 1 while it runs, but do not install anything (step 3) until it is done.
+
+---
+
+## Phase 0 — Baseline
+
+### 1 — Connect and record what the machine is
+
+```bash
+ssh mynode
+```
+
+`mynode` is the name from chapter 6, step 6.1 of the Week 3 guide. If you skipped that
+step, `ssh ubuntu@<your-reserved-ip>` works just as well tonight — but do step 6.1 first
+if you can spare a minute, because every later command in this runbook, and the SSH
+tunnels in Phase 3, are written against that name.
+
+<details>
+<summary><strong>Permission denied (publickey)</strong> — you have more than one key</summary>
+
+This bit the demo run. Once you own two nodes (or two tenancies) you own two keys, and
+`ssh` offers its default key first, not the one you gave *this* node's wizard. Find out
+what you have and what was offered (typing your real address in place of
+`<your-reserved-ip>`, brackets and all removed — `bash: syntax error near unexpected
+token` means the brackets went in):
+
+```bash
+ls -l ~/.ssh/*.pub
+ssh -v ubuntu@<your-reserved-ip> 2>&1 | grep -E 'Offering|Trying private key|Authentications that can continue'
+```
+
+The `ls` alone is often enough: the key whose date matches the evening you built this
+node is the one. Connect with it named explicitly, `ssh -i ~/.ssh/<that-key>
+ubuntu@<your-reserved-ip>`, and make it permanent with one `Host` block per node in
+`~/.ssh/config`, each pinned to its own key. The block is **text for a file on your
+laptop**, not commands — typed at a prompt it produces `Host: command not found`, which
+is how the demo run learned this. Run this on the **laptop**, at the `dave@laptop:~$`
+kind of prompt, not on the node; it appends the block to the file, creating it if needed:
+
+```bash
+mkdir -p ~/.ssh && cat >> ~/.ssh/config <<'EOF'
+Host mynode
+    HostName <your-reserved-ip>
+    User ubuntu
+    IdentityFile ~/.ssh/<key-for-this-node>
+    IdentitiesOnly yes
+EOF
+```
+
+`IdentitiesOnly yes` stops `ssh` trying every key it can find, which some servers punish
+by closing the connection after a few wrong offers. Two nodes means two blocks with two
+names; that is the whole system for managing two accounts, and it fits in one file.
+
+**You know this worked when…** `ssh mynode` lands on the `ubuntu@…:~$` prompt with no
+`-i` and no address typed.
+</details>
+
+Then, on the node — `tee` prints each command's output *and* saves a copy to a file, so
+the numbers survive the evening:
+
+```bash
+{ uname -m; nproc; lscpu | grep -E 'Model name|Flags'; free -h; df -h /; } | tee ~/phase0-baseline.txt
+```
+
+What it does: architecture, core count, the processor's name and instruction flags,
+memory, and disk — the five numbers §1 of the plan is built on.
+
+**You know this worked when…** `uname -m` prints `aarch64`, `nproc` prints `4`, `free -h`
+shows about `23Gi` total, and `df -h /` shows a `140G` disk with about `137G` free. If
+`nproc` prints `2`, you are on a 12 GB node — read the box at the end of this file before
+going on.
+
+Demo node, 2026-09-02: `aarch64`, `4`, **Neoverse-N1**, `23Gi` total with `672Mi` used,
+`/dev/sda1` 140G with 137G free — and **swap 0B**. No swap is worth knowing before
+Phase 5: a model that does not fit will be killed cleanly by the kernel, not thrash the
+disk for an hour, so "does not fit" will be a fast, honest answer.
+
+Now the one flag check that decides a later A/B test:
+
+```bash
+lscpu | grep -o -E 'asimddp|i8mm|sve' | sort -u
+```
+
+**You know this worked when…** it prints exactly one line, `asimddp`, and neither `i8mm`
+nor `sve`. That confirms §1's claim about the Neoverse N1 and means the `Q4_0`
+dot-product path is the one worth testing in Phase 5.
+
+MEASURE[cpu-flags], 2026-09-02: `asimddp` — and neither `i8mm` nor `sve`. Confirmed.
+
+### 2 — Confirm the firewall is still the Week 3 firewall
+
+```bash
+sudo iptables -L INPUT -n --line-numbers
+```
+
+**You know this worked when…** there are **five** rules and rule 5 is `REJECT`. This is the
+"list" half of list-change-list, taken before anything changes. Nothing in this runbook
+should alter it.
+
+### 3 — Updates, and the automatic-updates check
+
+```bash
+sudo apt update && sudo apt upgrade -y
+```
+
+What it does: refreshes the package index, then upgrades everything. On a fresh node this
+is a few minutes. If it ends by mentioning a kernel, check whether a reboot is wanted:
+
+```bash
+[ -f /var/run/reboot-required ] && echo "reboot needed" || echo "no reboot needed"
+```
+
+If it says reboot needed: `sudo reboot`, wait a minute, `ssh mynode` again. The reserved IP
+and everything on the disk survive a reboot (chapter 6's table).
+
+Then the tools this plan uses:
+
+```bash
+sudo apt install -y unattended-upgrades htop curl git build-essential
+```
+
+Ubuntu's cloud image already ships `unattended-upgrades` switched on. Rather than
+reconfigure it (the plan's `dpkg-reconfigure` opens a dialog that a beginner will not
+expect), verify it:
+
+```bash
+cat /etc/apt/apt.conf.d/20auto-upgrades
+```
+
+**You know this worked when…** both lines end in `"1";` — package lists update daily and
+security upgrades install themselves. If either reads `"0"`, run
+`sudo dpkg-reconfigure -plow unattended-upgrades` and answer **Yes** in the dialog.
+
+### 4 — Idle footprint, before anything else runs
+
+```bash
+free -h | tee -a ~/phase0-baseline.txt
+```
+
+MEASURE[idle-footprint-os]: used, with nothing but the OS: `672Mi` before updates,
+`689Mi` after (2026-09-02; the plan estimated 0.6 GB).
+
+**Phase 0 is done when…** the backup shows **Available** in the console, the baseline file
+has the five numbers, the firewall has five rules, and the automatic-updates file says `1`
+twice.
+
+---
+
+## Phase 1 — Ollama and the first model
+
+### 5 — Download the installer and read it before running it
+
+Chapter 7 told students to question any `curl … | sh`. So this step has **two halves**:
+download the script to a file and *look* at it, then, as a separate command, *run* it.
+Nothing executes in the first half. That is not the step failing; that is the step.
+
+```bash
+curl -fsSL https://ollama.com/install.sh -o ~/install-ollama.sh
+less ~/install-ollama.sh
+```
+
+`less` is a viewer: space pages down, `q` quits, and `/` followed by a word searches for it
+(`n` jumps to the next match). Four things to find, in this order — `/aarch64`,
+`/useradd`, `/ollama.service`, `/127.0.0.1` — and here is what each one is, as read on
+2026-09-03:
+
+- detects the architecture — `aarch64` becomes `arm64` — and downloads
+  `ollama-linux-arm64.tar.zst` (falling back to `.tgz`) from ollama.com, unpacking it under
+  `/usr/local`;
+- creates a system user `ollama` with home `/usr/share/ollama` (which is where models will
+  live: `/usr/share/ollama/.ollama/models`);
+- writes `/etc/systemd/system/ollama.service` running `ollama serve` as that user, then
+  enables and starts it;
+- **does not** touch the firewall, and the API listens on `127.0.0.1:11434` — the script's
+  own last line says so.
+
+It also looks for GPUs it will not find here, which is most of its length.
+
+**You know this worked when…** you have seen the `useradd`, the systemd unit, and the
+final `127.0.0.1:11434` line with your own eyes. Then:
+
+```bash
+sh ~/install-ollama.sh
+```
+
+**You know this worked when…** the script ends with the line saying the API is available at
+`127.0.0.1:11434`, followed by *"Install complete"* and a **WARNING: No NVIDIA/AMD GPU
+detected. Ollama will run in CPU-only mode.** That warning is correct, not a problem: it
+is the script noticing what §1 of the plan already said. Then:
+
+```bash
+systemctl status ollama --no-pager | head -5
+curl -s http://127.0.0.1:11434/api/version; echo
+```
+
+shows `active (running)` and a JSON version string.
+
+MEASURE[ollama-version], 2026-09-02: `0.33.2`, installed and `active (running)` on the
+first try, about a minute end to end.
+
+### 6 — Pin the service to this machine
+
+The plan's Phase 1 lists five environment settings. **One of them does not exist**:
+`OLLAMA_NUM_THREADS` is not among the variables Ollama reads (the full list is in
+`envconfig/config.go` in its repository; blogs that name it are wrong). Ollama sizes its
+thread count from the physical cores on its own — four, here — so nothing is lost by
+dropping it, and a per-request `num_thread` option exists if the A/B test in Phase 5 ever
+wants to change it.
+
+The plan also uses `systemctl edit`, which opens an editor with a template in it and
+silently discards anything typed in the wrong half of the file. Write the drop-in
+directly instead:
+
+```bash
+sudo mkdir -p /etc/systemd/system/ollama.service.d
+sudo tee /etc/systemd/system/ollama.service.d/override.conf >/dev/null <<'EOF'
+[Service]
+Environment="OLLAMA_HOST=127.0.0.1:11434"
+Environment="OLLAMA_NUM_PARALLEL=1"
+Environment="OLLAMA_MAX_LOADED_MODELS=1"
+Environment="OLLAMA_KEEP_ALIVE=30m"
+EOF
+sudo systemctl daemon-reload && sudo systemctl restart ollama
+```
+
+What it does: localhost only (the default already, now written down so nobody "fixes"
+it), one request at a time, one model in memory at a time, and a loaded model stays warm
+for half an hour so the second question is not a cold start.
+
+```bash
+systemctl cat ollama --no-pager
+ss -ltn | grep 11434
+```
+
+**You know this worked when…** the first command prints the unit file and, below it, a
+line naming `override.conf` followed by your four `Environment=` settings; and the second
+shows `127.0.0.1:11434` — not `0.0.0.0:11434` or `*:11434`. (An earlier draft used
+`systemctl show ollama -p Environment`, which the terminal cuts off at the right edge with a
+`>` before it reaches your settings. `systemctl cat` shows the file instead.)
+
+Demo node, 2026-09-02: the drop-in printed with all four lines under the stock unit
+(which runs `ollama serve` as its own `ollama` user, `Restart=always`), and
+`LISTEN … 127.0.0.1:11434` — localhost only, confirmed. Without `--no-pager` the first
+command opens a viewer that ends in `lines 1-22/22 (END)`; `q` leaves it.
+
+### 7 — The first model, in the terminal
+
+```bash
+ollama pull qwen3.5:0.8b
+```
+
+That tag exists and is **1.0 GB** in Ollama's library (checked 2026-09-03). On the demo
+node it arrived at 475 MB/s — a few seconds, not the minute the plan allowed. The data
+center's network is one of the things you are paying nothing for.
+
+```bash
+ollama run qwen3.5:0.8b --verbose
+```
+
+Ask it something short and real — *"In two sentences, what is a firewall?"* — and read the
+answer. Then read the block of statistics printed under it. The two lines that matter:
+
+```
+prompt eval rate:     ___ tokens/s     ← how fast it reads
+eval rate:            ___ tokens/s     ← how fast it writes
+```
+
+**Screenshot this block.** It is the Phase 1 frame for the Week 11 guide. Blur the
+hostname suffix in the prompt and any address, per the shot list.
+
+One thing to know about this model family: Qwen 3.5 *thinks* before it answers, and the
+thinking tokens count in `eval rate`. Type `/set nothink` at the `>>>` prompt and ask the
+same question again to see the difference in wall time; the tokens-per-second number
+should barely move, which is the point — it measures the machine, not the model's mood.
+`/bye` leaves the chat.
+
+MEASURE[first-tok-s], demo node 2026-09-02, *"In two sentences, what is a firewall?"*:
+
+| | thinking on | `/set nothink` |
+|---|---|---|
+| total duration | **1m17.9s** | **1.57s** |
+| prompt eval | 19 tok @ 163.9 tok/s | 99 tok @ 256.2 tok/s |
+| eval (generation) | **2,766 tok** @ 35.6 tok/s | 44 tok @ 38.3 tok/s |
+
+Read the two rows together: the machine ran at the same speed both times, and the
+77-second answer was 2,766 tokens of deliberation about a two-sentence question. That is
+the frame to show a class — *this is what "thinking" costs, and it is the model's habit,
+not the computer's limit*. Generation at 35–38 tok/s beat the plan's 20–30 estimate for
+this rung. It also decides a benchmark setting: `bench.py` now runs with thinking **off**
+by default, because a 300-token answer cap would otherwise be spent before any answer
+began; `--think` turns it back on.
+
+**You know this worked when…** a model answered you, on your own machine in a data
+center, over SSH, with no port opened, and `ollama list` shows one row.
+
+### 8 — The second model and the benchmark
+
+```bash
+ollama pull qwen3.5:4b
+```
+
+**3.4 GB** in the library — the plan's ladder said 2.3–3 GB for this rung; the plan is
+corrected. A few minutes.
+
+While it downloads, open a second terminal, `ssh mynode`, and run `htop`: the pull is
+network-bound and the cores are idle. Screenshot it. Leave `htop` open for the run.
+
+Now the benchmark script. It is in this repo, not on the node, and the repo is private,
+so copy it over from your laptop. **Read your prompt before you type.** `ubuntu@instance-…`
+is the node; `you@your-laptop` is the laptop. The next two commands are laptop commands —
+on the node they fail with *"not a git repository"* and *"No such file or directory"*,
+which is how the demo run learned to look at the prompt first. In a second terminal on
+the laptop, `cd` into your clone of the class repo, make sure it is current, and copy:
+
+```bash
+git pull
+scp examples/week11-self-hosted-ai/bench.py mynode:~/
+```
+
+(No `mynode` yet? `scp -i ~/.ssh/<key-for-this-node> examples/week11-self-hosted-ai/bench.py ubuntu@<your-reserved-ip>:~/`.)
+
+**You know this worked when…** `scp` prints a one-line progress bar ending in `100%`, and
+back in the node's window `ls -l ~/bench.py` shows the file.
+
+Back on the node:
+
+```bash
+python3 --version
+nohup python3 ~/bench.py qwen3.5:0.8b qwen3.5:4b > ~/bench.log 2>&1 &
+tail -f ~/bench.log
+```
+
+`nohup … &` runs the benchmark in the background, immune to the window closing or the
+connection dropping, and writes everything to `~/bench.log`; `tail -f` watches that file
+live. The demo run learned this the usual way: a foreground run died with the window
+partway through the 4B model. When the markdown rows appear at the bottom, `Ctrl` + `C`
+stops the watching (the run is already finished). This is the same habit ETK's forge
+uses for builds that outlive an SSH session.
+
+What it does: for each model, one warm-up call (that is the **Load** column), then three
+fixed prompts — short, code, and a ≈ 4,000-token log to summarize — reading Ollama's own
+nanosecond timing fields, never a stopwatch. It prints progress to the terminal as it
+goes, appends the raw JSON to `~/results/bench.jsonl`, and ends with two markdown rows.
+Expect the 4B model's long prompt to take a minute or two; that *is* the measurement.
+
+While the 4B model is running, in the `htop` terminal: all four cores pinned. Screenshot
+it — the pair with the download frame is the "network-bound versus CPU-bound" lesson.
+
+```bash
+free -h; ollama ps
+```
+
+MEASURE[ram-per-model], 4B loaded, 2026-09-02: `free -h` used **5.3Gi** (against 0.7Gi
+idle, so ≈ 4.6 GiB for the model and its 8,192-token context) with 18Gi still available;
+`ollama ps` reports **3.9 GB**, `100% CPU`, context `8192`, and *"28 minutes from now"* —
+the 30-minute keep-alive from step 6, seen working. Ten tokens a second, both runs, within
+a percent of each other: a student's number can be compared with this one.
+
+**You know this worked when…** the script's last two lines are markdown table rows with a
+number in every column but the last, and `~/results/bench.jsonl` has six lines.
+
+Demo node, 2026-09-02, `qwen3.5:0.8b`, thinking off, Python 3.12.3:
+
+```
+short  in    29 tok @  196.9 tok/s   out   78 tok @  37.7 tok/s   ttft    0.1s   wall    2.2s
+code   in    47 tok @  215.9 tok/s   out  300 tok @  38.0 tok/s   ttft    0.2s   wall    8.1s
+long   in  4018 tok @  177.2 tok/s   out   78 tok @  31.2 tok/s   ttft   22.7s   wall   25.2s
+```
+
+`qwen3.5:4b`, same run, first two prompts (the run stopped before the long one; the
+re-run is below):
+
+```
+short  in    29 tok @   30.6 tok/s   out   96 tok @  10.2 tok/s   ttft    0.9s   wall   10.4s
+code   in    47 tok @   30.9 tok/s   out  300 tok @  10.0 tok/s   ttft    1.5s   wall   31.4s
+```
+
+Ten tokens a second — inside the plan's 8–12 estimate for the rung-2 daily driver — and
+prompt reading at 31 tok/s, which puts a 4,000-token prompt about two minutes from its
+first word. The detached re-run at `--ctx 8192` finished the job:
+
+```
+short  in    29 tok @   30.5 tok/s   out   94 tok @  10.3 tok/s   ttft    1.0s   wall   10.1s
+code   in    47 tok @   31.0 tok/s   out  300 tok @  10.1 tok/s   ttft    1.5s   wall   31.2s
+long   in  4018 tok @   30.7 tok/s   out  300 tok @   7.9 tok/s   ttft  131.1s   wall  168.9s
+| `qwen3.5:4b` | 3.4 GB | 3.9 GB | 30.7 | 10.2 | 131.1 | 6.4 | |
+```
+
+**131 seconds to the first word** on the long prompt, and generation down from 10 to 7.9
+tok/s once 4,000 tokens of context sit behind every new one. That row is hypothesis 1 of
+the plan, measured, and it is the number the Week 11 guide should put in front of anyone
+planning to point a coding agent at this box.
+
+Two things to read off the 0.8B rows. First, the plan's hypothesis 1 is already visible at rung 1:
+this model *writes* at 38 tok/s but needed 22.7 s to *read* a 4,000-token prompt. Second,
+that run caught a bug: the "long" prompt is ≈ 4,000 tokens, not the 2,000 the script
+claimed, and with the context window at 4,096 only 78 output tokens fit before it was
+full. The prompt-eval and TTFT columns are unaffected, which is what the table takes from
+that prompt; `bench.py` now defaults to `--ctx 8192` and flags a full window.
+
+### 9 — Record, then stop
+
+Paste the two rows into `docs/self-hosted-ai-kit.md` §6, replacing the empty rows for
+`qwen3.5:0.8b` and `qwen3.5:4b`, and fill the verdict column in your own words: *instant*
+or *usable*, and for what. Add the two `MEASURE` values from steps 1 and 4 to §1 (the
+idle-footprint line) and the CPU flags line. Commit the three screenshots to
+`docs/images/` as `ch-w11-verbose-stats.png`, `ch-w11-htop-pull.png`,
+`ch-w11-htop-run.png`, add three rows to the shot list, and push to this branch.
+
+Everything else in the plan is the next evening. In particular: **do not open ports
+tonight.** Phase 3 starts with an SSH tunnel and nothing opened, and that is a different
+sitting.
+
+**The session is done when…** the plan's §6 has two measured rows, the shot list has three
+new frames, and the node's firewall still lists five rules ending in `REJECT`.
+
+---
+
+## If your node is 2 OCPU / 12 GB
+
+Either because step 0.1 made you resize, or because a student took the foothold size from
+chapter 3's out-of-capacity box. Everything above still runs; the numbers change:
+
+```
+ 12.0 GB  total
+ -0.6 GB  Ubuntu, sshd, journald, Docker daemon
+ -1.5 GB  Open WebUI (Phase 3b onward)
+ -0.1 GB  Caddy
+ ≈ 9.8 GB  left for Ollama: weights + context cache
+```
+
+Rungs 1–3 of the ladder fit (the 8B class at ≈ 5 GB with a 4k context is comfortable).
+Rung 4 (14B, ≈ 9 GB) only fits with the web UI stopped and is not worth teaching. Rung 5,
+the 18.6 GB mixture-of-experts model, does not fit at all. Expect the 2-core box to run
+each model at roughly half the 4-core rate. Record `nproc` in every screenshot's caption so
+the two sets of numbers are never confused.
+
+## If something fails
+
+Paste it, do not describe it — chapter 7's pattern:
+
+> Here is the exact error text: `<everything>`. Here is what I was doing: `<one
+> sentence, naming the step number above>`. My node is Ubuntu 24.04 on arm64, 4 CPUs,
+> 24 GB, no GPU, reached over SSH. What is wrong and how do I check?
+
+Two failures worth predicting. `ollama pull` stalling at a percentage is the network, not
+the node: wait, then re-run the same command; it resumes. `bench.py` printing
+`Cannot reach Ollama` means the service is not up: `systemctl status ollama`, and
+`journalctl -u ollama -n 30 --no-pager` shows why.
+
+**With your AI assistant** — the opening prompt from the plan's §9, which is the one the
+Week 11 guide will open with:
+
+> My cloud node is Ubuntu 24.04 on arm64 (aarch64) with 4 CPUs, 24 GB of RAM, no GPU,
+> and about 140 GB of disk. I connect to it over SSH and it has a fixed public address.
+> I want to run an open-source language model on it with Ollama, measure how fast it is,
+> and later put a web chat interface in front of it. Give me one command at a time, tell
+> me what each one does before I run it — especially anything with `sudo` or `curl … |
+> sh` — and after each one tell me how to check it worked. I'm new to Linux.
+
+---
+
+*Every step here ends with something you can see. If one doesn't, that is a bug in this
+runbook — fix it here before it becomes a bug in the guide.*

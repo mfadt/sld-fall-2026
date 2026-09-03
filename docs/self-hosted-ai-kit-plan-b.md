@@ -70,7 +70,7 @@ Two very different ways to spend $300. They are not exclusive, and §3 proposes 
 |---|---|---|
 | What | The *same* A1 node, resized in place to more cores and memory | A second instance, `VM.GPU.A10.1`: one NVIDIA A10 (24 GB), 15 OCPU, 240 GB RAM |
 | Price (list) | $0.01 per OCPU-hour + $0.0015 per GB-hour | $2.00 per hour |
-| Needs a paid upgrade? | MEASURE[trial-a1-limit] — possibly not; trial accounts can spend credit on A1 up to the trial's service limit, which the Limits page will state | **Yes.** There are no GPUs on a trial account: upgrade to Pay As You Go first, *then* request a GPU limit increase, which can take days and may be refused on a brand-new tenancy |
+| Needs a paid upgrade? | **No, up to 16 OCPU / 96 GB.** Measured 2026-09-02 on the demo tenancy's Limits page, regional scope: `standard-a1-core-regional-count` 16 (4 in use), `standard-a1-memory-regional-count` 96 (24 in use). The per-AD rows read *Dynamic*; the regional rows carry the number | **Yes.** There are no GPUs on a trial account: upgrade to Pay As You Go first, *then* request a GPU limit increase, which can take days and may be refused on a brand-new tenancy |
 | What survives | Everything: disk, models, UI, reserved IP. Only the shape changes, across one reboot | Nothing is shared with the free node; a fresh Ubuntu, drivers to install, models to pull again |
 | Way back | Resize down to the free size. Same reboot, same address | Terminate the instance (keep a backup of its boot volume for a fast rebuild) |
 | Best for | Big *memory*: 70B-class dense models at Q4, or 100B+ mixture-of-experts models, on CPU, slowly but privately | Speed and concurrency: 30–50 tok/s per stream, a whole class chatting at once through vLLM, plus speech, images, vision — the Week 12 modalities |
@@ -294,8 +294,9 @@ default; Plan B is how you *know* that rather than assume it.
    the Plan A memory budget all need a revision, and every student needs the day-25
    choice in §6 by Week 7 — this becomes the most urgent item in the course, not an
    elective.
-2. MEASURE[trial-a1-limit] — can a trial tenancy resize A1 beyond the free size on
-   credit alone, and to what ceiling? Decides whether Track 1 needs the instructor gate.
+2. ~~MEASURE[trial-a1-limit]~~ **Closed 2026-09-02:** the trial tenancy's regional A1
+   service limit is 16 OCPU / 96 GB, so Track 1 fits inside the trial with no upgrade and
+   no instructor gate beyond the Budget alert. (Whether 16 / 96 *provisions* is item 4.)
 3. MEASURE[gpu-limit-days] — is an A10 obtainable on a fresh Pay-As-You-Go tenancy inside
    the trial window at all? Decides whether Track 2 exists for students.
 4. MEASURE[resize-capacity] — does 16/96 provision, or is capacity as scarce as 4/24 was?

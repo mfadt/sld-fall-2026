@@ -15,6 +15,8 @@ this is rewritten as student-facing steps.
 
 Companion files: examples/week11-self-hosted-ai/ holds the kit itself — the compose
 file, the reverse-proxy config, and the benchmark script this plan refers to.
+docs/self-hosted-ai-kit-runbook.md is §9 expanded into one evening of commands, with
+the facts below re-checked against sources on 2026-09-03 (corrections are marked inline).
 -->
 
 > **Plan B exists.** `docs/self-hosted-ai-kit-plan-b.md` spends the 30-day $300 trial credit on a
@@ -80,6 +82,7 @@ here is adjustable without leaving the free tier.
  ≈ 21 GB  left for Ollama: weights + KV cache + a little page-cache slack
 ```
 MEASURE[idle-footprint]: `free -h` with the full kit up and no model loaded. Expect ≈ 2.5 GB used.
+(OS alone, measured 2026-09-02: 0.67 GB used, 0.69 GB after updates.)
 
 ## 2. What the kit is
 
@@ -169,22 +172,26 @@ sh install-ollama.sh
 ```
 
 Then pin the service to this machine's reality — one model in memory at a time, one
-request at a time, four threads, stay loaded for half an hour, and stay on localhost:
+request at a time, stay loaded for half an hour, and stay on localhost. Write the
+systemd drop-in directly rather than through `systemctl edit`, whose editor template
+silently discards lines typed below its comment marker:
 
 ```bash
-sudo systemctl edit ollama
-```
-```ini
+sudo mkdir -p /etc/systemd/system/ollama.service.d
+sudo tee /etc/systemd/system/ollama.service.d/override.conf >/dev/null <<'EOF'
 [Service]
 Environment="OLLAMA_HOST=127.0.0.1:11434"
 Environment="OLLAMA_NUM_PARALLEL=1"
 Environment="OLLAMA_MAX_LOADED_MODELS=1"
 Environment="OLLAMA_KEEP_ALIVE=30m"
-Environment="OLLAMA_NUM_THREADS=4"
-```
-```bash
+EOF
 sudo systemctl daemon-reload && sudo systemctl restart ollama && systemctl status ollama
 ```
+
+(An earlier draft also set `OLLAMA_NUM_THREADS=4`. That variable does not exist — it is
+not in Ollama's `envconfig/config.go`, whatever the blogs say. Ollama picks its thread
+count from the physical cores by itself, which is four here; the per-request
+`num_thread` option is the knob if the Phase 5 A/B test ever needs one.)
 
 First model: the smallest useful one, so the download is a minute and the first answer
 comes in seconds.
@@ -250,7 +257,11 @@ docker compose up -d open-webui
 
 Tunnel `3000` the same way (`ssh -L 3000:127.0.0.1:3000 mynode`), open
 `http://localhost:3000` on the laptop, **create the first account (it becomes admin), then
-turn off open signup** in the admin settings. Chat with the 4B model through the browser.
+turn off open signup** in the admin settings — **Admin Panel → Settings → General →
+Enable New Sign Ups**. Do it there, not in `.env`: Open WebUI stores settings like this in
+its database on first start and ignores the environment variable afterwards, so editing
+`ENABLE_SIGNUP` and restarting changes nothing (unless `ENABLE_PERSISTENT_CONFIG=false`
+is set, which the kit does not do). Chat with the 4B model through the browser.
 Upload a PDF and ask about it: that is RAG, using `nomic-embed-text` as the embedding
 model so the UI stays light.
 
@@ -328,6 +339,16 @@ whether Week 12 can use the same node.
 
 - **Keep-alive** is now free: a model server people use is not idle. The weekly login
   becomes `ollama ps`, `docker compose ps`, `df -h`, and `sudo apt upgrade`.
+- **One node, two jobs.** The same machine is a student's forge — kernels, drivers, an
+  emulator, as in the ETK case study — *and* their model server. Not at the same instant:
+  a compile and a loaded 8B model do not share 24 GB, so the bench gets cleared before a
+  big job. `ollama ps` shows what is loaded; `ollama stop <model>` unloads it;
+  `docker compose stop` parks the UI and keeps its data; `docker compose start` brings it
+  back when the build is done. Most of the time nobody has to do even that: with
+  `OLLAMA_KEEP_ALIVE=30m` a model evicts itself half an hour after the last question, so a
+  build started at night finds the memory free. This is time-sharing from the Week 2
+  lecture, done by hand on a machine you own, and it is the point: not what you would do
+  in production, but how you do more with one free computer.
 - **Disk:** `ollama list` shows sizes; `ollama rm <model>` frees them; models live under
   `/usr/share/ollama/.ollama/models`. Docker images and the UI's data under
   `/var/lib/docker`. MEASURE[disk-total] after the full ladder.
@@ -350,7 +371,7 @@ quantizations unless noted; disk size ≈ memory needed at rest, plus context.
 | Rung | Class | Candidate tags (2026-09) | Disk | Expected on this box | Verdict to test |
 |---|---|---|---|---|---|
 | 1 | ≈ 1B | `qwen3.5:0.8b`, `llama3.2:1b`, `gemma4:e2b` (check size) | 0.6–1.3 GB | 20–30 tok/s, first token < 1 s | *Instant.* Toy quality, perfect for learning the mechanics. |
-| 2 | ≈ 4B | **`qwen3.5:4b`** (default), `gemma4:e4b` (vision, tools), `phi4-mini` | 2.3–3 GB | 8–12 tok/s | *Usable.* The sweet spot — probably the daily driver. |
+| 2 | ≈ 4B | **`qwen3.5:4b`** (default, 3.4 GB), `gemma4:e4b` (vision, tools), `phi4-mini` | 2.5–3.4 GB | 8–12 tok/s | *Usable.* The sweet spot — probably the daily driver. |
 | 3 | ≈ 8B | `qwen3:8b`, `llama3.1:8b`, **`qwen2.5-coder:7b`** (code) | 4.7–5 GB | 5–8 tok/s | *Patient.* Reading speed, roughly. Fine for drafts and code review, not for chatting. |
 | 4 | ≈ 14B | `qwen3:14b` | ≈ 9 GB | 3–4 tok/s | *Batch only.* Ask, go make tea. |
 | 5 | 30B MoE (3B active) | **`qwen3-coder:30b-a3b-q4_K_M`**, `qwen3:30b-a3b` | 18.6 GB | MEASURE — rung-2 speed with rung-5 answers, *if it fits* | *The headline, or the cautionary tale.* |
@@ -385,15 +406,20 @@ estimated. `TTFT` is time to first token on the long prompt.
 
 | Model tag | Disk | RAM loaded | Prompt eval (tok/s) | Generation (tok/s) | TTFT, long prompt (s) | Load (s) | Verdict |
 |---|---|---|---|---|---|---|---|
-| `qwen3.5:0.8b` | | | | | | | |
-| `qwen3.5:4b` | | | | | | | |
+| `qwen3.5:0.8b` | 1.0 GB | — | 177.2 | 37.9 | 22.7 | — | *Instant.* Answers in a blink and invents things (its log summary reported a sensor node that does not exist). Mechanics only. |
+| `qwen3.5:4b` | 3.4 GB | 3.9 GB | 30.7 | 10.2 | 131.1 | 6.4 | *Usable.* Reading-speed chat; but two minutes to the first word on a 4,000-token prompt, and generation slows to 7.9 tok/s once the context is full. RAG and coding agents will feel that. |
 | `qwen3:8b` | | | | | | | |
 | `qwen2.5-coder:7b` | | | | | | | |
 | `qwen3:14b` | | | | | | | |
 | `qwen3-coder:30b-a3b-q4_K_M` | 18.6 GB | | | | | | |
 
-Plus the non-model measurements: idle footprint, UI footprint, TLS outcome, ten-user
-queue, one coding-tool edit, one MCP tool call, one image.
+Measured 2026-09-02 on the demo node (Ollama 0.33.2, thinking off, `--ctx 8192` for the
+4B row, 4096 for the 0.8B row; the long prompt is ≈ 4,000 tokens). The 4B model's memory
+cost, loaded with that context, was 4.6 GiB by `free -h`. Two 4B runs agreed within one
+percent. Full progress lines are in `docs/self-hosted-ai-kit-runbook.md` step 8.
+
+Plus the non-model measurements: idle footprint (**0.67 GB**, measured), UI footprint, TLS
+outcome, ten-user queue, one coding-tool edit, one MCP tool call, one image.
 
 ## 7. Risks and known unknowns
 
@@ -407,7 +433,7 @@ queue, one coding-tool edit, one MCP tool call, one image.
 | Student is on a 2 OCPU / 12 GB foothold node (chapter 3's out-of-capacity advice) | medium | Rungs 1–3 still work; note the 12 GB variant of the budget table |
 | Disk fills from a ladder of models | low | `ollama rm`; one model per class in the guide, the ladder is the demo's job |
 | Oracle reclaims the demo node mid-experiment | low | Boot volume backup after Phase 0 and after Phase 3 |
-| **The Always Free A1 allowance is now 2 OCPU / 12 GB, enforced at trial end** (reported July–Aug 2026; the console still showed 4/24 on 2026-09-02) | unknown, **high impact** | Re-opened as ASK-OPERATOR[a1-allowance] in the Week 3 guide. If true, every rung in §4 must be re-measured at 12 GB (rungs 1–3 fit; 4 and 5 do not), the memory budget halves, and the day-25 shrink-or-pay decision in `docs/self-hosted-ai-kit-plan-b.md` §6 becomes mandatory for every student by Week 7 |
+| **The Always Free A1 allowance may be 2 OCPU / 12 GB after the trial** (the console on this tenancy said 4/24 on 2026-09-02, and the 4/24 node runs) | **unresolved, high impact.** As of 2026-09-03 Oracle's own pages disagree: the *Arm-Based Compute* reference says all tenancies "including paid and trial accounts" get 3,000 OCPU-hours (4/24); the *Always Free Resources* page says 1,500 (2/12) for Always Free tenancies; the *Promotion Expires* page still says "no more than 4 OCPUs and 24 GB". Press reports say the cut applies to Always Free tenancies and that Pay As You Go keeps 4/24. Against the cut: the instructor's second tenancy (ETK's build node) let its trial lapse, never upgraded, and still runs 4/24 as of 2026-09-03 | Stays ASK-OPERATOR[a1-allowance] in the Week 3 guide. The demo tenancy's trial ends about 10/1, before any student's: runbook step 0.1 records the Limits page now and again on 9/30, and that reading decides it. Chapter 3 does not change on documentation alone. Every rung in §4 must be re-measured at 12 GB (rungs 1–3 fit; 4 and 5 do not), the memory budget halves (runbook, last section), and the day-25 shrink-or-pay decision in `docs/self-hosted-ai-kit-plan-b.md` §6 becomes mandatory for every student by Week 7 |
 
 ## 8. What lands in the repo afterward
 
@@ -430,8 +456,8 @@ queue, one coding-tool edit, one MCP tool call, one image.
 
 ## 9. First-session runbook for `profcarroll`
 
-For the sitting that starts this, in order, with the assistant explaining each command
-first:
+Written out command by command, with checks, in **`docs/self-hosted-ai-kit-runbook.md`**.
+The shape of it, in order, with the assistant explaining each command first:
 
 1. Phase 0 entirely, including the console backup.
 2. Phase 1 through `ollama run qwen3.5:0.8b --verbose`. Screenshot the statistics block.

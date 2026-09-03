@@ -11,8 +11,10 @@ releases. Everything you see here is a convention worth copying into your own re
 
 ## How to use this repo
 
-- **[Wiki](../../wiki)** — step-by-step guides (start with *Setting up a Free Oracle
-  Cloud Node*, your Week 3 homework).
+- **[docs/](docs/)** — step-by-step guides (start with [*Setting up a Free Oracle
+  Cloud Node*](docs/oracle-ampere-node.md), your Week 3 homework). GitHub's wiki
+  feature is not available on a private repo under the organization's free plan, so
+  the guides live here as ordinary files — and get the same pull-request treatment.
 - **[projects/](projects/)** — the index of every student project. You add yourself
   here by pull request in Week 4; you update your card at each milestone.
 - **[examples/](examples/)** — code demonstrated in class, added weekly. `git pull`
