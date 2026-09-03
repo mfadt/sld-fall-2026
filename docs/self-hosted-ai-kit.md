@@ -338,6 +338,16 @@ whether Week 12 can use the same node.
 
 - **Keep-alive** is now free: a model server people use is not idle. The weekly login
   becomes `ollama ps`, `docker compose ps`, `df -h`, and `sudo apt upgrade`.
+- **One node, two jobs.** The same machine is a student's forge — kernels, drivers, an
+  emulator, as in the ETK case study — *and* their model server. Not at the same instant:
+  a compile and a loaded 8B model do not share 24 GB, so the bench gets cleared before a
+  big job. `ollama ps` shows what is loaded; `ollama stop <model>` unloads it;
+  `docker compose stop` parks the UI and keeps its data; `docker compose start` brings it
+  back when the build is done. Most of the time nobody has to do even that: with
+  `OLLAMA_KEEP_ALIVE=30m` a model evicts itself half an hour after the last question, so a
+  build started at night finds the memory free. This is time-sharing from the Week 2
+  lecture, done by hand on a machine you own, and it is the point: not what you would do
+  in production, but how you do more with one free computer.
 - **Disk:** `ollama list` shows sizes; `ollama rm <model>` frees them; models live under
   `/usr/share/ollama/.ollama/models`. Docker images and the UI's data under
   `/var/lib/docker`. MEASURE[disk-total] after the full ladder.

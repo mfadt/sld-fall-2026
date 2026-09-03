@@ -1915,7 +1915,9 @@ own versions of them in Week 8:
   not kill a two-hour compile, and it skips any build whose inputs have not changed. Out
   the other end comes a flashable SD-card image. This is the "compiler toolchain builds
   itself overnight" line from chapter 3, cashed — and it is why chapter 3 had you take
-  24 GB and a 145 GB disk rather than something smaller.
+  24 GB and a 145 GB disk rather than something smaller. The same node is your model
+  server from Week 11 on; you will learn to clear the bench before a big build, which is
+  the whole art of doing two jobs on one free machine.
 - **`install.sh`** runs on the laptop and drives the **device**: it copies the finished
   pieces to the handheld over SSH, verifies each one landed, and refuses to run if a game
   is in progress. Its first comment reads *"the operator runs this script; Claude never
