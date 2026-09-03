@@ -148,7 +148,7 @@ Take a screenshot with both rows in frame. Redact the tenancy name — it appear
 **Compartment** filter row as *name (root)* — the tenancy-specific prefix in the **Scope**
 row, and any OCIDs, per `docs/shot-list.md`.
 
-<!-- TODO-SCREENSHOT: images/ch-w11-limits-a1.png — the Limits, Quotas and Usage page filtered to Compute / A1, both A1 rows with Service limit, Usage and Available visible; tenancy name and compartment blurred -->
+![The Limits, quotas and usage page filtered to standard-A1: the cores row reads Dynamic / 4 / Dynamic and the memory row Dynamic / 24 / Dynamic; the compartment name is redacted](images/ch-w11-limits-a1.png)
 
 MEASURE[a1-limit-rows], 2026-09-02: cores limit / usage / available: `Dynamic / 4 / Dynamic` ·
 memory (GB): `Dynamic / 24 / Dynamic`. Re-read on 9/30: `________`
@@ -592,15 +592,16 @@ that prompt; `bench.py` now defaults to `--ctx 8192` and flags a full window.
 Paste the two rows into `docs/self-hosted-ai-kit.md` §6, replacing the empty rows for
 `qwen3.5:0.8b` and `qwen3.5:4b`, and fill the verdict column in your own words: *instant*
 or *usable*, and for what. Add the two `MEASURE` values from steps 1 and 4 to §1 (the
-idle-footprint line) and the CPU flags line. Commit the three screenshots to
-`docs/images/` as `ch-w11-verbose-stats.png`, `ch-w11-htop-pull.png`,
-`ch-w11-htop-run.png`, add three rows to the shot list, and push to this branch.
+idle-footprint line) and the CPU flags line. Commit the four screenshots to
+`docs/images/` as `ch-w11-limits-a1.png` (from step 0.1), `ch-w11-verbose-stats.png`,
+`ch-w11-htop-pull.png`, `ch-w11-htop-run.png`, add four rows to the shot list, and push
+to this branch.
 
 Everything else in the plan is the next evening. In particular: **do not open ports
 tonight.** Phase 3 starts with an SSH tunnel and nothing opened, and that is a different
 sitting.
 
-**The session is done when…** the plan's §6 has two measured rows, the shot list has three
+**The session is done when…** the plan's §6 has two measured rows, the shot list has four
 new frames, and the node's firewall still lists five rules ending in `REJECT`.
 
 ---
