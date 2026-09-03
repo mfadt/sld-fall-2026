@@ -406,12 +406,17 @@ it), one request at a time, one model in memory at a time, and a loaded model st
 for half an hour so the second question is not a cold start.
 
 ```bash
-systemctl show ollama -p Environment
+systemctl cat ollama
 ss -ltn | grep 11434
 ```
 
-**You know this worked when…** the first command lists your four settings, and the second
-shows `127.0.0.1:11434` — not `0.0.0.0:11434` or `*:11434`.
+**You know this worked when…** the first command prints the unit file and, below it, a
+line naming `override.conf` followed by your four `Environment=` settings; and the second
+shows `127.0.0.1:11434` — not `0.0.0.0:11434` or `*:11434`. (An earlier draft used
+`systemctl show ollama -p Environment`, which the terminal cuts off at the right edge with a
+`>` before it reaches your settings. `systemctl cat` shows the file instead.)
+
+Demo node, 2026-09-02: `LISTEN … 127.0.0.1:11434` — localhost only, confirmed.
 
 ### 7 — The first model, in the terminal
 
@@ -419,7 +424,9 @@ shows `127.0.0.1:11434` — not `0.0.0.0:11434` or `*:11434`.
 ollama pull qwen3.5:0.8b
 ```
 
-That tag exists and is **1.0 GB** in Ollama's library (checked 2026-09-03). About a minute.
+That tag exists and is **1.0 GB** in Ollama's library (checked 2026-09-03). On the demo
+node it arrived at 475 MB/s — a few seconds, not the minute the plan allowed. The data
+center's network is one of the things you are paying nothing for.
 
 ```bash
 ollama run qwen3.5:0.8b --verbose
