@@ -103,10 +103,17 @@ They are behind the **Edit filters** button on the right.
    - **Cores for Standard.A1 based VM and BM instances** (`standard-a1-core-count`)
    - **Memory for Standard.A1 based VM and BM instances** (`standard-a1-memory-count`)
 
-Each row has three numbers: **Service Limit** (what the tenancy may have), **Usage**
-(what it has), and **Available** (the difference). Write down limit and usage for both
-rows. The demo node's usage is 4 and 24; whether the limit column matches the banner's
-4 / 24 or reads 2 / 12 is the whole reason you came to this page.
+Each row has three columns: **Service Limit** (what the tenancy may have), **Usage**
+(what it has), and **Available** (the difference). Write down all three for both rows.
+
+**What the demo tenancy showed on 2026-09-02:** Usage **4** and **24** — and Service
+Limit and Available both reading **Dynamic**, not a number. On a trial tenancy Oracle
+does not publish a fixed A1 limit here; the ceiling is enforced somewhere this page does
+not show. So this page records what you *use*, and proves you can find the console's
+limits at all, but it cannot by itself say whether the tenancy will be held to 4 / 24 or
+2 / 12 after the trial. That makes the 9/30 re-read below, and the lapsed-trial tenancy
+above, the two tests that count. The little ▸ beside each of the two rows expands it;
+note anything it says.
 
 Take a screenshot with both rows in frame. Redact the tenancy name — it appears in the
 **Compartment** filter row as *name (root)* — the tenancy-specific prefix in the **Scope**
@@ -114,15 +121,16 @@ row, and any OCIDs, per `docs/shot-list.md`.
 
 <!-- TODO-SCREENSHOT: images/ch-w11-limits-a1.png — the Limits, Quotas and Usage page filtered to Compute / A1, both A1 rows with Service limit, Usage and Available visible; tenancy name and compartment blurred -->
 
-MEASURE[a1-limit-rows]: limit / usage for cores: `____ / ____` · for memory (GB): `____ / ____`
+MEASURE[a1-limit-rows], 2026-09-02: cores limit / usage / available: `Dynamic / 4 / Dynamic` ·
+memory (GB): `Dynamic / 24 / Dynamic`. Re-read on 9/30: `________`
 
-**You know this worked when…** you have the two limit numbers written down with today's
-date, and a calendar reminder for **9/30** to read them again and check that the instance
-is still **Running** — that second reading is what settles ASK-OPERATOR[a1-allowance].
-If the limit already reads 2 / 12 tonight, stop and decide before installing anything:
-resize to 2 / 12 now, or plan the upgrade-to-Pay-As-You-Go route from Plan B with a
-Budget alert in place first. Either way, do not change chapter 3 of the Week 3 guide on
-this evidence; change it on the 9/30 reading.
+**You know this worked when…** you have the two rows written down with today's date,
+and a calendar reminder for **9/30** to read them again and check that the instance is
+still **Running** and still **4 / 24** on the Instances list. If the rows read a number
+instead of *Dynamic* on any day, that number is the answer; if they read *Dynamic* on 9/30
+and the node is still up on 10/2, the tenancy has crossed the line intact, which is the
+result that matters. Do not change chapter 3 of the Week 3 guide on tonight's evidence;
+change it on the October reading.
 
 ### 0.2 — Back up the boot volume
 
