@@ -1897,6 +1897,40 @@ Pick the one nearest your project and adapt the blanks.
 
 (That last one is when you'll want the "opening another port" box back in chapter 3.)
 
+### What this looks like at full scale — the Week 5 case study
+
+The handheld prompt above is not hypothetical. The course's case study,
+[**ETK — the Emulation Tuning Kit**](https://github.com/mercurious/etk), is a patched
+Linux distribution, a custom kernel, a GPU driver and a PlayStation 3 emulator for an
+arm64 handheld (the Retroid Pocket Flip 2), and since its 0.8.4 release every binary in
+it has been built on a node exactly like the one you just made. Its changelog says so:
+*"every binary in this release was built on a machine that is not the maintainer's
+laptop."*
+
+Two scripts carry the whole workflow, and you will read both in Week 5 and write your
+own versions of them in Week 8:
+
+- **`forge.sh`** runs on the laptop and drives the **node**: it starts the kernel, driver
+  and emulator builds over SSH, inside containers, detached so a dropped connection does
+  not kill a two-hour compile, and it skips any build whose inputs have not changed. Out
+  the other end comes a flashable SD-card image. This is the "compiler toolchain builds
+  itself overnight" line from chapter 3, cashed — and it is why chapter 3 had you take
+  24 GB and a 145 GB disk rather than something smaller.
+- **`install.sh`** runs on the laptop and drives the **device**: it copies the finished
+  pieces to the handheld over SSH, verifies each one landed, and refuses to run if a game
+  is in progress. Its first comment reads *"the operator runs this script; Claude never
+  does."*
+
+That last rule is the one to take away. ETK's
+[Track Manual](https://github.com/mercurious/etk/blob/main/TRACK_MANUAL.md) calls it
+**bytes-to-atoms**: the assistant works in bytes — code, analysis, a staged build — which
+are cheap and reversible; a human presses the button at the three moments that reach the
+physical world — deploying to hardware, spending money, publishing to other people — not
+because the human reasons better, but because only a human can be accountable. It is
+chapter 0's Rule 1, grown up. And its companion, *"verify the surface, not the pipeline"*
+— a change is not done until the device's own screen shows it, after a cold boot — is
+Rule 2, "no step ends in faith," applied to a machine in your hand.
+
 ### If you have no paid assistant
 
 Every prompt in this guide works pasted into a free chat assistant. None of this

@@ -37,7 +37,7 @@ Assignments marked ※ are due the following session.
 | 2 | 9/2 | Lecture: Tech History | Research project concepts; set up your GitHub |
 | 3 | 9/9 | Workshop: Linux Fundamentals | Stand up your free-tier Ampere Oracle Cloud node ([guide](docs/oracle-ampere-node.md)) |
 | 4 | 9/16 | Dev Ops: GitHub, forking and more | Project research and pre-prototyping |
-| 5 | 9/23 | Case Study | Pre-prototype your MVP |
+| 5 | 9/23 | Case Study: [ETK, the Emulation Tuning Kit](https://github.com/mercurious/etk) — kernel, driver and emulator built on the cloud node, deployed to a handheld | Pre-prototype your MVP |
 | 6 | 9/30 | Workshop: Small Linux Devices, Large Language Models | Start your single-script MVP |
 | 7 | 10/7 | Review: Midterm Pitch | Present project concept |
 | 8 | 10/14 | Workshop: Bootstrap & Harness | Design/test your bootstrap+harness files; push to your GitHub |
