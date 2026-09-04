@@ -316,9 +316,24 @@ starting points":
    edit on a small repo. This is the row that tells a student whether "self-hosted" can
    be their *only* model or a *second* one.
 
-Plus one for Week 12: Open WebUI's tool-server integration. MEASURE[mcp]: does a
-trivial MCP server (via `mcpo`) register and get called by the 4B model? That decides
-whether Week 12 can use the same node.
+Plus one for Week 12, and the architecture is the opposite of the web UI's. The tools
+the students will want — **Blender** first, **Figma** as the stretch — run on the laptop
+beside the desktop app they drive, so the MCP *client* runs on the laptop too and only the
+model is remote, reached through the Phase 3a tunnel. Not `mcpo` on the node.
+
+- **Blender MCP, the demo.** A dozen tools, the main one "run this Python in Blender": a
+  code-shaped task the coder models already handle, with a result on screen. Ask for a
+  spiral of cubes; the model writes twenty lines of `bpy`; Blender runs them. MEASURE[mcp]:
+  out of ten requests, how many produce a well-formed tool call rather than prose about
+  one — with `qwen3.5:4b` first (if it passes, every 12 GB node can do Week 12), then
+  `qwen3-coder:30b-a3b-q4_K_M`. Also the tool models on the box today: `qwen2.5-coder:7b`
+  and `gemma4:e4b`.
+- **Figma MCP, the stretch.** Dozens of tools with long descriptions, and design-context
+  replies that come back as large blocks of node data — both long prompts, on a box that
+  reads prompts at 20–30 tok/s (§6). MEASURE[mcp-figma]: tokens the tool schema adds to
+  a request; time to first token on the first turn and on the second, which tells whether
+  Ollama's prefix cache pays the schema once or every turn. This decides whether Figma is
+  a live demo or a screencast in Week 12.
 
 ### Phase 5 — Stretch experiments (as time allows, each independent)
 
