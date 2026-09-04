@@ -381,7 +381,7 @@ quantizations unless noted; disk size ≈ memory needed at rest, plus context.
 | Rung | Class | Candidate tags (2026-09) | Disk | Expected on this box | Verdict to test |
 |---|---|---|---|---|---|
 | 1 | ≈ 1B | `qwen3.5:0.8b`, `llama3.2:1b`, `gemma4:e2b` (check size) | 0.6–1.3 GB | 20–30 tok/s, first token < 1 s — **measured 37.9 tok/s** (§6) | *Instant.* Toy quality, perfect for learning the mechanics. |
-| 2 | ≈ 4B | **`qwen3.5:4b`** (default, 3.4 GB), `gemma4:e4b` (vision, tools), `phi4-mini` | 2.5–3.4 GB | 8–12 tok/s — **measured 10.2 tok/s** (§6) | *Usable.* The sweet spot — probably the daily driver. |
+| 2 | ≈ 4B | **`qwen3.5:4b`** (default, 3.4 GB), `gemma4:e4b` (vision, tools — **9.6 GB** on disk and 9.4 GB loaded, because its per-layer embeddings ship with it; rung-2 speed all the same: 8.6 tok/s measured 2026-09-04), `phi4-mini` | 2.5–3.4 GB (gemma 9.6) | 8–12 tok/s — **measured 10.2 tok/s** (§6) | *Usable.* The sweet spot — probably the daily driver. |
 | 3 | ≈ 8B | `qwen3:8b`, `qwen3.5:9b` (6.6 GB, same family as rungs 1–2), `llama3.1:8b`, **`qwen2.5-coder:7b`** (code) | 4.7–6.6 GB | 5–8 tok/s | *Patient.* Reading speed, roughly. Fine for drafts and code review, not for chatting. |
 | 4 | ≈ 14B | `qwen3:14b` | ≈ 9 GB | 3–4 tok/s | *Batch only.* Ask, go make tea. |
 | 5 | 30B MoE (3B active) | **`qwen3-coder:30b-a3b-q4_K_M`**, `qwen3:30b-a3b` (the newer `qwen3.5:35b-a3b` is 24 GB — bigger than the box) | 18.6 GB | **measured 14.0 tok/s** on short prompts, 4.0 with a full context; fits with 4.4 GiB spare (§6) | *The headline, or the cautionary tale.* |
@@ -447,7 +447,10 @@ time, each load first unloads the last, and the weights came off the boot volume
 43–103 MB/s rather than out of the page cache. Budget a minute for a model switch.
 
 Plus the non-model measurements: idle footprint (**0.67 GB**, measured), UI footprint, TLS
-outcome, ten-user queue, one coding-tool edit, one MCP tool call, one image.
+outcome, ten-user queue, one coding-tool edit, one MCP tool call, one image (**measured
+2026-09-04**: `gemma4:e4b` described a 273 KB photo correctly in `ollama run` — cat, colour,
+eyes, the red strip behind it — in 76 s: 280 prompt tokens including the image at 18 tok/s,
+523 tokens of answer at 8.6 tok/s with thinking on; 10 GiB used by `free -h` while loaded).
 
 ## 7. Risks and known unknowns
 
