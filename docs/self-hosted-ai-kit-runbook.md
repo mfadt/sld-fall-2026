@@ -4,8 +4,8 @@
 
 <!--
 STATUS: RUNBOOK for two evenings on the demo node. The first covers Plan A's Phase 0 and
-Phase 1 and the first two rows of the results table; the second (Phase 2, steps 10–13)
-fills the rest of the ladder. It stops before Phase 3 on purpose.
+Phase 1 and the first two rows of the results table; the second (Phase 2, steps 10–14)
+fills the rest of the ladder and runs the first vision test. It stops before Phase 3 on purpose.
 
 Everything here was checked against sources on 2026-09-03 before the node was touched:
 the Ollama install script and its environment-variable list (from the ollama/ollama
@@ -814,10 +814,86 @@ speed — the §6 column is.
 (`ollama ps`, *from now* counting down) with about 4 GiB available.
 
 
-### 13 — Record, then stop
+### 13 — Vision: show a model a picture
+
+This is the step the course actually cares about. The students are in an art and design
+school; what they will want from this box is not a chat about Linux errors but an answer
+to *what can a free model do with an image, a sketch, a frame of video* — and the
+benchmark rows above say nothing about that. One measured example is worth the table.
+
+The vision model in the ladder is `gemma4:e4b`, and the first correction is its size:
+**9.6 GB** on disk, not the 4B-class 2.5–3.4 GB the plan guessed (its per-layer
+embeddings ship with the file). It runs at 4B speed all the same.
+
+```bash
+ollama pull gemma4:e4b
+curl -L -o ~/test.jpg "https://upload.wikimedia.org/wikipedia/commons/3/3a/Cat03.jpg"
+ollama run gemma4:e4b --verbose
+```
+
+What it does: pulls the model (about two minutes), fetches a 273 KB photograph *onto the
+node* — the model can only see files on its own disk — and opens the chat. Then, at the
+`>>>` prompt, ask the question and put the **path of the file** in the same line:
+
+```
+What is in this image? /home/ubuntu/test.jpg
+```
+
+`ollama run` recognises an image path in the prompt and attaches the file. **You know this
+worked when…** the line `Added image '/home/ubuntu/test.jpg'` appears before the model
+starts thinking. No `Added image`, no vision — whatever comes next is a guess.
+
+Demo node, 2026-09-04: `Added image`, then a description that matched the photograph —
+an orange tabby, yellow-green eyes, looking at the camera, outdoors on a pale surface,
+*and a blurred red strip running behind it*. That last detail is the check: nothing in
+the filename could have supplied it. The statistics:
+
+```
+prompt eval count:    280 token(s)         ← the image is about 260 of these
+prompt eval duration: 15.49s               ← encoding the image, mostly
+prompt eval rate:     18.07 tokens/s
+eval count:           523 token(s)
+eval rate:            8.60 tokens/s         ← thinking on; about a minute of answer
+total duration:       1m16s
+```
+
+`ollama ps` while it was loaded: **9.4 GB**, context 4096; `free -h` used **10 GiB**. So
+a photo costs about fifteen seconds before the first word on this box, whatever the
+question, and the answer arrives at reading speed. For a critique, a caption, an
+alt-text, or a "what is this diagram" it is usable. For video it is one frame every
+quarter minute.
+
+**The wrong way, recorded on purpose.** The first attempt on the demo node pasted a shell
+script — `curl` the image, `base64` it, POST it to the API — *into the chat prompt*. The
+model received the script as text, never saw a picture, and answered anyway: "a domestic
+short-haired cat with a reddish-orange or tabby pattern … looking directly at the
+camera". It had read the filename `Cat03.jpg` in the URL and invented the rest, and its
+own thinking block said so: *"I must simulate the expected output."* Keep that exchange
+for the class. The description was fluent, confident, plausibly correct, and made up; the
+only thing that separates it from the real one is the `Added image` line.
+
+So make the second test unfair to the model: copy the file to a name that says nothing —
+`cp ~/test.jpg ~/a.jpg` — and ask something the filename cannot answer: what colour the
+eyes are, what is behind the subject, how many of something there are. Then try your own
+work: `scp` a sketch, a render, a photo of a maquette to the node and ask for a critique.
+That is the Phase 4 exercise for this course, and it is one command.
+
+The API form of the same call, for anything a student writes (`client.py`, a p5.js
+sketch's back end, Week 12's tools) — run in the shell, not the chat, and note the full
+tag, because plain `gemma4` names a tag you have not pulled:
+
+```bash
+IMG=$(base64 -w0 ~/test.jpg); curl -s http://localhost:11434/api/chat -d "{\"model\":\"gemma4:e4b\",\"stream\":false,\"messages\":[{\"role\":\"user\",\"content\":\"What is in this image?\",\"images\":[\"$IMG\"]}]}"
+```
+
+**You know this worked when…** a JSON reply whose `content` describes the picture, and
+`ollama ps` shows `gemma4:e4b` resident afterwards.
+
+### 14 — Record, then stop
 
 Paste the new rows into `docs/self-hosted-ai-kit.md` §6 and write the verdicts; fold
-the memory table above into §1's budget paragraph; mark hypotheses 1 and 3 in §5. Commit
+the memory table above into §1's budget paragraph; mark hypotheses 1 and 3 in §5; fix the
+vision model's size in the ladder and record the image result in §6's last line. Commit
 and push to this branch. No new frames tonight — the `htop` pair from step 8 is the
 picture, and the 14B version of it would be the same picture with **11G** in the memory
 bar.
