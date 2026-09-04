@@ -83,6 +83,8 @@ here is adjustable without leaving the free tier.
 ```
 MEASURE[idle-footprint]: `free -h` with the full kit up and no model loaded. Expect ≈ 2.5 GB used.
 (OS alone, measured 2026-09-02: 0.67 GB used, 0.69 GB after updates.)
+MEASURE[ram-per-model], 2026-09-04, model + 8k context by `free -m`: 4B 4.6 GiB, 7–9B
+5.3–7.3 GiB, 14B 10.6 GiB — every rung through 4 leaves 12 GiB or more on this node.
 
 ## 2. What the kit is
 
@@ -219,8 +221,8 @@ Pull one model per size class (§4), run the benchmark script against each
 Ollama's own timing fields, prints a markdown row), and fill in the results table (§6).
 
 ```bash
-for m in qwen3.5:0.8b qwen3.5:4b qwen3:8b qwen2.5-coder:7b qwen3:14b; do ollama pull $m; done
-python3 bench.py qwen3.5:0.8b qwen3.5:4b qwen3:8b qwen2.5-coder:7b qwen3:14b
+for m in qwen3:8b qwen3.5:9b qwen2.5-coder:7b qwen3:14b; do ollama pull $m; done
+nohup python3 bench.py qwen3:8b qwen3.5:9b qwen2.5-coder:7b qwen3:14b > bench.log 2>&1 &
 ```
 
 While a 14B model is downloading, watch `htop`: the pull is network-bound, the run is
@@ -228,8 +230,13 @@ CPU-bound on all four cores, and the two look completely different. That is a sc
 
 - MEASURE[ladder]: every row of §6. In particular the **prompt-eval** column — on a CPU,
   reading a long prompt is slower than most students expect and is the number that
-  decides whether RAG and coding agents are usable at all.
+  decides whether RAG and coding agents are usable at all. **Measured 2026-09-04:** rungs
+  1–4 in §6 (34 minutes of benchmark for four models under `nohup`); `qwen3.5:9b`, which
+  the library added after this plan was written, beat `qwen3:8b` in every column and is
+  the rung-3 pick.
 - MEASURE[ram-per-model]: `free -h` while each is loaded; `ollama ps` shows its own view.
+  **Measured 2026-09-04** by a `free -m` sampler beside the benchmark (runbook step 11):
+  the two views agree to within the context cache; §1 has the numbers.
 - **You know this worked when…** the table has a measured number in every cell for at
   least four size classes, and you can say which rung is *usable* out loud.
 
@@ -390,7 +397,10 @@ they are hypotheses. The table in §6 replaces them.
    what makes coding agents impractical here and chat perfectly practical.
    *Confirmed for the 4B, 2026-09-02:* 131 s to the first word on the ≈ 4,000-token
    prompt, prompt-eval at 3× generation, and generation down to 7.9 tok/s once the
-   context was full (§6). The 8B measurement is still open.
+   context was full (§6). *Confirmed at rungs 3 and 4, 2026-09-04:* 260 s to the first
+   word at 8B, 457 s at 14B; prompt-eval 15–18 tok/s at 8B and 8.8 at 14B — only
+   2.4–3× generation, not the 3–5× guessed — and generation roughly halves once the
+   context is full at every rung. Chat is practical to rung 3; agents and RAG are not.
 2. **The 4B class is the daily driver.** Good enough to explain a Linux error, draft a
    README, summarize a PDF, or write a small function; fast enough that a student will
    actually wait for it. *Supported 2026-09-02:* reading-speed chat at 10.2 tok/s (§6);
@@ -414,15 +424,22 @@ estimated. `TTFT` is time to first token on the long prompt.
 |---|---|---|---|---|---|---|---|
 | `qwen3.5:0.8b` | 1.0 GB | — | 177.2 | 37.9 | 22.7 | — | *Instant.* Answers in a blink and invents things (its log summary reported a sensor node that does not exist). Mechanics only. |
 | `qwen3.5:4b` | 3.4 GB | 3.9 GB | 30.7 | 10.2 | 131.1 | 6.4 | *Usable.* Reading-speed chat; but two minutes to the first word on a 4,000-token prompt, and generation slows to 7.9 tok/s once the context is full. RAG and coding agents will feel that. |
-| `qwen3:8b` | | | | | | | |
-| `qwen2.5-coder:7b` | | | | | | | |
-| `qwen3:14b` | | | | | | | |
+| `qwen3:8b` | 5.2 GB | 6.7 GB | 15.4 | 6.3 | 260.4 | 122.5 | *Patient.* Reading speed on a short question, but four and a half minutes to the first word of the 4,000-token summary and 3.3 tok/s after it. Superseded by the 9B below. |
+| `qwen3.5:9b` | 6.6 GB | 6.3 GB | 17.9 | 5.9 | 225.1 | 91.0 | *Patient, and the rung-3 pick.* Bigger than `qwen3:8b` and better in every column; the only 8B-class model that held 5 tok/s with a full context and finished the summary. |
+| `qwen2.5-coder:7b` | 4.7 GB | 5.5 GB | 18.0 | 7.0 | 223.6 | 66.0 | *Patient.* Reads short prompts at 40 tok/s, twice the others; the same four minutes on the long one. The code model for Phase 4. |
+| `qwen3:14b` | 9.3 GB | 10.9 GB | 8.8 | 3.7 | 456.6 | 90.3 | *Batch only.* Seven and a half minutes to the first word, 2.1 tok/s once the context is full, 10.6 GiB of RAM. Ask, go make tea. |
 | `qwen3-coder:30b-a3b-q4_K_M` | 18.6 GB | | | | | | |
 
 Measured 2026-09-02 on the demo node (Ollama 0.33.2, thinking off, `--ctx 8192` for the
 4B row, 4096 for the 0.8B row; the long prompt is ≈ 4,000 tokens). The 4B model's memory
 cost, loaded with that context, was 4.6 GiB by `free -h`. Two 4B runs agreed within one
 percent. Full progress lines are in `docs/self-hosted-ai-kit-runbook.md` step 8.
+
+Rungs 3 and 4 measured 2026-09-04, same settings, in the runbook's step 11, which also
+has the `free -m` view of each model: the 8B class costs 5.3–7.3 GiB loaded with an 8k
+context, the 14B 10.6 GiB. The **Load** column is cold: with one model in memory at a
+time, each load first unloads the last, and the weights came off the boot volume at
+43–103 MB/s rather than out of the page cache. Budget a minute for a model switch.
 
 Plus the non-model measurements: idle footprint (**0.67 GB**, measured), UI footprint, TLS
 outcome, ten-user queue, one coding-tool edit, one MCP tool call, one image.

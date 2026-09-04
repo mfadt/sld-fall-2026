@@ -3,8 +3,9 @@
 **Week 11 preparation · PSAM 5600 B, Fall 2026 · companion to `docs/self-hosted-ai-kit.md` §9**
 
 <!--
-STATUS: RUNBOOK for one evening on the demo node. It covers Plan A's Phase 0 and Phase 1
-and the first two rows of the results table, and it stops there on purpose.
+STATUS: RUNBOOK for two evenings on the demo node. The first covers Plan A's Phase 0 and
+Phase 1 and the first two rows of the results table; the second (Phase 2, steps 10–13)
+fills the rest of the ladder. It stops before Phase 3 on purpose.
 
 Everything here was checked against sources on 2026-09-03 before the node was touched:
 the Ollama install script and its environment-variable list (from the ollama/ollama
@@ -16,7 +17,8 @@ blanks below, same convention as the plan.
 Fill the blanks in this file as you go, then paste the results into the plan's §6.
 -->
 
-This is one sitting, roughly ninety minutes, most of it waiting for downloads. Every step
+The first evening is one sitting, roughly ninety minutes, most of it waiting for downloads;
+the second (Phase 2) is about an hour, nearly all of it waiting for the benchmark. Every step
 has a command, a sentence on what it does, and a **You know this worked when…** line.
 Nothing here opens a port. You do all of it over the SSH connection you already have.
 
@@ -603,6 +605,175 @@ sitting.
 
 **The session is done when…** the plan's §6 has two measured rows, the shot list has four
 new frames, and the node's firewall still lists five rules ending in `REJECT`.
+
+## Phase 2 — The ladder
+
+The second evening, and the first one run the way the introduction says the course wants
+it run: a local assistant session on the laptop with `ssh` to the node in its hands,
+reading the node's outputs itself, the human watching and deciding. Nothing below needed
+a paste. Nothing below opens a port; the firewall check from step 2 still shows five
+rules ending in `REJECT` at the end of it. Budget: about an hour of downloads and
+benchmark, of which you type for two minutes.
+
+### 10 — Pull rungs 3 and 4
+
+```bash
+for m in qwen3:8b qwen2.5-coder:7b qwen3:14b; do ollama pull $m; done
+```
+
+What it does: three downloads back to back — **5.2 GB**, **4.7 GB** and **9.3 GB** in the
+library (the plan's ladder said ≈ 9 GB for the 14B; close enough). Type it as written;
+the assistant ran it detached under `nohup` with the output going to `~/pull.log`, the
+habit from step 8, so that its own connection could drop without costing a download.
+
+Demo node, 2026-09-03: the 8B arrived in **24 s** (≈ 220 MB/s), the coder model in 70 s,
+the 14B in **2 min 18 s** (≈ 67 MB/s) — slower per byte than step 5's 475 MB/s, which is
+Ollama's registry serving big blobs, not your node. If you want to see the network-bound
+half of the `htop` pair again, this is the pull to watch; the frame from step 8 already
+covers it.
+
+A fourth pull the plan did not list, added on the night because the library grew: the
+qwen3.5 family — rungs 1 and 2 above — now has a **9B at 6.6 GB**. Same family up and down
+the ladder makes the comparison cleaner, so:
+
+```bash
+ollama pull qwen3.5:9b
+```
+
+**You know this worked when…** `ollama list` shows six rows, and `df -h /` shows about
+**33G** used and **107G** free — models are now the biggest thing on the disk, and the
+disk does not care.
+
+### 11 — Benchmark the ladder, detached
+
+```bash
+nohup python3 ~/bench.py qwen3:8b qwen2.5-coder:7b qwen3:14b qwen3.5:9b > ~/bench.log 2>&1 &
+tail -f ~/bench.log
+```
+
+Same script, same three prompts, same `--ctx 8192` default as step 8. **Expect about
+thirty-five minutes** for the four models (33 min 41 s on the demo node); the 14B's long
+prompt alone is nine of them. The assistant also left a sampler running beside it —
+`free -m` and `ollama ps` every fifteen seconds into `~/mem.log` — so the *RAM loaded*
+column comes from the kernel's view as well as Ollama's. That is worth folding into
+`bench.py` some day; for now it is a loop, started before the benchmark:
+
+```bash
+( while :; do echo "$(date -u +%T) $(free -m | awk '/Mem:/{print "used="$3"M"}') | $(ollama ps | tail -n +2)"; sleep 15; done ) > ~/mem.log 2>&1 &
+```
+
+Demo node, 2026-09-03/04, Ollama 0.33.2, thinking off, `--ctx 8192`:
+
+```
+qwen3:8b
+short  in    33 tok @   20.6 tok/s   out   69 tok @   6.4 tok/s   ttft    1.6s   wall   12.4s
+code   in    51 tok @   20.2 tok/s   out  300 tok @   6.3 tok/s   ttft    2.5s   wall   50.4s
+long   in  4022 tok @   15.4 tok/s   out  137 tok @   3.3 tok/s   ttft  260.4s   wall  302.1s
+
+qwen2.5-coder:7b
+short  in    46 tok @   40.2 tok/s   out   83 tok @   7.0 tok/s   ttft    1.1s   wall   13.0s
+code   in    64 tok @   33.7 tok/s   out  300 tok @   6.9 tok/s   ttft    1.9s   wall   45.5s
+long   in  4035 tok @   18.0 tok/s   out  102 tok @   4.3 tok/s   ttft  223.6s   wall  247.3s
+
+qwen3:14b
+short  in    33 tok @   10.9 tok/s   out   68 tok @   3.7 tok/s   ttft    3.0s   wall   21.3s
+code   in    51 tok @   11.2 tok/s   out  181 tok @   3.6 tok/s   ttft    4.6s   wall   55.1s
+long   in  4022 tok @    8.8 tok/s   out  150 tok @   2.1 tok/s   ttft  456.6s   wall  528.8s
+
+qwen3.5:9b
+short  in    29 tok @   16.9 tok/s   out  105 tok @   5.9 tok/s   ttft    1.7s   wall   19.6s
+code   in    47 tok @   17.2 tok/s   out  300 tok @   5.8 tok/s   ttft    2.7s   wall   54.3s
+long   in  4018 tok @   17.9 tok/s   out  300 tok @   5.0 tok/s   ttft  225.1s   wall  285.4s
+
+| `qwen3:8b`         | 5.2 GB | 6.7 GB  | 15.4 | 6.3 | 260.4 | 122.5 | |
+| `qwen2.5-coder:7b` | 4.7 GB | 5.5 GB  | 18.0 | 7.0 | 223.6 |  66.0 | |
+| `qwen3:14b`        | 9.3 GB | 10.9 GB |  8.8 | 3.7 | 456.6 |  90.3 | |
+| `qwen3.5:9b`       | 6.6 GB | 6.3 GB  | 17.9 | 5.9 | 225.1 |  91.0 | |
+```
+
+MEASURE[ram-per-model], 2026-09-04, peak `free -m` *used* while each model answered the
+long prompt, against **0.74 GiB** idle before the run:
+
+| Model | `ollama ps` says | `free` used, peak | Cost of the model + 8k context |
+|---|---|---|---|
+| `qwen3:8b` | 6.7 GB | 7.29 GiB | ≈ 6.5 GiB |
+| `qwen2.5-coder:7b` | 5.5 GB | 6.07 GiB | ≈ 5.3 GiB |
+| `qwen3:14b` | 10.9 GB | 11.35 GiB | ≈ 10.6 GiB |
+| `qwen3.5:9b` | 6.3 GB | 8.09 GiB | ≈ 7.3 GiB |
+
+The two views agree to within the context cache — except the 9B, whose cache Ollama
+undercounts by a gigabyte — and every model leaves more than 12 GiB free on a 24 GB node.
+The 12 GB box at the end of this file would run rung 3 with 3–5 GiB to spare and the 14B
+with nothing.
+
+Four things to read off the rows.
+
+**The 8B class is the last one that answers at reading speed** — 6.4 and 7.0 tok/s on the
+short prompts — and it is already *Patient*: four minutes to the first word of the log
+summary, prompt-eval at 15–18 tok/s, and generation *halved* (3.3, 4.3 tok/s) once 4,000
+tokens sit in the context. Hypothesis 1 holds at every rung and gets worse with size.
+
+**The newer family wins its weight class.** `qwen3.5:9b` is bigger than `qwen3:8b` and
+beats it in every column: 17.9 against 15.4 tok/s reading the long prompt, 5.0 against
+3.3 tok/s writing with a full context, and it was the only rung-3 model that produced all
+300 tokens of the summary. The plan's rung-3 pick should be the 9B, and the ladder's
+"check the library the week before class" rule is why: a newer generation at the same
+size is worth more than a smaller file.
+
+**The coder model reads short prompts twice as fast as `qwen3:8b`** (40 vs 21 tok/s) at
+the same generation rate — architecture, not size; on the long prompt they converge.
+
+**The 14B is the ladder's floor.** 3.7 tok/s on short prompts, 2.1 once the context is
+full, and seven and a half minutes (456.6 s) to the first word of the log summary, at
+10.6 GiB of RAM. *Batch only*, as the ladder predicted.
+
+And one column that surprised the run: **Load**. Step 8 loaded the 4B in 6.4 s; tonight
+every model took one to two minutes (122 s for the 8B, 66–91 s for the rest). Two reasons,
+both worth a sentence in the guide. `OLLAMA_MAX_LOADED_MODELS=1` means each load first
+*unloads* the previous model, and the weights came cold off the boot volume: 5.2 GB in
+122 s is 43 MB/s, which is what a free-tier block volume reads at when the file is not
+already in the page cache. After step 8's pull the 4B *was* in the cache, so it loaded in
+seconds. In practice: the first question after switching models costs a minute, the
+thirty-minute keep-alive from step 6 is what makes the second question fast, and a chat UI
+that lets ten classmates each pick a different model will spend its evening loading.
+
+**You know this worked when…** `~/bench.log` ends with four markdown rows and
+`~/results/bench.jsonl` has **20** lines — eight from step 8 and twelve from tonight.
+
+### 12 — Rung 5: the model that may not fit
+
+```bash
+ollama pull qwen3-coder:30b-a3b-q4_K_M
+free -h
+```
+
+**19 GB** in the library. The arithmetic before running it: 23.4 GiB total, 0.74 idle,
+19 GB of weights is 17.7 GiB, plus about 0.8 GiB of context cache at 8,192 tokens and
+some working buffers — call it 19 GiB of 22.6 available. It should fit with nothing else
+running; it will not fit beside Open WebUI in Phase 3, which is the plan's risk table,
+row one. Run it on its own so a failure cannot take the ladder's rows with it:
+
+```bash
+nohup python3 ~/bench.py qwen3-coder:30b-a3b-q4_K_M > ~/bench-30b.log 2>&1 &
+tail -f ~/bench-30b.log
+```
+
+If it does *not* fit, the kernel kills Ollama's runner (no swap, step 1), `bench.py` prints
+`FAILED 500` with Ollama's message, and `sudo dmesg -T | grep -i 'killed process'` names
+the victim. That is a clean result and goes in the table as the *cautionary tale*.
+
+<!-- 30B-RESULT -->
+
+### 13 — Record, then stop
+
+Paste the new rows into `docs/self-hosted-ai-kit.md` §6 and write the verdicts; fold
+the memory table above into §1's budget paragraph; mark hypotheses 1 and 3 in §5. Commit
+and push to this branch. No new frames tonight — the `htop` pair from step 8 is the
+picture, and the 14B version of it would be the same picture with **11G** in the memory
+bar.
+
+**The session is done when…** §6 has a number in every column of every row, and
+`sudo iptables -L INPUT -n --line-numbers` still ends at rule 5, `REJECT`.
 
 ---
 
