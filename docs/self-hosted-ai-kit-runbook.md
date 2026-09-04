@@ -788,6 +788,27 @@ switching to this model waits that long, and the thirty-minute keep-alive is doi
 work. The verdict for §6: *the headline for chat and code, the cautionary tale for
 anything that feeds it a long prompt.*
 
+**Seen in use, the same night.** Asked for a p5.js sketch in `ollama run … --verbose`, the
+30B answered the first prompt at rung-2 speed. By the third revision the chat itself had
+grown to about the size of the benchmark's long prompt, and `--verbose` said so:
+
+```
+prompt eval count:    3799 token(s)
+prompt eval rate:     888.45 tokens/s      ← cached context, not reading speed
+eval count:           1088 token(s)
+eval rate:            4.24 tokens/s        ← the §6 full-context number, live
+total duration:       4m20s
+```
+
+Four minutes for one draft, and each revision costs more than the last, because every
+turn of a chat is part of the next prompt. Two habits follow, and both belong in the
+Week 11 guide next to the table: **start a fresh chat per attempt** (`/bye`, then
+`ollama run` again — or `/clear` inside the chat) when iterating on code, and reach for
+the 4B when the work is many small revisions rather than one good answer. The 888 tok/s
+prompt-eval line is worth a sentence too: Ollama reuses the cached context from the
+earlier turns and only reads the new tokens, so that number is not the machine's reading
+speed — the §6 column is.
+
 **You know this worked when…** `~/bench-30b.log` ends with one markdown row,
 `~/results/bench.jsonl` has **23** lines, and `free -h` shows the model still resident
 (`ollama ps`, *from now* counting down) with about 4 GiB available.
