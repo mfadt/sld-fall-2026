@@ -762,7 +762,36 @@ If it does *not* fit, the kernel kills Ollama's runner (no swap, step 1), `bench
 `FAILED 500` with Ollama's message, and `sudo dmesg -T | grep -i 'killed process'` names
 the victim. That is a clean result and goes in the table as the *cautionary tale*.
 
-<!-- 30B-RESULT -->
+Demo node, 2026-09-04: **it fits.** The pull took 3 min 46 s (18.6 GB, ≈ 82 MB/s). Then:
+
+```
+qwen3-coder:30b-a3b-q4_K_M
+short  in    25 tok @   32.8 tok/s   out  113 tok @  14.5 tok/s   ttft    0.8s   wall    8.6s
+code   in    43 tok @   32.2 tok/s   out  300 tok @  13.5 tok/s   ttft    1.3s   wall   23.5s
+long   in  4014 tok @   20.1 tok/s   out  234 tok @   4.0 tok/s   ttft  199.6s   wall  258.4s
+| `qwen3-coder:30b-a3b-q4_K_M` | 18.6 GB | 19.6 GB | 20.1 | 14.0 | 199.6 | 226.8 | |
+```
+
+MEASURE[ram-per-model], rung 5: `free -m` used peaked at **19.54 GiB** with **4.43 GiB**
+still available; `ollama ps` says 19.6 GB; `dmesg` has no *killed process* line. Cost of
+the model with its 8k context ≈ 18.8 GiB, leaving room on paper for Open WebUI's 1.5 GB
+in Phase 3 — measure it then, do not assume it.
+
+Hypothesis 3, the headline, confirmed on the short prompts: **14.5 tok/s** from the
+biggest model on the box, faster than the 4B daily driver (10.2), because only three
+billion of its thirty billion parameters work on each token. Then the cautionary tale in
+the same rows: with 4,000 tokens of context it reads like an 8B (20 tok/s, 200 s to the
+first word) and writes like a 14B (**4.0 tok/s**, from 14.5) — the mixture-of-experts
+trick speeds up the weights, not the attention over a long context. And the load: nearly
+four minutes (226.8 s) to bring 18.6 GB into memory, so the first question after
+switching to this model waits that long, and the thirty-minute keep-alive is doing real
+work. The verdict for §6: *the headline for chat and code, the cautionary tale for
+anything that feeds it a long prompt.*
+
+**You know this worked when…** `~/bench-30b.log` ends with one markdown row,
+`~/results/bench.jsonl` has **23** lines, and `free -h` shows the model still resident
+(`ollama ps`, *from now* counting down) with about 4 GiB available.
+
 
 ### 13 — Record, then stop
 

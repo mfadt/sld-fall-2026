@@ -84,7 +84,8 @@ here is adjustable without leaving the free tier.
 MEASURE[idle-footprint]: `free -h` with the full kit up and no model loaded. Expect ≈ 2.5 GB used.
 (OS alone, measured 2026-09-02: 0.67 GB used, 0.69 GB after updates.)
 MEASURE[ram-per-model], 2026-09-04, model + 8k context by `free -m`: 4B 4.6 GiB, 7–9B
-5.3–7.3 GiB, 14B 10.6 GiB — every rung through 4 leaves 12 GiB or more on this node.
+5.3–7.3 GiB, 14B 10.6 GiB, 30B MoE 18.8 GiB — every rung through 4 leaves 12 GiB or
+more on this node; rung 5 leaves 4.4 GiB.
 
 ## 2. What the kit is
 
@@ -233,7 +234,7 @@ CPU-bound on all four cores, and the two look completely different. That is a sc
   decides whether RAG and coding agents are usable at all. **Measured 2026-09-04:** rungs
   1–4 in §6 (34 minutes of benchmark for four models under `nohup`); `qwen3.5:9b`, which
   the library added after this plan was written, beat `qwen3:8b` in every column and is
-  the rung-3 pick.
+  the rung-3 pick. Rung 5 ran on its own afterwards (runbook step 12): it fits.
 - MEASURE[ram-per-model]: `free -h` while each is loaded; `ollama ps` shows its own view.
   **Measured 2026-09-04** by a `free -m` sampler beside the benchmark (runbook step 11):
   the two views agree to within the context cache; §1 has the numbers.
@@ -383,7 +384,7 @@ quantizations unless noted; disk size ≈ memory needed at rest, plus context.
 | 2 | ≈ 4B | **`qwen3.5:4b`** (default, 3.4 GB), `gemma4:e4b` (vision, tools), `phi4-mini` | 2.5–3.4 GB | 8–12 tok/s — **measured 10.2 tok/s** (§6) | *Usable.* The sweet spot — probably the daily driver. |
 | 3 | ≈ 8B | `qwen3:8b`, `qwen3.5:9b` (6.6 GB, same family as rungs 1–2), `llama3.1:8b`, **`qwen2.5-coder:7b`** (code) | 4.7–6.6 GB | 5–8 tok/s | *Patient.* Reading speed, roughly. Fine for drafts and code review, not for chatting. |
 | 4 | ≈ 14B | `qwen3:14b` | ≈ 9 GB | 3–4 tok/s | *Batch only.* Ask, go make tea. |
-| 5 | 30B MoE (3B active) | **`qwen3-coder:30b-a3b-q4_K_M`**, `qwen3:30b-a3b` (the newer `qwen3.5:35b-a3b` is 24 GB — bigger than the box) | 18.6 GB | MEASURE — rung-2 speed with rung-5 answers, *if it fits* | *The headline, or the cautionary tale.* |
+| 5 | 30B MoE (3B active) | **`qwen3-coder:30b-a3b-q4_K_M`**, `qwen3:30b-a3b` (the newer `qwen3.5:35b-a3b` is 24 GB — bigger than the box) | 18.6 GB | **measured 14.0 tok/s** on short prompts, 4.0 with a full context; fits with 4.4 GiB spare (§6) | *The headline, or the cautionary tale.* |
 | E | embeddings | `nomic-embed-text`, `bge-m3` | 0.3–1.2 GB | fast | Required for RAG in the UI. |
 
 Expected numbers are from published runs on this exact shape and from CPU rule-of-thumb;
@@ -407,7 +408,11 @@ they are hypotheses. The table in §6 replaces them.
    whether a student actually waits is Phase 4.
 3. **The MoE 30B fits, barely, and is the best model on the box** — or it thrashes the
    page cache and teaches a memorable lesson about memory budgets. Either way it is the
-   most interesting hour of the experiment.
+   most interesting hour of the experiment. *Confirmed 2026-09-04, both halves:* it
+   fits (19.5 GiB used, 4.4 GiB free, nothing killed) and answers short prompts at
+   14.5 tok/s, faster than the 4B — and it drops to 4.0 tok/s with a full context and
+   takes four minutes to load (§6, runbook step 12). Whether it still fits beside the
+   web UI is Phase 3's first measurement.
 4. **`Q4_0` beats `Q4_K_M` on Neoverse N1**, by a margin worth a sentence in the guide,
    because this chip has dot-product but not I8MM.
 5. **Ollama's wrapper costs ≈ 10% over bare llama.cpp**, which is not worth a
@@ -428,7 +433,7 @@ estimated. `TTFT` is time to first token on the long prompt.
 | `qwen3.5:9b` | 6.6 GB | 6.3 GB | 17.9 | 5.9 | 225.1 | 91.0 | *Patient, and the rung-3 pick.* Bigger than `qwen3:8b` and better in every column; the only 8B-class model that held 5 tok/s with a full context and finished the summary. |
 | `qwen2.5-coder:7b` | 4.7 GB | 5.5 GB | 18.0 | 7.0 | 223.6 | 66.0 | *Patient.* Reads short prompts at 40 tok/s, twice the others; the same four minutes on the long one. The code model for Phase 4. |
 | `qwen3:14b` | 9.3 GB | 10.9 GB | 8.8 | 3.7 | 456.6 | 90.3 | *Batch only.* Seven and a half minutes to the first word, 2.1 tok/s once the context is full, 10.6 GiB of RAM. Ask, go make tea. |
-| `qwen3-coder:30b-a3b-q4_K_M` | 18.6 GB | | | | | | |
+| `qwen3-coder:30b-a3b-q4_K_M` | 18.6 GB | 19.6 GB | 20.1 | 14.0 | 199.6 | 226.8 | *The headline, and the cautionary tale.* Fits, with 4.4 GiB to spare and no UI running. 14.5 tok/s on a short prompt — faster than the 4B — but 4.0 tok/s and 200 s to the first word once 4,000 tokens sit in the context, and four minutes to load. Best answers on the box; feed it short prompts. |
 
 Measured 2026-09-02 on the demo node (Ollama 0.33.2, thinking off, `--ctx 8192` for the
 4B row, 4096 for the 0.8B row; the long prompt is ≈ 4,000 tokens). The 4B model's memory
@@ -448,7 +453,7 @@ outcome, ten-user queue, one coding-tool edit, one MCP tool call, one image.
 
 | Risk | Likelihood | Handling |
 |---|---|---|
-| The MoE model does not fit alongside the UI | medium | Documented as a stretch; try with the UI stopped, smaller quant, `num_ctx` 4096; a clean "does not fit" is a result |
+| The MoE model does not fit alongside the UI (alone it leaves 4.4 GiB, measured 2026-09-04) | low–medium | Documented as a stretch; try with the UI stopped, smaller quant, `num_ctx` 4096; a clean "does not fit" is a result |
 | Let's Encrypt rate-limits `sslip.io` | low–medium | DuckDNS fallback (free, one account) or Caddy internal CA; guide teaches whichever worked |
 | Model names in this plan are stale by November | high | Ladder is by size class; the guide will say "the current ≈4B model" and name one at publish time |
 | Students expose `:11434` to the internet | medium | Never in the main path; `OLLAMA_HOST=127.0.0.1` is set explicitly; the guide's check is that the public port *fails* |
