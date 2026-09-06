@@ -188,6 +188,7 @@ Environment="OLLAMA_HOST=127.0.0.1:11434"
 Environment="OLLAMA_NUM_PARALLEL=1"
 Environment="OLLAMA_MAX_LOADED_MODELS=1"
 Environment="OLLAMA_KEEP_ALIVE=30m"
+Environment="OLLAMA_CONTEXT_LENGTH=8192"
 EOF
 sudo systemctl daemon-reload && sudo systemctl restart ollama && systemctl status ollama
 ```
@@ -196,6 +197,10 @@ sudo systemctl daemon-reload && sudo systemctl restart ollama && systemctl statu
 not in Ollama's `envconfig/config.go`, whatever the blogs say. Ollama picks its thread
 count from the physical cores by itself, which is four here; the per-request
 `num_thread` option is the knob if the Phase 5 A/B test ever needs one.)
+
+(`OLLAMA_CONTEXT_LENGTH` was added 2026-09-06. Without it the server's default is 4096, and
+a chat in the UI ends mid-sentence, with no error, when the window fills — runbook step 22.
+8192 is the context every §6 number was measured at.)
 
 First model: the smallest useful one, so the download is seconds (475 MB/s on the demo
 node, 2026-09-02; the plan had allowed a minute) and the first answer comes in seconds.
@@ -470,6 +475,16 @@ available, the UI flat at 735 MiB, no OOM, 16.1 tok/s on a short prompt (runbook
 The cost is time, not memory: the 4B and the 30B cannot both stay resident, so every
 switch between them is a cold load.
 
+**7. Two settings before anyone else uses it.** Without them a hard question ends
+mid-sentence with no error (runbook step 22). First, the context: Phase 1's drop-in now
+carries `OLLAMA_CONTEXT_LENGTH=8192`; a node set up before that line existed gets it with
+`sudo systemctl edit ollama` and a restart. Second, thinking: **Admin Panel → Settings →
+Models → `qwen3.5:4b` → Advanced Params → think (Ollama) → Off → Save**, so every chat
+with the daily driver starts without it. *Measured 2026-09-06:* at the 4096 default the
+answer stops at exactly 4096 tokens (`done_reason: length`); at 8192 a hard prompt still
+thought for ten minutes before its answer was cut; with thinking off, the same prompt's
+answer was dramatically better.
+
 **Stopping point.** This is a private AI with a web page and no open ports; a student can
 stay here for the semester. **Node window**, from `~/week11-self-hosted-ai`:
 `sudo docker compose stop open-webui` pauses the UI and gives its memory back, and
@@ -619,7 +634,10 @@ they are hypotheses. The table in §6 replaces them.
 2. **The 4B class is the daily driver.** Good enough to explain a Linux error, draft a
    README, summarize a PDF, or write a small function; fast enough that a student will
    actually wait for it. *Supported 2026-09-02:* reading-speed chat at 10.2 tok/s (§6);
-   whether a student actually waits is Phase 4.
+   whether a student actually waits is Phase 4. *Sharpened 2026-09-06:* the 4B **without
+   thinking** is the daily driver — with thinking on, a hard prompt spent ten minutes and
+   most of an 8192 window before its first word and the answer was cut; with thinking off
+   the same answer was dramatically better (runbook step 22).
 3. **The MoE 30B fits, barely, and is the best model on the box** — or it thrashes the
    page cache and teaches a memorable lesson about memory budgets. Either way it is the
    most interesting hour of the experiment. *Confirmed 2026-09-04, both halves:* it
@@ -677,6 +695,7 @@ eyes, the red strip behind it — in 76 s: 280 prompt tokens including the image
 | Let's Encrypt rate-limits `sslip.io` | low–medium | DuckDNS fallback (free, one account) or Caddy internal CA; guide teaches whichever worked |
 | Model names in this plan are stale by November | high | Ladder is by size class; the guide will say "the current ≈4B model" and name one at publish time |
 | Students expose `:11434` to the internet | medium | Never in the main path; `OLLAMA_HOST=127.0.0.1` is set explicitly; the guide's check is that the public port *fails* |
+| Students' chats end mid-sentence: the 4096 context default, then Qwen3.5's thinking eating the window | **hit 2026-09-06** | `OLLAMA_CONTEXT_LENGTH=8192` in the Phase 1 drop-in, and think (Ollama) → Off on the 4B in the UI's model settings (3b step 7, runbook step 22) |
 | Docker install path differs (`docker.io` vs Docker's repo) | resolved 2026-09-06 | Ubuntu's `docker.io` + `docker-compose-v2` installed in 8 s and ran the kit; teach that one (runbook step 16) |
 | Student is on a 2 OCPU / 12 GB foothold node (chapter 3's out-of-capacity advice) | medium | Rungs 1–3 still work; note the 12 GB variant of the budget table |
 | Disk fills from a ladder of models | low | `ollama rm`; one model per class in the guide, the ladder is the demo's job |
