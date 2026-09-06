@@ -3,8 +3,9 @@
 **Week 11 preparation · PSAM 5600 B, Fall 2026 · companion to `docs/self-hosted-ai-kit.md` §9**
 
 <!--
-STATUS: RUNBOOK for one evening on the demo node. It covers Plan A's Phase 0 and Phase 1
-and the first two rows of the results table, and it stops there on purpose.
+STATUS: RUNBOOK for two evenings on the demo node. The first covers Plan A's Phase 0 and
+Phase 1 and the first two rows of the results table; the second (Phase 2, steps 10–14)
+fills the rest of the ladder and runs the first vision test. It stops before Phase 3 on purpose.
 
 Everything here was checked against sources on 2026-09-03 before the node was touched:
 the Ollama install script and its environment-variable list (from the ollama/ollama
@@ -16,7 +17,8 @@ blanks below, same convention as the plan.
 Fill the blanks in this file as you go, then paste the results into the plan's §6.
 -->
 
-This is one sitting, roughly ninety minutes, most of it waiting for downloads. Every step
+The first evening is one sitting, roughly ninety minutes, most of it waiting for downloads;
+the second (Phase 2) is about an hour, nearly all of it waiting for the benchmark. Every step
 has a command, a sentence on what it does, and a **You know this worked when…** line.
 Nothing here opens a port. You do all of it over the SSH connection you already have.
 
@@ -148,7 +150,7 @@ Take a screenshot with both rows in frame. Redact the tenancy name — it appear
 **Compartment** filter row as *name (root)* — the tenancy-specific prefix in the **Scope**
 row, and any OCIDs, per `docs/shot-list.md`.
 
-<!-- TODO-SCREENSHOT: images/ch-w11-limits-a1.png — the Limits, Quotas and Usage page filtered to Compute / A1, both A1 rows with Service limit, Usage and Available visible; tenancy name and compartment blurred -->
+![The Limits, quotas and usage page filtered to standard-A1: the cores row reads Dynamic / 4 / Dynamic and the memory row Dynamic / 24 / Dynamic; the compartment name is redacted](images/ch-w11-limits-a1.png)
 
 MEASURE[a1-limit-rows], 2026-09-02: cores limit / usage / available: `Dynamic / 4 / Dynamic` ·
 memory (GB): `Dynamic / 24 / Dynamic`. Re-read on 9/30: `________`
@@ -592,16 +594,312 @@ that prompt; `bench.py` now defaults to `--ctx 8192` and flags a full window.
 Paste the two rows into `docs/self-hosted-ai-kit.md` §6, replacing the empty rows for
 `qwen3.5:0.8b` and `qwen3.5:4b`, and fill the verdict column in your own words: *instant*
 or *usable*, and for what. Add the two `MEASURE` values from steps 1 and 4 to §1 (the
-idle-footprint line) and the CPU flags line. Commit the three screenshots to
-`docs/images/` as `ch-w11-verbose-stats.png`, `ch-w11-htop-pull.png`,
-`ch-w11-htop-run.png`, add three rows to the shot list, and push to this branch.
+idle-footprint line) and the CPU flags line. Commit the four screenshots to
+`docs/images/` as `ch-w11-limits-a1.png` (from step 0.1), `ch-w11-verbose-stats.png`,
+`ch-w11-htop-pull.png`, `ch-w11-htop-run.png`, add four rows to the shot list, and push
+to this branch.
 
 Everything else in the plan is the next evening. In particular: **do not open ports
 tonight.** Phase 3 starts with an SSH tunnel and nothing opened, and that is a different
 sitting.
 
-**The session is done when…** the plan's §6 has two measured rows, the shot list has three
+**The session is done when…** the plan's §6 has two measured rows, the shot list has four
 new frames, and the node's firewall still lists five rules ending in `REJECT`.
+
+## Phase 2 — The ladder
+
+The second evening, and the first one run the way the introduction says the course wants
+it run: a local assistant session on the laptop with `ssh` to the node in its hands,
+reading the node's outputs itself, the human watching and deciding. Nothing below needed
+a paste. Nothing below opens a port; the firewall check from step 2 still shows five
+rules ending in `REJECT` at the end of it. Budget: about an hour of downloads and
+benchmark, of which you type for two minutes.
+
+### 10 — Pull rungs 3 and 4
+
+```bash
+for m in qwen3:8b qwen2.5-coder:7b qwen3:14b; do ollama pull $m; done
+```
+
+What it does: three downloads back to back — **5.2 GB**, **4.7 GB** and **9.3 GB** in the
+library (the plan's ladder said ≈ 9 GB for the 14B; close enough). Type it as written;
+the assistant ran it detached under `nohup` with the output going to `~/pull.log`, the
+habit from step 8, so that its own connection could drop without costing a download.
+
+Demo node, 2026-09-03: the 8B arrived in **24 s** (≈ 220 MB/s), the coder model in 70 s,
+the 14B in **2 min 18 s** (≈ 67 MB/s) — slower per byte than step 5's 475 MB/s, which is
+Ollama's registry serving big blobs, not your node. If you want to see the network-bound
+half of the `htop` pair again, this is the pull to watch; the frame from step 8 already
+covers it.
+
+A fourth pull the plan did not list, added on the night because the library grew: the
+qwen3.5 family — rungs 1 and 2 above — now has a **9B at 6.6 GB**. Same family up and down
+the ladder makes the comparison cleaner, so:
+
+```bash
+ollama pull qwen3.5:9b
+```
+
+**You know this worked when…** `ollama list` shows six rows, and `df -h /` shows about
+**33G** used and **107G** free — models are now the biggest thing on the disk, and the
+disk does not care.
+
+### 11 — Benchmark the ladder, detached
+
+```bash
+nohup python3 ~/bench.py qwen3:8b qwen2.5-coder:7b qwen3:14b qwen3.5:9b > ~/bench.log 2>&1 &
+tail -f ~/bench.log
+```
+
+Same script, same three prompts, same `--ctx 8192` default as step 8. **Expect about
+thirty-five minutes** for the four models (33 min 41 s on the demo node); the 14B's long
+prompt alone is nine of them. The assistant also left a sampler running beside it —
+`free -m` and `ollama ps` every fifteen seconds into `~/mem.log` — so the *RAM loaded*
+column comes from the kernel's view as well as Ollama's. That is worth folding into
+`bench.py` some day; for now it is a loop, started before the benchmark:
+
+```bash
+( while :; do echo "$(date -u +%T) $(free -m | awk '/Mem:/{print "used="$3"M"}') | $(ollama ps | tail -n +2)"; sleep 15; done ) > ~/mem.log 2>&1 &
+```
+
+Demo node, 2026-09-03/04, Ollama 0.33.2, thinking off, `--ctx 8192`:
+
+```
+qwen3:8b
+short  in    33 tok @   20.6 tok/s   out   69 tok @   6.4 tok/s   ttft    1.6s   wall   12.4s
+code   in    51 tok @   20.2 tok/s   out  300 tok @   6.3 tok/s   ttft    2.5s   wall   50.4s
+long   in  4022 tok @   15.4 tok/s   out  137 tok @   3.3 tok/s   ttft  260.4s   wall  302.1s
+
+qwen2.5-coder:7b
+short  in    46 tok @   40.2 tok/s   out   83 tok @   7.0 tok/s   ttft    1.1s   wall   13.0s
+code   in    64 tok @   33.7 tok/s   out  300 tok @   6.9 tok/s   ttft    1.9s   wall   45.5s
+long   in  4035 tok @   18.0 tok/s   out  102 tok @   4.3 tok/s   ttft  223.6s   wall  247.3s
+
+qwen3:14b
+short  in    33 tok @   10.9 tok/s   out   68 tok @   3.7 tok/s   ttft    3.0s   wall   21.3s
+code   in    51 tok @   11.2 tok/s   out  181 tok @   3.6 tok/s   ttft    4.6s   wall   55.1s
+long   in  4022 tok @    8.8 tok/s   out  150 tok @   2.1 tok/s   ttft  456.6s   wall  528.8s
+
+qwen3.5:9b
+short  in    29 tok @   16.9 tok/s   out  105 tok @   5.9 tok/s   ttft    1.7s   wall   19.6s
+code   in    47 tok @   17.2 tok/s   out  300 tok @   5.8 tok/s   ttft    2.7s   wall   54.3s
+long   in  4018 tok @   17.9 tok/s   out  300 tok @   5.0 tok/s   ttft  225.1s   wall  285.4s
+
+| `qwen3:8b`         | 5.2 GB | 6.7 GB  | 15.4 | 6.3 | 260.4 | 122.5 | |
+| `qwen2.5-coder:7b` | 4.7 GB | 5.5 GB  | 18.0 | 7.0 | 223.6 |  66.0 | |
+| `qwen3:14b`        | 9.3 GB | 10.9 GB |  8.8 | 3.7 | 456.6 |  90.3 | |
+| `qwen3.5:9b`       | 6.6 GB | 6.3 GB  | 17.9 | 5.9 | 225.1 |  91.0 | |
+```
+
+MEASURE[ram-per-model], 2026-09-04, peak `free -m` *used* while each model answered the
+long prompt, against **0.74 GiB** idle before the run:
+
+| Model | `ollama ps` says | `free` used, peak | Cost of the model + 8k context |
+|---|---|---|---|
+| `qwen3:8b` | 6.7 GB | 7.29 GiB | ≈ 6.5 GiB |
+| `qwen2.5-coder:7b` | 5.5 GB | 6.07 GiB | ≈ 5.3 GiB |
+| `qwen3:14b` | 10.9 GB | 11.35 GiB | ≈ 10.6 GiB |
+| `qwen3.5:9b` | 6.3 GB | 8.09 GiB | ≈ 7.3 GiB |
+
+The two views agree to within the context cache — except the 9B, whose cache Ollama
+undercounts by a gigabyte — and every model leaves more than 12 GiB free on a 24 GB node.
+The 12 GB box at the end of this file would run rung 3 with 3–5 GiB to spare and the 14B
+with nothing.
+
+Four things to read off the rows.
+
+**The 8B class is the last one that answers at reading speed** — 6.4 and 7.0 tok/s on the
+short prompts — and it is already *Patient*: four minutes to the first word of the log
+summary, prompt-eval at 15–18 tok/s, and generation *halved* (3.3, 4.3 tok/s) once 4,000
+tokens sit in the context. Hypothesis 1 holds at every rung and gets worse with size.
+
+**The newer family wins its weight class.** `qwen3.5:9b` is bigger than `qwen3:8b` and
+beats it in every column: 17.9 against 15.4 tok/s reading the long prompt, 5.0 against
+3.3 tok/s writing with a full context, and it was the only rung-3 model that produced all
+300 tokens of the summary. The plan's rung-3 pick should be the 9B, and the ladder's
+"check the library the week before class" rule is why: a newer generation at the same
+size is worth more than a smaller file.
+
+**The coder model reads short prompts twice as fast as `qwen3:8b`** (40 vs 21 tok/s) at
+the same generation rate — architecture, not size; on the long prompt they converge.
+
+**The 14B is the ladder's floor.** 3.7 tok/s on short prompts, 2.1 once the context is
+full, and seven and a half minutes (456.6 s) to the first word of the log summary, at
+10.6 GiB of RAM. *Batch only*, as the ladder predicted.
+
+And one column that surprised the run: **Load**. Step 8 loaded the 4B in 6.4 s; tonight
+every model took one to two minutes (122 s for the 8B, 66–91 s for the rest). Two reasons,
+both worth a sentence in the guide. `OLLAMA_MAX_LOADED_MODELS=1` means each load first
+*unloads* the previous model, and the weights came cold off the boot volume: 5.2 GB in
+122 s is 43 MB/s, which is what a free-tier block volume reads at when the file is not
+already in the page cache. After step 8's pull the 4B *was* in the cache, so it loaded in
+seconds. In practice: the first question after switching models costs a minute, the
+thirty-minute keep-alive from step 6 is what makes the second question fast, and a chat UI
+that lets ten classmates each pick a different model will spend its evening loading.
+
+**You know this worked when…** `~/bench.log` ends with four markdown rows and
+`~/results/bench.jsonl` has **20** lines — eight from step 8 and twelve from tonight.
+
+### 12 — Rung 5: the model that may not fit
+
+```bash
+ollama pull qwen3-coder:30b-a3b-q4_K_M
+free -h
+```
+
+**19 GB** in the library. The arithmetic before running it: 23.4 GiB total, 0.74 idle,
+19 GB of weights is 17.7 GiB, plus about 0.8 GiB of context cache at 8,192 tokens and
+some working buffers — call it 19 GiB of 22.6 available. It should fit with nothing else
+running; it will not fit beside Open WebUI in Phase 3, which is the plan's risk table,
+row one. Run it on its own so a failure cannot take the ladder's rows with it:
+
+```bash
+nohup python3 ~/bench.py qwen3-coder:30b-a3b-q4_K_M > ~/bench-30b.log 2>&1 &
+tail -f ~/bench-30b.log
+```
+
+If it does *not* fit, the kernel kills Ollama's runner (no swap, step 1), `bench.py` prints
+`FAILED 500` with Ollama's message, and `sudo dmesg -T | grep -i 'killed process'` names
+the victim. That is a clean result and goes in the table as the *cautionary tale*.
+
+Demo node, 2026-09-04: **it fits.** The pull took 3 min 46 s (18.6 GB, ≈ 82 MB/s). Then:
+
+```
+qwen3-coder:30b-a3b-q4_K_M
+short  in    25 tok @   32.8 tok/s   out  113 tok @  14.5 tok/s   ttft    0.8s   wall    8.6s
+code   in    43 tok @   32.2 tok/s   out  300 tok @  13.5 tok/s   ttft    1.3s   wall   23.5s
+long   in  4014 tok @   20.1 tok/s   out  234 tok @   4.0 tok/s   ttft  199.6s   wall  258.4s
+| `qwen3-coder:30b-a3b-q4_K_M` | 18.6 GB | 19.6 GB | 20.1 | 14.0 | 199.6 | 226.8 | |
+```
+
+MEASURE[ram-per-model], rung 5: `free -m` used peaked at **19.54 GiB** with **4.43 GiB**
+still available; `ollama ps` says 19.6 GB; `dmesg` has no *killed process* line. Cost of
+the model with its 8k context ≈ 18.8 GiB, leaving room on paper for Open WebUI's 1.5 GB
+in Phase 3 — measure it then, do not assume it.
+
+Hypothesis 3, the headline, confirmed on the short prompts: **14.5 tok/s** from the
+biggest model on the box, faster than the 4B daily driver (10.2), because only three
+billion of its thirty billion parameters work on each token. Then the cautionary tale in
+the same rows: with 4,000 tokens of context it reads like an 8B (20 tok/s, 200 s to the
+first word) and writes like a 14B (**4.0 tok/s**, from 14.5) — the mixture-of-experts
+trick speeds up the weights, not the attention over a long context. And the load: nearly
+four minutes (226.8 s) to bring 18.6 GB into memory, so the first question after
+switching to this model waits that long, and the thirty-minute keep-alive is doing real
+work. The verdict for §6: *the headline for chat and code, the cautionary tale for
+anything that feeds it a long prompt.*
+
+**Seen in use, the same night.** Asked for a p5.js sketch in `ollama run … --verbose`, the
+30B answered the first prompt at rung-2 speed. By the third revision the chat itself had
+grown to about the size of the benchmark's long prompt, and `--verbose` said so:
+
+```
+prompt eval count:    3799 token(s)
+prompt eval rate:     888.45 tokens/s      ← cached context, not reading speed
+eval count:           1088 token(s)
+eval rate:            4.24 tokens/s        ← the §6 full-context number, live
+total duration:       4m20s
+```
+
+Four minutes for one draft, and each revision costs more than the last, because every
+turn of a chat is part of the next prompt. Two habits follow, and both belong in the
+Week 11 guide next to the table: **start a fresh chat per attempt** (`/bye`, then
+`ollama run` again — or `/clear` inside the chat) when iterating on code, and reach for
+the 4B when the work is many small revisions rather than one good answer. The 888 tok/s
+prompt-eval line is worth a sentence too: Ollama reuses the cached context from the
+earlier turns and only reads the new tokens, so that number is not the machine's reading
+speed — the §6 column is.
+
+**You know this worked when…** `~/bench-30b.log` ends with one markdown row,
+`~/results/bench.jsonl` has **23** lines, and `free -h` shows the model still resident
+(`ollama ps`, *from now* counting down) with about 4 GiB available.
+
+
+### 13 — Vision: show a model a picture
+
+This is the step the course actually cares about. The students are in an art and design
+school; what they will want from this box is not a chat about Linux errors but an answer
+to *what can a free model do with an image, a sketch, a frame of video* — and the
+benchmark rows above say nothing about that. One measured example is worth the table.
+
+The vision model in the ladder is `gemma4:e4b`, and the first correction is its size:
+**9.6 GB** on disk, not the 4B-class 2.5–3.4 GB the plan guessed (its per-layer
+embeddings ship with the file). It runs at 4B speed all the same.
+
+```bash
+ollama pull gemma4:e4b
+curl -L -o ~/test.jpg "https://upload.wikimedia.org/wikipedia/commons/3/3a/Cat03.jpg"
+ollama run gemma4:e4b --verbose
+```
+
+What it does: pulls the model (about two minutes), fetches a 273 KB photograph *onto the
+node* — the model can only see files on its own disk — and opens the chat. Then, at the
+`>>>` prompt, ask the question and put the **path of the file** in the same line:
+
+```
+What is in this image? /home/ubuntu/test.jpg
+```
+
+`ollama run` recognises an image path in the prompt and attaches the file. **You know this
+worked when…** the line `Added image '/home/ubuntu/test.jpg'` appears before the model
+starts thinking. No `Added image`, no vision — whatever comes next is a guess.
+
+Demo node, 2026-09-04: `Added image`, then a description that matched the photograph —
+an orange tabby, yellow-green eyes, looking at the camera, outdoors on a pale surface,
+*and a blurred red strip running behind it*. That last detail is the check: nothing in
+the filename could have supplied it. The statistics:
+
+```
+prompt eval count:    280 token(s)         ← the image is about 260 of these
+prompt eval duration: 15.49s               ← encoding the image, mostly
+prompt eval rate:     18.07 tokens/s
+eval count:           523 token(s)
+eval rate:            8.60 tokens/s         ← thinking on; about a minute of answer
+total duration:       1m16s
+```
+
+`ollama ps` while it was loaded: **9.4 GB**, context 4096; `free -h` used **10 GiB**. So
+a photo costs about fifteen seconds before the first word on this box, whatever the
+question, and the answer arrives at reading speed. For a critique, a caption, an
+alt-text, or a "what is this diagram" it is usable. For video it is one frame every
+quarter minute.
+
+**The wrong way, recorded on purpose.** The first attempt on the demo node pasted a shell
+script — `curl` the image, `base64` it, POST it to the API — *into the chat prompt*. The
+model received the script as text, never saw a picture, and answered anyway: "a domestic
+short-haired cat with a reddish-orange or tabby pattern … looking directly at the
+camera". It had read the filename `Cat03.jpg` in the URL and invented the rest, and its
+own thinking block said so: *"I must simulate the expected output."* Keep that exchange
+for the class. The description was fluent, confident, plausibly correct, and made up; the
+only thing that separates it from the real one is the `Added image` line.
+
+So make the second test unfair to the model: copy the file to a name that says nothing —
+`cp ~/test.jpg ~/a.jpg` — and ask something the filename cannot answer: what colour the
+eyes are, what is behind the subject, how many of something there are. Then try your own
+work: `scp` a sketch, a render, a photo of a maquette to the node and ask for a critique.
+That is the Phase 4 exercise for this course, and it is one command.
+
+The API form of the same call, for anything a student writes (`client.py`, a p5.js
+sketch's back end, Week 12's tools) — run in the shell, not the chat, and note the full
+tag, because plain `gemma4` names a tag you have not pulled:
+
+```bash
+IMG=$(base64 -w0 ~/test.jpg); curl -s http://localhost:11434/api/chat -d "{\"model\":\"gemma4:e4b\",\"stream\":false,\"messages\":[{\"role\":\"user\",\"content\":\"What is in this image?\",\"images\":[\"$IMG\"]}]}"
+```
+
+**You know this worked when…** a JSON reply whose `content` describes the picture, and
+`ollama ps` shows `gemma4:e4b` resident afterwards.
+
+### 14 — Record, then stop
+
+Paste the new rows into `docs/self-hosted-ai-kit.md` §6 and write the verdicts; fold
+the memory table above into §1's budget paragraph; mark hypotheses 1 and 3 in §5; fix the
+vision model's size in the ladder and record the image result in §6's last line. Commit
+and push to this branch. No new frames tonight — the `htop` pair from step 8 is the
+picture, and the 14B version of it would be the same picture with **11G** in the memory
+bar.
+
+**The session is done when…** §6 has a number in every column of every row, and
+`sudo iptables -L INPUT -n --line-numbers` still ends at rule 5, `REJECT`.
 
 ---
 

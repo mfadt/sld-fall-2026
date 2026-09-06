@@ -150,6 +150,20 @@ free-tier page (frame 19).
 | 42 | 6 | `ch06-instance-actions.png` | pending | The instance action menu showing **Stop / Reboot / Terminate** together in one frame | Instance name, OCID, tenancy/compartment, IP |
 | 43 | 7 | `ch07-node-at-work.png` | pending | A terminal on the node doing real work — a build or install running, ideally with all 4 cores busy — as the closing payoff | Hostname suffix, address, any project paths that identify a real repo |
 
+## Week 11 frames — *Self-hosted AI kit* runbook
+
+Captured during the runbook's demo run ([`self-hosted-ai-kit-runbook.md`](self-hosted-ai-kit-runbook.md)),
+2026-09-02 and 2026-09-03, on the 4 OCPU / 24 GB node (`nproc` = 4 in every frame). Same
+capture rules as above. These are the Phase 1 frames for the Week 11 guide; only W1 is
+embedded in the runbook itself, at step 0.1.
+
+| # | Step | Filename | Status | What must be visible | What must be redacted |
+|---|------|----------|--------|----------------------|-----------------------|
+| W1 | 0.1 | `ch-w11-limits-a1.png` | **captured** 2026-09-02 | **Limits, quotas and usage** filtered to Compute, search box reading `standard-A1`: the `standard-a1-core-count` row **Dynamic / 4 / Dynamic** and the `standard-a1-memory-count` row **Dynamic / 24 / Dynamic**, with Service Limit, Usage and Available columns legible | Tenancy name in the **Compartment** row — solid black block, read back at 4×. Browser chrome, sidebar and the Scope row (tenancy-prefixed AD name) cropped away |
+| W2 | 7 | `ch-w11-verbose-stats.png` | **captured** 2026-09-02 | `ollama run qwen3.5:0.8b --verbose` statistics **twice** in one frame: thinking on (2766 tokens in 1m17s, eval rate 35.55 tokens/s) then `/set nothink` and the same question (44 tokens in 1.5 s, 38.30 tokens/s) — the thinking-costs-time lesson in one screen | Konsole title bar (node address) cropped. No hostname, prompt suffix or *Last login* line in frame — only Ollama's `>>>` prompt |
+| W3 | 8 | `ch-w11-htop-pull.png` | **captured** 2026-09-03 | `htop -d 5` on the node during `ollama pull qwen3.5:4b`: four core bars at 0–15 %, `ollama serve` threads at single-digit CPU, **422M / 23.4G** memory — the *network-bound* half of the pair | Title bar and tab strip (address) cropped; htop shows no hostname. Cropped to the header plus the top process rows |
+| W4 | 8 | `ch-w11-htop-run.png` | **captured** 2026-09-03 | Same `htop` while the 4B model answers a 600-word prompt: **all four cores 100 %**, `llama-server` threads at 17.3 % MEM, **4.49G / 23.4G** — the *CPU-bound* half. Also satisfies frame 43's brief (`ch07-node-at-work.png`) if chapter 7 wants a ready-made frame | As W3 |
+
 ## Per-frame notes, capture session 2
 
 - **7 · `ch01-console-home.png`** — closes chapter 1. Also answered the wizard menu-path
