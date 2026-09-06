@@ -257,23 +257,113 @@ node's model is now "on" the laptop, through the door that was already open. Thi
 also how the Raspberry Pi should reach the node: a tunnel (or a private tailnet, §5),
 never a public `11434`.
 
-**3b — Open WebUI, still private.** Install Docker (`apt install docker.io
-docker-compose-v2`, or Docker's own arm64 repo), copy `examples/week11-self-hosted-ai/`
-to the node, and bring up the UI only:
+**3b — Open WebUI, still private.** Six short steps, in order. Each one says where it
+runs — the node's window or the laptop's — because the file copy in step 2 runs on the
+laptop and everything else runs on the node. Nothing in 3b opens a port.
+
+**1. Install Docker — on the node.** Installing software needs `sudo`; every install in
+this plan does. Ubuntu's own packages are the plain path on 24.04 arm64:
 
 ```bash
+sudo apt update
+sudo apt install -y docker.io docker-compose-v2
+sudo usermod -aG docker ubuntu
+exit
+```
+
+The `usermod` line lets your user talk to Docker without `sudo` in front of every command
+(it makes `ubuntu` root-equivalent on this node, which is fine on a box only you log
+into). The `exit` is part of the step: group membership is read at login, so reconnect:
+
+```bash
+ssh mynode
+docker compose version
+docker ps
+```
+
+**You know this worked when…** `docker compose version` prints a version and `docker ps`
+prints an empty table with a header row — not *permission denied*. MEASURE[docker-install]:
+the versions Ubuntu shipped, and `free -h` before and after, which is the daemon's line in
+§1's budget.
+
+**2. Copy the kit to the node — on the laptop.** The kit is a folder in the class repo.
+`scp` copies it, and `scp` runs on the laptop, from inside your clone of the repo, the same
+way `bench.py` travelled in Phase 2:
+
+```bash
+git pull
+scp -r examples/week11-self-hosted-ai mynode:~/
+```
+
+(No `mynode` yet? `scp -r -i ~/.ssh/<key-for-this-node> examples/week11-self-hosted-ai ubuntu@<your-reserved-ip>:~/`.)
+
+**You know this worked when…** `scp` prints a progress line per file ending in `100%`, and
+back on the node `ls ~/week11-self-hosted-ai` lists `docker-compose.yml` among the files.
+There is no `.env` yet, and 3b does not need one — the compose file's defaults *are* the
+private setup; 3c creates `.env`.
+
+**3. Pull the embedding model — on the node.** The UI hands document reading to Ollama so
+that the UI itself stays light, which needs one more small model on the box:
+
+```bash
+ollama pull nomic-embed-text
+```
+
+**You know this worked when…** `ollama list` shows `nomic-embed-text` (about 270 MB).
+
+**4. Start the UI — on the node.** Only the UI, not Caddy. The first run downloads the
+image, which is large, so this is a wait, not a hang:
+
+```bash
+cd ~/week11-self-hosted-ai
 docker compose up -d open-webui
 ```
 
-Tunnel `3000` the same way (`ssh -L 3000:127.0.0.1:3000 mynode`), open
-`http://localhost:3000` on the laptop, **create the first account (it becomes admin), then
-turn off open signup** in the admin settings — **Admin Panel → Settings → General →
-Enable New Sign Ups**. Do it there, not in `.env`: Open WebUI stores settings like this in
+**You know this worked when…** `docker compose ps` shows `open-webui` as `Up` (it may say
+`health: starting` for a minute or two while it initialises), and
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3000
+```
+
+prints `200`. If it prints `000`, wait thirty seconds and try again; `docker compose logs
+--tail 20 open-webui` shows what it is doing meanwhile. MEASURE[webui-image]: the image
+size and the pull time.
+
+**5. Tunnel to it and open it — on the laptop.** The same trick as 3a with port `3000`, in
+a new laptop terminal that then stays open for as long as you use the page:
+
+```bash
+ssh -L 3000:127.0.0.1:3000 mynode
+```
+
+(If the laptop answers *Address already in use*, something of yours is already on 3000 —
+use `-L 3001:127.0.0.1:3000` and open `localhost:3001` below.) Then, in the laptop's
+browser: `http://localhost:3000`.
+
+**You know this worked when…** the page shows Open WebUI's welcome screen and asks you to
+create an account. **Create it — the first account becomes the administrator.** The e-mail
+address only needs to look like one; nothing is sent. Then, before anything else: click
+your name at the bottom left → **Admin Panel** → **Settings** → **General** → turn **Enable
+New Sign Ups** off → **Save**. Do it here, not in `.env`: Open WebUI stores this setting in
 its database on first start and ignores the environment variable afterwards, so editing
-`ENABLE_SIGNUP` and restarting changes nothing (unless `ENABLE_PERSISTENT_CONFIG=false`
-is set, which the kit does not do). Chat with the 4B model through the browser.
-Upload a PDF and ask about it: that is RAG, using `nomic-embed-text` as the embedding
-model so the UI stays light.
+`ENABLE_SIGNUP` and restarting changes nothing (unless `ENABLE_PERSISTENT_CONFIG=false` is
+set, which the kit does not do).
+
+**6. Use it.** Pick `qwen3.5:4b` in the model selector at the top (the kit sets it as the
+default) and ask something. Then click **+** in the message box, attach a PDF, and ask a
+question about it: that is RAG, with `nomic-embed-text` doing the reading.
+
+MEASURE[webui-ram]: on the node, `free -h` with the UI idle and again after the PDF
+question, plus `docker stats --no-stream open-webui` — whether the UI stays near 1 GB.
+Then the risk table's first row: with the UI still running, give
+`qwen3-coder:30b-a3b-q4_K_M` a short prompt in `ollama run` with `free -h` beside it — does
+rung 5 still fit, or is 3b's price that the 30B becomes a model you stop the UI for?
+
+**Stopping point.** This is a private AI with a web page and no open ports; a student can
+stay here for the semester. From the kit folder, `docker compose stop open-webui` pauses
+the UI and gives its memory back, and `docker compose start open-webui` brings it back with
+every chat intact.
 
 **3c — Public, with HTTPS.** Only now open doors. The hostname is the reserved IP with
 dots replaced by dashes plus `.sslip.io` — a free DNS trick that resolves to the IP it
@@ -291,8 +381,6 @@ docker compose up -d
 - MEASURE[tls]: does Let's Encrypt issue for the `sslip.io` name on the first try? If a
   rate limit bites, the fallbacks are a free DuckDNS name or Caddy's internal CA (works,
   with a browser warning). Record which one the guide should teach.
-- MEASURE[webui-ram]: the idle footprint of Open WebUI on arm64, and whether
-  `RAG_EMBEDDING_ENGINE=ollama` keeps it near 1 GB.
 - **You know this worked when…** `https://<ip-with-dashes>.sslip.io` loads on a phone, on
   cellular, with a padlock, shows the login page, and **refuses** to let a stranger sign
   up. And `curl http://<your-reserved-ip>:11434` from the laptop **fails** — Ollama is
