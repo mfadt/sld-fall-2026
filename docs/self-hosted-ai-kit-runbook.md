@@ -3,9 +3,11 @@
 **Week 11 preparation · PSAM 5600 B, Fall 2026 · companion to `docs/self-hosted-ai-kit.md` §9**
 
 <!--
-STATUS: RUNBOOK for two evenings on the demo node. The first covers Plan A's Phase 0 and
+STATUS: RUNBOOK for three evenings on the demo node. The first covers Plan A's Phase 0 and
 Phase 1 and the first two rows of the results table; the second (Phase 2, steps 10–14)
-fills the rest of the ladder and runs the first vision test. It stops before Phase 3 on purpose.
+fills the rest of the ladder and runs the first vision test; the third (Phase 3, steps
+15–22) puts Open WebUI up behind the tunnel and stops before 3c, the first open door, on
+purpose.
 
 Everything here was checked against sources on 2026-09-03 before the node was touched:
 the Ollama install script and its environment-variable list (from the ollama/ollama
@@ -18,7 +20,8 @@ Fill the blanks in this file as you go, then paste the results into the plan's �
 -->
 
 The first evening is one sitting, roughly ninety minutes, most of it waiting for downloads;
-the second (Phase 2) is about an hour, nearly all of it waiting for the benchmark. Every step
+the second (Phase 2) is about an hour, nearly all of it waiting for the benchmark; the third
+(Phase 3, first half) is about forty minutes of clicking and window-switching. Every step
 has a command, a sentence on what it does, and a **You know this worked when…** line.
 Nothing here opens a port. You do all of it over the SSH connection you already have.
 
@@ -900,6 +903,244 @@ bar.
 
 **The session is done when…** §6 has a number in every column of every row, and
 `sudo iptables -L INPUT -n --line-numbers` still ends at rule 5, `REJECT`.
+
+---
+
+## Phase 3 — The front door, first half: the UI, still private
+
+The third evening, run the way the second was: a local assistant session on the laptop
+with `ssh` to the node in its hands, the human clicking in the browser and deciding. This
+half covers the plan's 3a and 3b — the tunnel and Open WebUI — and stops before 3c, which
+is the first step that opens a door. Nothing below opens a port; the firewall check at the
+end still shows five rules ending in `REJECT`. Budget: about forty minutes, of which three
+are downloads and the rest is reading, clicking, and switching windows.
+
+This was also the evening that rewrote the plan's 3b. The paragraph the run started from
+assumed `sudo`, a Docker group, an `scp` that runs on the laptop, an embedding model that
+was never pulled, and a reader who knew which of two windows was which. Every trap below
+was hit, in this order, and each became a step in the plan with a check; the steps here
+record what the node said when it was hit.
+
+### 15 — The tunnel, and what "hung" looks like
+
+Laptop window:
+
+```bash
+ssh -N -L 11434:127.0.0.1:11434 mynode
+```
+
+What it does: forwards the laptop's port 11434 to the node's over SSH, with `-N` — no
+shell. The window goes quiet with no prompt and stays that way. **It will look like it
+hung. It did not.** On the demo laptop the tunnel was reported as hanging within the
+minute, while `ss -ltnp` showed `ssh` listening on 11434 and a `curl` through it returned
+Ollama's version. That `curl`, in a second laptop window, is the check:
+
+```bash
+curl http://127.0.0.1:11434/api/tags
+```
+
+**You know this worked when…** the JSON lists the node's models by name — every rung of
+the ladder — and the same request against the node's public address returns nothing:
+`curl -m 6 http://<your-reserved-ip>:11434` times out. Two checks, one lesson: the door
+that was already open carries the tunnel, and the port itself is still closed.
+
+Ctrl-C closes the tunnel. Close it before 3b: it is not needed there, and its window
+becomes the laptop window for the next steps.
+
+### 16 — Docker, and the first trap
+
+Node window:
+
+```bash
+sudo apt update
+sudo apt install -y docker.io docker-compose-v2
+sudo docker compose version
+sudo docker ps
+```
+
+What it does: installs Docker and the Compose plugin from Ubuntu's own repository — the
+plan's open question about which install path to teach, answered by taking the plain one
+and having it work. Read the versions off the screen and record them.
+
+**The trap, as hit at 00:33 UTC:** `apt install docker.io docker-compose-v2` without
+`sudo` answers
+
+```
+E: Could not open lock file /var/lib/dpkg/lock-frontend - open (13: Permission denied)
+E: Unable to acquire the dpkg frontend lock (/var/lib/dpkg/lock-frontend), are you root?
+```
+
+The plan's paragraph had printed the command bare. It now carries `sudo`, as every install
+does. The demo run then also put `ubuntu` in the `docker` group and logged out and in,
+which the plan at the time asked for; the plan now keeps `sudo` on every `docker` command
+instead, so the node window never has to close, and both forms work on this node.
+
+**You know this worked when…** `sudo docker compose version` prints a version and
+`sudo docker ps` prints an empty table with a header row.
+
+MEASURE[docker-install], 2026-09-06: `docker.io 29.1.3`, `docker-compose-v2 2.40.3`,
+`containerd 2.2.1`, all from Ubuntu's repository; the install took **8 s** by
+`/var/log/apt/history.log`; `systemctl is-active docker` reads `active`. The two daemons
+cost **68 MB** (`dockerd`) and **49 MB** (`containerd`) resident — 0.12 GB against the
+0.6 GB the plan's §1 budgeted for the whole base system, which measured 0.69 GB before
+Docker. Call the base line 0.8 GB with Docker installed.
+
+### 17 — The kit crosses over, and the second trap
+
+The kit is `examples/week11-self-hosted-ai/` in the class repo, which is private, so the
+laptop relays it — the plan's 3b step 1 now says why. Laptop window, inside your clone:
+
+```bash
+git remote -v
+git status
+git pull
+ls examples/week11-self-hosted-ai
+scp -r examples/week11-self-hosted-ai mynode:~/
+```
+
+**The trap, as hit:** `git pull` typed in the node window — it sits in the node's shell
+history between `docker ps` and `ollama pull` — answers *fatal: not a git repository*,
+the same lesson step 8 learned with `bench.py`. The plan's step 1 now opens with the two
+checks that say which window and which clone you are in, and decodes the answers
+`git pull` gives.
+
+**You know this worked when…** `scp` prints one progress line per file ending in `100%`,
+and in the node window `ls -la ~/week11-self-hosted-ai` lists eight files:
+`docker-compose.yml`, `Caddyfile`, `.env.example`, `.gitignore`, `README.md`, `bench.py`,
+`client.py`, `cost.py`. They landed at 01:25 UTC on the demo node. There is no `.env`, and
+3b does not need one.
+
+### 18 — The embedding model
+
+Node window:
+
+```bash
+ollama pull nomic-embed-text
+```
+
+What it does: the kit's `RAG_EMBEDDING_ENGINE=ollama` hands document reading to Ollama,
+so this small model has to exist on the box before the UI can read a PDF. The plan's
+paragraph named it and never said to pull it.
+
+**You know this worked when…** `ollama list` shows `nomic-embed-text:latest` at **274 MB**.
+
+### 19 — The UI comes up
+
+Node window:
+
+```bash
+cd ~/week11-self-hosted-ai
+sudo docker compose up -d open-webui
+sudo docker compose ps
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3000
+```
+
+What it does: pulls the Open WebUI image and starts only that container — Caddy waits for
+3c. The image is **6.5 GB**, the largest download in the kit; the pull is a wait, and
+`docker compose` shows a progress bar per layer while it runs, unlike `ollama pull`'s
+single line.
+
+**You know this worked when…** `sudo docker compose ps` shows `open-webui` as `Up` and,
+after a minute or two, `(healthy)`; the `curl` prints `200`. `000` means not yet.
+
+MEASURE[webui-image], 2026-09-06: **6.5 GB** by `sudo docker images`, built the day
+before. The pull was not timed to the second — the daemon's journal shows *image pulled*
+at 01:27:45 UTC, under three minutes after the kit landed — so time it on the next run
+with `time sudo docker compose pull open-webui` before the `up`. The container was created
+three seconds after the pull and was `healthy` within a minute of starting.
+
+### 20 — Through the tunnel: the first account, and signup off
+
+Laptop window (the one that relayed the kit; the 3a tunnel is closed):
+
+```bash
+ssh -N -L 3000:127.0.0.1:3000 mynode
+```
+
+Quiet, no prompt, looks hung, is not. Laptop browser: `http://localhost:3000`.
+
+**You know this worked when…** the welcome screen asks you to create an account. Create
+it — the first account is the administrator. Then, before anything else, turn signup off,
+and here the plan's click path was wrong. As seen on the image pulled tonight, the toggle
+is **your name, bottom left → Admin Panel → Settings → Admin → Authentication → New Sign
+ups**, not *Settings → General*. The plan and both kit comments now say so, with the date,
+because Open WebUI moves its settings between releases.
+
+Two checks from the laptop, both against the node's public address, both of which must
+fail:
+
+```bash
+curl -m 6 http://<your-reserved-ip>:3000
+curl -m 6 http://<your-reserved-ip>:11434
+```
+
+**You know this worked when…** both time out while `http://localhost:3000` in the browser
+is the UI. On the demo run, `ss -ltn` on the node showed the UI listening on
+`0.0.0.0:3000` — the container is on the host network and would answer the world — and the
+world got nothing, because the security list and rule 5 of `iptables` are both still
+closed. That is the Week 3 guide's two-doors rule doing its job unasked.
+`sudo iptables -L INPUT -n --line-numbers` still ends at rule 5, `REJECT`.
+
+### 21 — What it costs, and whether rung 5 still fits
+
+Node window, with the UI up and after a chat or two:
+
+```bash
+free -m
+ollama ps
+sudo docker stats --no-stream open-webui
+```
+
+MEASURE[webui-ram], 2026-09-06, 01:43 UTC: the container at **729 MiB** resident and 0.8 %
+CPU, idle after account creation and a short chat; `free -m` read **5.9 GB used** with
+`qwen3.5:4b` loaded beside it. One thing `ollama ps` showed that the benchmark did not:
+the UI's requests loaded the 4B with a **4096-token context** (`CONTEXT 4096`), not the
+8192 that `bench.py` uses — Ollama's default, which the UI leaves alone unless a model's
+settings in the UI say otherwise. Every §6 number was measured at 8192; a student's chat
+runs at 4096 unless they change it, which is smaller, faster, and forgets sooner.
+
+MEASURE[rung5-beside-ui], 2026-09-06, 01:45–01:50 UTC — the plan's §7 first row, run as
+`ollama run qwen3-coder:30b-a3b-q4_K_M "Reply with exactly five words." --verbose` under
+`nohup`, with a `free -m` sampler every five seconds beside it and the UI left running:
+
+```
+first:     01:45:53  used=5925MB   avail=18048MB  ui=728.5MiB
+peak used: 01:50:27  used=19397MB  avail=4576MB   ui=734.7MiB
+```
+
+**It fits.** Ollama unloaded the 4B by itself to make room, then the 30B loaded in
+**4 m 36 s** — a minute longer than alone in step 12, because the page cache was holding
+the 4B and the UI's files rather than the 30B's weights — and answered *"Here are five
+words: Hello world how are you today"* at **16.1 tok/s** (12 tokens; the prompt read at
+26.6 tok/s). Peak **19.4 GB used with 4.5 GB still available**, the UI container flat at
+735 MiB through the whole load, no memory line in `dmesg`, and `curl` on 3000 still `200`
+afterwards. The risk table's first row closes as *fits, with the same margin as alone*: the
+UI's 0.7 GB came out of the page cache, not out of the model's budget. What 3b costs rung 5
+is time, not memory — the 4B and the 30B cannot both stay resident on 24 GB, so every
+switch between them is a cold load: a minute for the 4B, four and a half for the 30B.
+
+MEASURE[idle-footprint], 2026-09-06: with Docker and the UI up and no model loaded —
+derived, because chats in the UI kept reloading the 4B under the measurement — `free -m`
+used **5,723 MB minus the resident `llama-server` at 4,188 MB ≈ 1.5 GB**: the OS at 0.69,
+the two Docker daemons at 0.12, and the UI's `python3` at 0.83 by `ps` (0.74 by
+`docker stats`). The plan's §1 had budgeted 2.2 GB for the same three lines and expected
+≈ 2.5 GB for the full kit; with Caddy's 0.1 the kit will idle near **1.6 GB**, and rung 5
+keeps the margin step 12 measured.
+
+### 22 — Record, then stop
+
+Fold into the plan: §1's budget block (Docker daemons 0.12 GB; the UI at 0.73 GB, not
+1.5), the results beside MEASURE[docker-install], MEASURE[webui-image] and
+MEASURE[webui-ram] in 3b, §6's non-model line, §7's first row and its Docker row, and the
+last sentence of hypothesis 3. Three frames for the shot list, to capture on the next pass
+through the UI: the welcome screen through the tunnel, the Authentication toggle, and one
+chat with the 4B — account name and avatar blurred in all three, and no chat that
+mentions a student.
+
+**The session is done when…** the UI answers `200` on `127.0.0.1:3000`, the public
+address answers nothing on 3000 or 11434, `sudo iptables -L INPUT -n --line-numbers`
+still ends at rule 5, `REJECT`, and §7's first row has a verdict. 3c — the public door —
+is the next evening, with a boot-volume backup first.
 
 ---
 
