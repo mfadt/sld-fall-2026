@@ -246,55 +246,42 @@ CPU-bound on all four cores, and the two look completely different. That is a sc
 Do them in this order. Each step is a legitimate stopping point; a student can stop at
 3a and have a private AI for the semester with **no open ports at all**.
 
-**3a — SSH tunnel, nothing opened.** From the laptop:
+**3a — SSH tunnel, nothing opened.** **Laptop window:**
 
 ```bash
-ssh -L 11434:127.0.0.1:11434 mynode
+ssh -N -L 11434:127.0.0.1:11434 mynode
 ```
 
-and in a second terminal on the laptop, `curl http://127.0.0.1:11434/api/tags`. The
-node's model is now "on" the laptop, through the door that was already open. This is
-also how the Raspberry Pi should reach the node: a tunnel (or a private tailnet, §5),
-never a public `11434`.
+The window goes quiet and shows no prompt: that is the tunnel, working — `-N` means "open
+no shell on the node, just hold the tunnel" — and it stays that way until you press
+Ctrl-C. In a second laptop window, `curl http://127.0.0.1:11434/api/tags`. The node's
+model is now "on" the laptop, through the door that was already open. This is also how
+the Raspberry Pi should reach the node: a tunnel (or a private tailnet, §5), never a
+public `11434`.
 
-**3b — Open WebUI, still private.** Six short steps, in order. Each one says where it
-runs — the node's window or the laptop's — because the file copy in step 2 runs on the
-laptop and everything else runs on the node. Nothing in 3b opens a port.
+**3b — Open WebUI, still private.** Two windows, and one rule that keeps them straight.
 
-**1. Install Docker — on the node.** Installing software needs `sudo`; every install in
-this plan does. Ubuntu's own packages are the plain path on 24.04 arm64:
+For the rest of Phase 3 you have two terminal windows. The **node window** is a plain
+`ssh mynode` session; its prompt starts `ubuntu@instance-…`. The **laptop window** is a
+terminal on your own machine; its prompt is whatever your laptop shows. Every command
+block below is headed **Node window** or **Laptop window** — before you paste, check
+that the prompt matches. The rule: **the node does the work.** The laptop has two jobs
+only: send the node one copy of the kit folder (step 1), and later hold a tunnel open
+(step 5). After step 1 the kit exists in two places — the repo's copy on the laptop,
+which Phase 3 never touches again, and the node's working copy at
+`~/week11-self-hosted-ai`, which every later command uses. When 3c asks for a `.env`, it
+is created on the node, in that folder. Nothing in 3b opens a port.
 
-```bash
-sudo apt update
-sudo apt install -y docker.io docker-compose-v2
-sudo usermod -aG docker ubuntu
-exit
-```
+**1. Send the kit to the node.** The kit is a folder in the class repo, and the repo is
+private, so it travels from the laptop's copy of the repo, the same way `bench.py` did in
+Phase 2. Three parts: get to your copy, bring it up to date, copy the folder over. All
+three are laptop work; this is the only step in 3b that is.
 
-The `usermod` line lets your user talk to Docker without `sudo` in front of every command
-(it makes `ubuntu` root-equivalent on this node, which is fine on a box only you log
-into). The `exit` is part of the step: group membership is read at login, so reconnect:
+*Get to your copy.* **Laptop window:** `cd` into the folder where you cloned the class
+repo in Week 4. It is called `sld-fall-2026` unless you renamed it, and `ls` inside it
+shows `SYLLABUS.md`. Then:
 
-```bash
-ssh mynode
-docker compose version
-docker ps
-```
-
-**You know this worked when…** `docker compose version` prints a version and `docker ps`
-prints an empty table with a header row — not *permission denied*. MEASURE[docker-install]:
-the versions Ubuntu shipped, and `free -h` before and after, which is the daemon's line in
-§1's budget.
-
-**2. Copy the kit to the node — on the laptop.** The kit is a folder in the class repo, and
-the repo is private, so it travels from your laptop's copy of the repo, the same way
-`bench.py` did in Phase 2. Three parts: get to your copy, bring it up to date, copy the
-folder over.
-
-*Get to your copy.* Open a second terminal on the laptop — read the prompt: `you@your-laptop`,
-not `ubuntu@instance-…` — and `cd` into the folder where you cloned the class repo in Week
-4. It is called `sld-fall-2026` unless you renamed it, and `ls` inside it shows
-`SYLLABUS.md`. Then:
+**Laptop window:**
 
 ```bash
 git remote -v
@@ -306,14 +293,14 @@ git status
 what each means:
 
 - *fatal: not a git repository* — this is not the clone. Either `cd` into it, or you are
-  typing in the node's window.
+  typing in the node window.
 - The remote shows **your own username** instead of `mfadt` — this is your Week 4 fork, and
   a fork does not receive the instructor's new files by itself. Sync it first on GitHub
   (your fork's page → **Sync fork** → **Update branch**), then continue.
 - `On branch` anything other than `main` — `git switch main`.
 
 No clone anywhere? Make one, once, in your home folder, with the same address form you use
-to push your own repos:
+to push your own repos. **Laptop window:**
 
 ```bash
 cd ~
@@ -323,7 +310,7 @@ cd sld-fall-2026
 
 (HTTPS instead of SSH: `git clone https://github.com/mfadt/sld-fall-2026.git`.)
 
-*Bring it up to date.*
+*Bring it up to date.* **Laptop window:**
 
 ```bash
 git pull
@@ -339,7 +326,7 @@ not:
   in the clone (a project card, most likely). Put them on a branch first, as
   `CONTRIBUTING.md` step 2 says, or `git stash`, pull, then `git stash pop`.
 
-Then look for the kit before copying it:
+Then look for the kit before copying it. **Laptop window:**
 
 ```bash
 ls examples/week11-self-hosted-ai
@@ -348,7 +335,7 @@ ls examples/week11-self-hosted-ai
 lists `docker-compose.yml`, `Caddyfile`, `bench.py` and their neighbours. If the folder is
 missing, you pulled a fork that has not been synced — see above.
 
-*Copy the folder.*
+*Copy the folder over.* **Laptop window:**
 
 ```bash
 scp -r examples/week11-self-hosted-ai mynode:~/
@@ -357,12 +344,38 @@ scp -r examples/week11-self-hosted-ai mynode:~/
 (No `mynode` yet? `scp -r -i ~/.ssh/<key-for-this-node> examples/week11-self-hosted-ai ubuntu@<your-reserved-ip>:~/`.)
 
 **You know this worked when…** `scp` prints a progress line per file ending in `100%`, and
-back on the node `ls ~/week11-self-hosted-ai` lists `docker-compose.yml` among the files.
-There is no `.env` yet, and 3b does not need one — the compose file's defaults *are* the
-private setup; 3c creates `.env`.
+in the **node window** `ls ~/week11-self-hosted-ai` lists `docker-compose.yml` among the
+files. The laptop's copy is finished with; from here on, the node's copy is the kit. There
+is no `.env` yet, and 3b does not need one — the compose file's defaults *are* the private
+setup; 3c creates `.env`, on the node.
 
-**3. Pull the embedding model — on the node.** The UI hands document reading to Ollama so
-that the UI itself stays light, which needs one more small model on the box:
+**2. Install Docker.** Installing software needs `sudo`; every install in this plan does.
+Ubuntu's own packages are the plain path on 24.04 arm64.
+
+**Node window:**
+
+```bash
+sudo apt update
+sudo apt install -y docker.io docker-compose-v2
+sudo docker compose version
+sudo docker ps
+```
+
+Docker itself only answers root, so every `docker` command in this plan carries `sudo`.
+(If you would rather not type it each time: `sudo usermod -aG docker ubuntu`, then `exit`
+and `ssh mynode` again, because group membership is read at login. That makes `ubuntu`
+root-equivalent on this node, which is fine on a box only you log into. This plan keeps
+the `sudo`, so that the node window never has to be closed and reopened.)
+
+**You know this worked when…** `sudo docker compose version` prints a version and
+`sudo docker ps` prints an empty table with a header row. MEASURE[docker-install]: the
+versions Ubuntu shipped, and `free -h` before and after, which is the daemon's line in
+§1's budget.
+
+**3. Pull the embedding model.** The UI hands document reading to Ollama so that the UI
+itself stays light, which needs one more small model on the box.
+
+**Node window:**
 
 ```bash
 ollama pull nomic-embed-text
@@ -370,35 +383,45 @@ ollama pull nomic-embed-text
 
 **You know this worked when…** `ollama list` shows `nomic-embed-text` (about 270 MB).
 
-**4. Start the UI — on the node.** Only the UI, not Caddy. The first run downloads the
-image, which is large, so this is a wait, not a hang:
+**4. Start the UI.** Only the UI, not Caddy. The first run downloads the image, which is
+large, so this is a wait, not a hang.
+
+**Node window:**
 
 ```bash
 cd ~/week11-self-hosted-ai
-docker compose up -d open-webui
+sudo docker compose up -d open-webui
 ```
 
-**You know this worked when…** `docker compose ps` shows `open-webui` as `Up` (it may say
-`health: starting` for a minute or two while it initialises), and
+**You know this worked when…** `sudo docker compose ps` shows `open-webui` as `Up` (it may
+say `health: starting` for a minute or two while it initialises), and
+
+**Node window:**
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3000
 ```
 
-prints `200`. If it prints `000`, wait thirty seconds and try again; `docker compose logs
---tail 20 open-webui` shows what it is doing meanwhile. MEASURE[webui-image]: the image
-size and the pull time.
+prints `200`. If it prints `000`, wait thirty seconds and try again; `sudo docker compose
+logs --tail 20 open-webui` shows what it is doing meanwhile. MEASURE[webui-image]: the
+image size and the pull time.
 
-**5. Tunnel to it and open it — on the laptop.** The same trick as 3a with port `3000`, in
-a new laptop terminal that then stays open for as long as you use the page:
+**5. Open a tunnel to it.** The same trick as 3a with port `3000`. This is the laptop's
+second job, and the window then stays busy holding the tunnel for as long as you use the
+page.
+
+**Laptop window:**
 
 ```bash
-ssh -L 3000:127.0.0.1:3000 mynode
+ssh -N -L 3000:127.0.0.1:3000 mynode
 ```
 
-(If the laptop answers *Address already in use*, something of yours is already on 3000 —
-use `-L 3001:127.0.0.1:3000` and open `localhost:3001` below.) Then, in the laptop's
-browser: `http://localhost:3000`.
+**You know this worked when…** the window goes quiet with no prompt — `-N` means "no
+shell, just the tunnel" — and stays that way; Ctrl-C closes it when you are done. (If the
+laptop answers *Address already in use* instead, something of yours is already on 3000 —
+use `-L 3001:127.0.0.1:3000` and open `localhost:3001` below.)
+
+**Laptop browser:** `http://localhost:3000`.
 
 **You know this worked when…** the page shows Open WebUI's welcome screen and asks you to
 create an account. **Create it — the first account becomes the administrator.** The e-mail
@@ -409,20 +432,20 @@ its database on first start and ignores the environment variable afterwards, so 
 `ENABLE_SIGNUP` and restarting changes nothing (unless `ENABLE_PERSISTENT_CONFIG=false` is
 set, which the kit does not do).
 
-**6. Use it.** Pick `qwen3.5:4b` in the model selector at the top (the kit sets it as the
-default) and ask something. Then click **+** in the message box, attach a PDF, and ask a
-question about it: that is RAG, with `nomic-embed-text` doing the reading.
+**6. Use it.** **Laptop browser:** pick `qwen3.5:4b` in the model selector at the top (the
+kit sets it as the default) and ask something. Then click **+** in the message box, attach
+a PDF, and ask a question about it: that is RAG, with `nomic-embed-text` doing the reading.
 
-MEASURE[webui-ram]: on the node, `free -h` with the UI idle and again after the PDF
-question, plus `docker stats --no-stream open-webui` — whether the UI stays near 1 GB.
-Then the risk table's first row: with the UI still running, give
+MEASURE[webui-ram] — **Node window:** `free -h` with the UI idle and again after the PDF
+question, plus `sudo docker stats --no-stream open-webui` — whether the UI stays near
+1 GB. Then the risk table's first row: with the UI still running, give
 `qwen3-coder:30b-a3b-q4_K_M` a short prompt in `ollama run` with `free -h` beside it — does
 rung 5 still fit, or is 3b's price that the 30B becomes a model you stop the UI for?
 
 **Stopping point.** This is a private AI with a web page and no open ports; a student can
-stay here for the semester. From the kit folder, `docker compose stop open-webui` pauses
-the UI and gives its memory back, and `docker compose start open-webui` brings it back with
-every chat intact.
+stay here for the semester. **Node window**, from `~/week11-self-hosted-ai`:
+`sudo docker compose stop open-webui` pauses the UI and gives its memory back, and
+`sudo docker compose start open-webui` brings it back with every chat intact.
 
 **3c — Public, with HTTPS.** Only now open doors. The hostname is the reserved IP with
 dots replaced by dashes plus `.sslip.io` — a free DNS trick that resolves to the IP it
@@ -434,7 +457,8 @@ sudo iptables -I INPUT 5 -p tcp --dport 443 -j ACCEPT
 sudo iptables -I INPUT 5 -p tcp --dport 80  -j ACCEPT
 sudo iptables -L INPUT -n --line-numbers          # list, change, list again
 sudo apt install -y iptables-persistent && sudo netfilter-persistent save
-docker compose up -d
+cd ~/week11-self-hosted-ai
+sudo docker compose up -d
 ```
 
 - MEASURE[tls]: does Let's Encrypt issue for the `sslip.io` name on the first try? If a
