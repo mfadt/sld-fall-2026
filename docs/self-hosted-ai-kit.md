@@ -447,8 +447,10 @@ open `localhost:3001` below.)
 **You know this worked when…** the page shows Open WebUI's welcome screen and asks you to
 create an account. **Create it — the first account becomes the administrator.** The e-mail
 address only needs to look like one; nothing is sent. Then, before anything else: click
-your name at the bottom left → **Admin Panel** → **Settings** → **General** → turn **Enable
-New Sign Ups** off → **Save**. Do it here, not in `.env`: Open WebUI stores this setting in
+your name at the bottom left → **Admin Panel** → **Settings** → **Admin** → **Authentication** → turn **New
+Sign ups** off → **Save** (the path as seen on the image pulled 2026-09-06; Open WebUI moves
+its settings between releases, so if it is not there, search the admin settings for
+"sign"). Do it here, not in `.env`: Open WebUI stores this setting in
 its database on first start and ignores the environment variable afterwards, so editing
 `ENABLE_SIGNUP` and restarting changes nothing (unless `ENABLE_PERSISTENT_CONFIG=false` is
 set, which the kit does not do).
