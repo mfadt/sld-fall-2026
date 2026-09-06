@@ -547,27 +547,176 @@ stay here for the semester. **Node window**, from `~/week11-self-hosted-ai`:
 `sudo docker compose stop open-webui` pauses the UI and gives its memory back, and
 `sudo docker compose start open-webui` brings it back with every chat intact.
 
-**3c — Public, with HTTPS.** Only now open doors. The hostname is the reserved IP with
-dots replaced by dashes plus `.sslip.io` — a free DNS trick that resolves to the IP it
-spells — set once in `.env`. Door 1: security-list ingress rules for `80` and `443`
-(chapter 3's box, twice). Door 2:
+**3c — Public, with HTTPS.** Only now open doors — and read this paragraph before you do.
+
+*What you are about to change.* Until now the node has had one open door, port 22, and
+the chat page has been reachable only through your own SSH tunnel: `localhost:3000` in
+your browser was your laptop talking to itself, with the node on the far end of a wire
+that only you could use. Nobody else could even see that a page existed. 3c closes that
+tunnel and replaces it with a real address on the public internet — a chatbot that works
+from your phone, from a classmate's laptop, from anywhere, with no SSH involved. The
+price is exactly that: it goes from a private setup to a discoverable one. The address is
+made from your IP, so anyone who knows your IP knows your address; the certificate you
+are about to get is published, by design, in public logs the moment it is issued, so
+within minutes your hostname is searchable by anyone; and automated scanners try every
+public port 443 on the internet within hours of it opening — you will see them in the
+logs, and that is normal. Signup is off (3b), so a stranger meets a login page and stops
+there. But you now own a public service: keep signup off, use a real password, keep the
+updates from Phase 0 running, and know how to close the doors again (step 9). If you
+later give it a real domain name or post the link anywhere, it is no longer obscure at
+all — it is a known site, and it should be treated like one. Stopping at 3b is a
+legitimate choice; a private AI for the semester is a fine outcome.
+
+**1. Back up the disk first.** A snapshot before opening doors means the whole of 3c can
+be undone. A backup is made from the boot volume's own page, so go to the volume, not to
+the backups list. **Console:** menu (three stacked lines, top left) → **Storage → Block
+Storage → Boot Volumes** → click your volume's **name** (the row of about 145 GB). On the
+volume's page, in the tab row under the amber warnings — *Details · Attached instances ·
+Backups · Clones · Replicas · Monitoring · Tags* — click **Backups**, then **Create boot
+volume backup**. Name it `before-public`, type **Full**. (**Storage → Block Storage →
+Boot Volume Backups** is a *list* of backups that already exist; it has no create
+button. That is where you will see this one afterwards, not where you make it.)
+
+**You know this worked when…** the backup row reads **Available**. It takes a few
+minutes; steps 2–4 can happen while it runs, but do not open a door (step 5) before it
+is done.
+
+**2. Close the tunnel.** Click into the laptop window that has been holding the 3000
+tunnel since 3b and press **Ctrl-C**; the prompt comes back. In the browser, the
+`localhost:3000` tab will now fail to load — that is expected and correct, because from
+here on the page has a real address instead. The node window is untouched.
+
+**3. Make the name.** Your reserved public IP is the address you SSH to (the `HostName`
+line of `mynode` in your laptop's `~/.ssh/config`, or the instance's page in the console).
+Replace every dot with a dash and add `.sslip.io`: the IP `203.0.113.7` becomes
+`203-0-113-7.sslip.io`. That is a free public DNS service that answers any name of this
+shape with the IP spelled inside it — nothing to register, nothing to log into, and, for
+the same reason, nothing private about it. **Node window:**
 
 ```bash
-sudo iptables -I INPUT 5 -p tcp --dport 443 -j ACCEPT
-sudo iptables -I INPUT 5 -p tcp --dport 80  -j ACCEPT
-sudo iptables -L INPUT -n --line-numbers          # list, change, list again
-sudo apt install -y iptables-persistent && sudo netfilter-persistent save
-cd ~/week11-self-hosted-ai
-sudo docker compose up -d
+getent hosts 203-0-113-7.sslip.io
 ```
 
-- MEASURE[tls]: does Let's Encrypt issue for the `sslip.io` name on the first try? If a
-  rate limit bites, the fallbacks are a free DuckDNS name or Caddy's internal CA (works,
-  with a browser warning). Record which one the guide should teach.
-- **You know this worked when…** `https://<ip-with-dashes>.sslip.io` loads on a phone, on
-  cellular, with a padlock, shows the login page, and **refuses** to let a stranger sign
-  up. And `curl http://<your-reserved-ip>:11434` from the laptop **fails** — Ollama is
-  still private.
+with your own name. **You know this worked when…** it prints your IP followed by the
+name. Nothing printed means a typo: count the dashes.
+
+**4. Write `.env`.** The kit reads the name from a file that does not exist yet. **Node
+window:**
+
+```bash
+cd ~/week11-self-hosted-ai
+cp .env.example .env
+nano .env
+```
+
+`nano` opens the copy: comment lines beginning with `#`, and three settings. Arrow down
+to the line `SITE_ADDRESS=` and type your name after the `=`, with no spaces and no
+`https://`. Leave the other two lines alone — `ENABLE_SIGNUP` no longer matters, because
+the UI remembered the choice you made in 3b in its own database, and `DEFAULT_MODELS` is
+already the 4B. **Ctrl-O**, **Enter**, **Ctrl-X**. Then:
+
+```bash
+grep SITE_ADDRESS .env
+```
+
+**You know this worked when…** it prints `SITE_ADDRESS=` followed by your name. This file
+*is* your IP address, spelled with dashes: it is git-ignored on purpose, and it gets
+blurred in any screenshot exactly as a raw address would.
+
+**5. Door 1 — the network, in the console.** The same walk as the Week 3 guide's chapter
+3, done twice in one form. Menu → **Networking → Virtual cloud networks →** your VCN (the
+`vcn-`-and-a-date one the wizard made) **→ default security list → Security rules** tab.
+You land on the **Ingress Rules** table, where the first rule — source `0.0.0.0/0`, TCP,
+destination port `22` — is why SSH has worked all semester. Click **Add Ingress Rules**
+and fill the form: **Stateless** off, **Source Type** CIDR, **Source CIDR** `0.0.0.0/0`
+(reachable from anywhere, which a public page needs), **IP Protocol** TCP, **Source Port
+Range** empty, **Destination Port Range** `443`, **Description** `HTTPS for the chat UI`.
+Click **+ Another Ingress Rule** and fill the second one the same way with **Destination
+Port Range** `80` and the description `HTTP: redirects to HTTPS, and proves the name to
+Let's Encrypt`. Then **Add Ingress Rules** at the bottom.
+
+**You know this worked when…** you are back on the table and it has two new rows, with
+`443` and `80` in the **Destination Port Range** column.
+
+**6. Door 2 — the machine.** The node's own firewall refuses everything but SSH at rule
+5, and a rule placed after the refusal never gets read, so both new rules go in *at*
+position 5. List, change, list again. **Node window:**
+
+```bash
+sudo iptables -L INPUT -n --line-numbers
+sudo iptables -I INPUT 5 -p tcp --dport 443 -j ACCEPT
+sudo iptables -I INPUT 5 -p tcp --dport 80  -j ACCEPT
+sudo iptables -L INPUT -n --line-numbers
+```
+
+The two inserts print nothing; silence is success here. **You know this worked when…** the
+second listing has seven rules where the first had five, `ACCEPT … tcp dpt:80` and
+`… dpt:443` sit at positions 5 and 6, and `REJECT` has moved down to 7. Rules like these
+are forgotten at reboot, so make them stick:
+
+```bash
+sudo apt install -y iptables-persistent
+sudo netfilter-persistent save
+```
+
+The install pauses on a blue text dialog asking whether to save the current IPv4 rules,
+then IPv6: choose **Yes** both times (Tab moves between the buttons, Enter chooses). The
+`save` prints a few `run-parts: executing …` lines; that is it working.
+
+**7. Start the front door, and watch the certificate arrive.** **Node window:**
+
+```bash
+sudo docker compose up -d
+sudo docker compose logs -f caddy
+```
+
+What it does: starts Caddy, the small web server that owns ports 80 and 443, and restarts
+the UI once because its address changed — your chats are safe in its volume. Caddy then
+asks Let's Encrypt for a certificate for your name, which is why port 80 had to be open
+first: Let's Encrypt calls your node on port 80 to prove the name is yours. The log
+follows live. **You know this worked when…** a line appears containing **certificate
+obtained successfully** — usually within a minute. Press **Ctrl-C** to stop watching the
+log: unlike the tunnel, Ctrl-C here only ends the log view; Caddy keeps running.
+
+MEASURE[tls]: does Let's Encrypt issue for the `sslip.io` name on the first try? If the
+log instead repeats errors mentioning *rate limit*, the name's shared domain has hit
+Let's Encrypt's weekly quota. Two ways out, in order of preference: a free **DuckDNS**
+name (one account, one name pointed at your IP, then that name in `.env` and this step
+again), or Caddy's own certificate authority — `nano Caddyfile`, remove the `#` before
+`tls internal`, save, `sudo docker compose restart caddy` — which works everywhere but
+makes each browser warn once before letting you through. Record which one you needed.
+
+**8. The proof, from outside.** On your **phone, on cellular** — not the same Wi-Fi as
+the laptop — open `https://` and your name. **You know this worked when…** the page loads
+with a padlock, shows Open WebUI's login page, and offers **no way to sign up**: that is
+3b's setting doing its job in public. Log in with the account you made in 3b and ask the
+4B a question; the answer streams to the phone from your node, with no tunnel anywhere.
+Then three checks from the **laptop window**, all against the public address:
+
+```bash
+curl -sI https://203-0-113-7.sslip.io | head -1
+curl -sI http://203-0-113-7.sslip.io | head -1
+curl -m 6 http://<your-reserved-ip>:11434; curl -m 6 http://<your-reserved-ip>:3000
+```
+
+**You know this worked when…** the first prints `HTTP/2 200`, the second prints a
+redirect (`308`) to the `https://` address, and the two on the last line **fail** to
+connect: the model server and the UI's own port are as private as they were in 3b. Only
+Caddy faces the world, and Caddy only speaks to the UI.
+
+**9. What you now own, and how to close it again.** From here the weekly login includes
+`sudo docker compose logs --since 24h caddy | wc -l`, and the number will surprise you:
+most of those lines are strangers' robots knocking, which is what a public port looks
+like from the inside. Three habits keep this safe: signup stays off; the admin password
+lives in a password manager, not a text file; the unattended updates from Phase 0 stay
+on. Two ways back. To take the site off the air but keep everything ready, **node
+window**, from the kit folder: `sudo docker compose stop caddy` — the address stops
+answering within a second, the tunnel from 3b works again unchanged, and
+`sudo docker compose start caddy` reopens the site. To return fully to 3b, delete the two
+rules by number — list, change, list again — with `sudo iptables -D INPUT <n>` for each,
+then `sudo netfilter-persistent save`, and remove the two ingress rows in the console
+(each row's **⋮** menu → **Remove**). MEASURE[caddy-ram]:
+`sudo docker stats --no-stream caddy`, against the 0.1 GB in §1's budget.
 
 ### Phase 4 — Using it for work (one sitting)
 
