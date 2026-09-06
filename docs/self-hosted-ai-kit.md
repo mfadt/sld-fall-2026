@@ -462,6 +462,10 @@ set, which the kit does not do).
 **6. Use it.** **Laptop browser:** pick `qwen3.5:4b` in the model selector at the top (the
 kit sets it as the default) and ask something. Then click **+** in the message box, attach
 a PDF, and ask a question about it: that is RAG, with `nomic-embed-text` doing the reading.
+Notice what happens after an answer ends: the cores stay busy for a while and a spinner
+appears beside the chat in the sidebar. That is the UI asking the model for a title, tags
+and follow-up questions — not the model still working on you. Step 8 explains it, and the
+choice it gives you.
 
 MEASURE[webui-ram] — **Node window:** `free -h` with the UI idle and again after the PDF
 question, plus `sudo docker stats --no-stream open-webui` — whether the UI stays near
@@ -541,6 +545,39 @@ thought for ten minutes before its answer was cut; with thinking off, the same p
 answer was, in the instructor's words, dramatically better. What thinking buys on four CPU
 cores is a minute per short answer for little in return; questions that really need it
 are the 30B's, with its 4.5 GB of headroom.
+
+**8. Tune it: what each knob trades.** Everything you have set so far is a choice between
+depth and speed on a machine with four CPU cores and no GPU, and every choice is yours to
+change for your own purpose — a chat companion, a coding helper your Pi can reach, a bot
+the class shares, or a box that mostly builds kernels and answers a question now and
+then. The knobs, where they live, what more of each one buys, what it costs, and what the
+demo node measured:
+
+| Knob | Where | More of it buys | What it costs | Measured here |
+|---|---|---|---|---|
+| **Model size** (the ladder, §4) | the model picker at the top of a chat | better answers | slower reading and writing, more memory, longer loads | 4B: 10 tok/s, 3.9 GB. 9B: 6 tok/s, 6.3 GB. 30B: 14 tok/s on short prompts but 4 tok/s once the window is full, 19.6 GB, and a four-minute load (§6) |
+| **Thinking** (`think (Ollama)`, step 7) | per model in Admin Panel → Settings → Models → Advanced Params; per chat under **Controls** | more careful answers to hard questions | minutes of reasoning before the first word, spent inside the same window as the answer | a short answer with thinking on cost a minute and 2,766 tokens; a hard prompt thought for ten minutes and was cut; the same prompt with thinking off answered far better, because the whole window went to the answer |
+| **Context window** (`OLLAMA_CONTEXT_LENGTH`, step 7; or **Context Length** per model in the same Advanced Params) | the override file on the node; per model in the browser | longer conversations and longer answers before anything is forgotten or cut | memory for every loaded model — a little for the 4B (0.2 GB from 4,096 to 8,192 by `ollama ps`), more for the big ones | 4,096 cuts answers mid-sentence; 8,192 is what every number here was measured at; 16k would push the 30B out of the box beside the UI |
+| **Background jobs** (title, tags, follow-up questions) | Admin Panel → Settings → Interface: **Title Generation**, **Tags Generation**, **Follow Up Generation**, and the task model above them | named chats, tags, and suggested next questions after every answer | up to three more model calls after each reply, each re-reading the conversation; with one request served at a time, your next question waits behind them, and the cores stay busy for minutes after the answer stops | one follow-up job took four minutes on the 4B, thinking as it went; the 0.8B would do the same work in about twenty seconds, if it is made the task model and allowed to stay loaded |
+| **One at a time** (`OLLAMA_MAX_LOADED_MODELS`, `OLLAMA_NUM_PARALLEL`, Phase 1's override) | the override file on the node | more loaded models: no reload when you switch; more in parallel: two people answered at once | memory for each loaded model; parallel requests share the four cores, so everyone gets slower | one and one keeps the 30B possible; two loaded models (4B + 0.8B) fit with room to spare |
+| **Keep-alive** (`OLLAMA_KEEP_ALIVE`, Phase 1's override) | the override file | the model stays warm, so the second question is not a cold start | memory held while idle; a build on the same node waits, or evicts it with `ollama stop` | 30 minutes; a cold reload is about a minute for the 4B off the disk and four and a half for the 30B |
+
+Four recipes to start from:
+
+- **Fast chat for one person** — the setup this guide leaves you with: the 4B, thinking
+  off, 8,192, the background jobs off. Answers start in seconds and nothing queues.
+- **Depth when it matters** — switch the picker to the 30B for one short, hard question:
+  accept the four-minute load, keep the prompt short, and turn thinking on if you can wait.
+  Switch back afterwards; the two cannot both stay loaded.
+- **Classmates on one node** (Phase 5) — one model, thinking off, jobs off, one request at a
+  time: the queue is honest, nobody crashes it, and the model server's memory stays
+  predictable.
+- **Convenience on a budget** — keep the background jobs, but give them the 0.8B as the
+  task model and allow two loaded models in the override, so titles and follow-ups cost
+  seconds instead of minutes.
+
+None of these is right in general; each is right for a purpose. Change one knob at a time,
+watch `htop` and `ollama ps` while you use it, and keep what you measured.
 
 **Stopping point.** This is a private AI with a web page and no open ports; a student can
 stay here for the semester. **Node window**, from `~/week11-self-hosted-ai`:
