@@ -286,12 +286,71 @@ prints an empty table with a header row — not *permission denied*. MEASURE[doc
 the versions Ubuntu shipped, and `free -h` before and after, which is the daemon's line in
 §1's budget.
 
-**2. Copy the kit to the node — on the laptop.** The kit is a folder in the class repo.
-`scp` copies it, and `scp` runs on the laptop, from inside your clone of the repo, the same
-way `bench.py` travelled in Phase 2:
+**2. Copy the kit to the node — on the laptop.** The kit is a folder in the class repo, and
+the repo is private, so it travels from your laptop's copy of the repo, the same way
+`bench.py` did in Phase 2. Three parts: get to your copy, bring it up to date, copy the
+folder over.
+
+*Get to your copy.* Open a second terminal on the laptop — read the prompt: `you@your-laptop`,
+not `ubuntu@instance-…` — and `cd` into the folder where you cloned the class repo in Week
+4. It is called `sld-fall-2026` unless you renamed it, and `ls` inside it shows
+`SYLLABUS.md`. Then:
+
+```bash
+git remote -v
+git status
+```
+
+**You know you are in the right place when…** `git remote -v` prints lines containing
+`mfadt/sld-fall-2026` and `git status` begins `On branch main`. Three other answers, and
+what each means:
+
+- *fatal: not a git repository* — this is not the clone. Either `cd` into it, or you are
+  typing in the node's window.
+- The remote shows **your own username** instead of `mfadt` — this is your Week 4 fork, and
+  a fork does not receive the instructor's new files by itself. Sync it first on GitHub
+  (your fork's page → **Sync fork** → **Update branch**), then continue.
+- `On branch` anything other than `main` — `git switch main`.
+
+No clone anywhere? Make one, once, in your home folder, with the same address form you use
+to push your own repos:
+
+```bash
+cd ~
+git clone git@github.com:mfadt/sld-fall-2026.git
+cd sld-fall-2026
+```
+
+(HTTPS instead of SSH: `git clone https://github.com/mfadt/sld-fall-2026.git`.)
+
+*Bring it up to date.*
 
 ```bash
 git pull
+```
+
+**You know this worked when…** the last line is `Already up to date.` — or a list of files
+followed by a summary such as `4 files changed`. Both are success. Two answers that are
+not:
+
+- *There is no tracking information for the current branch* — you are on a branch of your
+  own; `git switch main` and pull again.
+- *Your local changes to the following files would be overwritten* — you have unsaved edits
+  in the clone (a project card, most likely). Put them on a branch first, as
+  `CONTRIBUTING.md` step 2 says, or `git stash`, pull, then `git stash pop`.
+
+Then look for the kit before copying it:
+
+```bash
+ls examples/week11-self-hosted-ai
+```
+
+lists `docker-compose.yml`, `Caddyfile`, `bench.py` and their neighbours. If the folder is
+missing, you pulled a fork that has not been synced — see above.
+
+*Copy the folder.*
+
+```bash
 scp -r examples/week11-self-hosted-ai mynode:~/
 ```
 
