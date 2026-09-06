@@ -15,8 +15,8 @@ this is rewritten as student-facing steps.
 
 Companion files: examples/week11-self-hosted-ai/ holds the kit itself — the compose
 file, the reverse-proxy config, and the benchmark script this plan refers to.
-docs/self-hosted-ai-kit-runbook.md is §9 expanded into one evening of commands, with
-the facts below re-checked against sources on 2026-09-03 (corrections are marked inline).
+The facts below were re-checked against sources on 2026-09-03 (corrections are marked
+inline), and every number marked *measured* was read off the demo node on the date given.
 -->
 
 > **Plan B exists.** `docs/self-hosted-ai-kit-plan-b.md` spends the 30-day $300 trial credit on a
@@ -199,7 +199,7 @@ count from the physical cores by itself, which is four here; the per-request
 `num_thread` option is the knob if the Phase 5 A/B test ever needs one.)
 
 (`OLLAMA_CONTEXT_LENGTH` was added 2026-09-06. Without it the server's default is 4096, and
-a chat in the UI ends mid-sentence, with no error, when the window fills — runbook step 22.
+a chat in the UI ends mid-sentence, with no error, when the window fills; 3b's step 7 shows how to add the line to a node set up before it.
 8192 is the context every §6 number was measured at.)
 
 First model: the smallest useful one, so the download is seconds (475 MB/s on the demo
@@ -240,9 +240,9 @@ CPU-bound on all four cores, and the two look completely different. That is a sc
   decides whether RAG and coding agents are usable at all. **Measured 2026-09-04:** rungs
   1–4 in §6 (34 minutes of benchmark for four models under `nohup`); `qwen3.5:9b`, which
   the library added after this plan was written, beat `qwen3:8b` in every column and is
-  the rung-3 pick. Rung 5 ran on its own afterwards (runbook step 12): it fits.
+  the rung-3 pick. Rung 5 ran on its own afterwards: it fits.
 - MEASURE[ram-per-model]: `free -h` while each is loaded; `ollama ps` shows its own view.
-  **Measured 2026-09-04** by a `free -m` sampler beside the benchmark (runbook step 11):
+  **Measured 2026-09-04** by a `free -m` sampler beside the benchmark:
   the two views agree to within the context cache; §1 has the numbers.
 - **You know this worked when…** the table has a measured number in every cell for at
   least four size classes, and you can say which rung is *usable* out loud.
@@ -392,7 +392,7 @@ the `sudo`, so that the node window never has to be closed and reopened.)
 `sudo docker ps` prints an empty table with a header row. MEASURE[docker-install]: the
 versions Ubuntu shipped, and `free -h` before and after, which is the daemon's line in
 §1's budget. *Measured 2026-09-06:* `docker.io 29.1.3`, `docker-compose-v2 2.40.3`,
-`containerd 2.2.1`, installed in 8 s; the two daemons cost 0.12 GB (runbook step 16).
+`containerd 2.2.1`, installed in 8 s; the two daemons cost 0.12 GB.
 
 **3. Pull the embedding model.** The UI hands document reading to Ollama so that the UI
 itself stays light, which needs one more small model on the box.
@@ -426,8 +426,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3000
 
 prints `200`. If it prints `000`, wait thirty seconds and try again; `sudo docker compose
 logs --tail 20 open-webui` shows what it is doing meanwhile. MEASURE[webui-image]: the
-image size and the pull time. *Measured 2026-09-06:* 6.5 GB, pulled in under three minutes
-(runbook step 19).
+image size and the pull time. *Measured 2026-09-06:* 6.5 GB, pulled in under three minutes.
 
 **5. Open a tunnel to it.** The same trick as 3a with port `3000`. This is the laptop's
 second job, and from here to the end of 3b the laptop window does nothing but hold this
@@ -467,23 +466,81 @@ a PDF, and ask a question about it: that is RAG, with `nomic-embed-text` doing t
 MEASURE[webui-ram] — **Node window:** `free -h` with the UI idle and again after the PDF
 question, plus `sudo docker stats --no-stream open-webui` — whether the UI stays near
 1 GB — *measured 2026-09-06:* 729 MiB idle after a chat, and the 4B loads under the UI at
-a 4096-token context, Ollama's default (runbook step 21). Then the risk table's first row: with the UI still running, give
+a 4096-token context, Ollama's default, which step 7 raises. Then the risk table's first row: with the UI still running, give
 `qwen3-coder:30b-a3b-q4_K_M` a short prompt in `ollama run` with `free -h` beside it — does
 rung 5 still fit, or is 3b's price that the 30B becomes a model you stop the UI for?
 *Measured 2026-09-06:* it fits — loaded in 4 m 36 s with the UI running, peak 19.4 GB used and 4.5 GB
-available, the UI flat at 735 MiB, no OOM, 16.1 tok/s on a short prompt (runbook step 21).
+available, the UI flat at 735 MiB, no OOM, 16.1 tok/s on a short prompt.
 The cost is time, not memory: the 4B and the 30B cannot both stay resident, so every
 switch between them is a cold load.
 
-**7. Two settings before anyone else uses it.** Without them a hard question ends
-mid-sentence with no error (runbook step 22). First, the context: Phase 1's drop-in now
-carries `OLLAMA_CONTEXT_LENGTH=8192`; a node set up before that line existed gets it with
-`sudo systemctl edit ollama` and a restart. Second, thinking: **Admin Panel → Settings →
-Models → `qwen3.5:4b` → Advanced Params → think (Ollama) → Off → Save**, so every chat
-with the daily driver starts without it. *Measured 2026-09-06:* at the 4096 default the
-answer stops at exactly 4096 tokens (`done_reason: length`); at 8192 a hard prompt still
+**7. Two settings before anyone else uses it.** Without them, a hard question's answer
+ends in the middle of a sentence with no error — not a crash, a limit. Ollama gives a
+model a window of 4,096 tokens by default, prompt and answer together, and Qwen3.5 thinks
+before it answers, inside that same window, so a hard question can spend the whole window
+thinking. Two changes, two minutes: a bigger window, and thinking off for chat.
+
+*The window.* The setting lives in the service's override file that Phase 1 wrote — the
+one with the four `Environment=` lines. You are going to add a fifth line to it with the
+editor `nano`, which is what the node opens. **Node window:**
+
+```bash
+sudo systemctl edit ollama
+```
+
+What you see: `nano` fills the window, showing the override file wrapped in comment lines
+that begin with `#`. Between the top comment block and the one that says *edits below this
+comment will be discarded* sit `[Service]` and the four lines from Phase 1 — that is the
+file. (Nothing between the two comment blocks? Then Phase 1's block was never written on
+this node: type all of it here, `[Service]` first.) Use the arrow keys — the mouse does
+nothing in `nano` — to put the cursor at the end of the `OLLAMA_KEEP_ALIVE` line, press
+Enter to open a new line, and type exactly:
+
+```
+Environment="OLLAMA_CONTEXT_LENGTH=8192"
+```
+
+Save and leave: **Ctrl-O**, then **Enter** to accept the file name `nano` shows, then
+**Ctrl-X**. Back at the prompt, `systemctl edit` has written the file and re-read the
+service definition; the running service keeps the old value until it restarts:
+
+```bash
+sudo systemctl restart ollama
+systemctl cat ollama --no-pager | grep CONTEXT
+```
+
+**You know this worked when…** the `grep` prints the line you added and nothing else.
+A model takes its window when it loads, so the first question after the restart is what
+applies it: ask any model anything in the browser, then, **node window**:
+
+```bash
+ollama ps
+```
+
+shows `CONTEXT 8192` where it showed `4096` before. Why 8192 and not more: it is the window
+every number in §6 was measured with, and it keeps the 30B's room to fit beside the UI
+(step 6). Double it again and the 30B no longer does.
+
+*Thinking, off for chat.* This is set in the browser, once per model, so that every chat
+anyone starts with that model inherits it. **Laptop browser:** click your name at the
+bottom left → **Admin Panel** → the **Settings** tab → **Models** → click `qwen3.5:4b` in
+the list, which opens the model's editor → scroll to **Advanced Params** and click
+**Show** → find the row labelled **think (Ollama)**; its value reads *Default* — click
+that value until it reads **Off** (the clicks cycle Default, On, Off, Custom; Custom asks
+for a level such as *low* or *high*, which this model does not have, so pass it by) →
+scroll to the bottom → **Save & Update**.
+
+**You know this worked when…** you start a **New Chat**, pick `qwen3.5:4b`, ask something
+hard, and the reply begins within a few seconds with no *Thinking…* box above it. For one
+chat only, without changing the model: the **Controls** icon at the top right of the chat
+opens a panel with the same **Advanced Params** and the same **think (Ollama)** row.
+
+*Measured 2026-09-06:* at the 4,096 default, a long answer stopped at exactly 4,096
+tokens (`done_reason: length`) in the middle of a sentence; at 8,192 a hard prompt still
 thought for ten minutes before its answer was cut; with thinking off, the same prompt's
-answer was dramatically better.
+answer was, in the instructor's words, dramatically better. What thinking buys on four CPU
+cores is a minute per short answer for little in return; questions that really need it
+are the 30B's, with its 4.5 GB of headroom.
 
 **Stopping point.** This is a private AI with a web page and no open ports; a student can
 stay here for the semester. **Node window**, from `~/week11-self-hosted-ai`:
@@ -637,16 +694,16 @@ they are hypotheses. The table in §6 replaces them.
    whether a student actually waits is Phase 4. *Sharpened 2026-09-06:* the 4B **without
    thinking** is the daily driver — with thinking on, a hard prompt spent ten minutes and
    most of an 8192 window before its first word and the answer was cut; with thinking off
-   the same answer was dramatically better (runbook step 22).
+   the same answer was dramatically better (3b, step 7).
 3. **The MoE 30B fits, barely, and is the best model on the box** — or it thrashes the
    page cache and teaches a memorable lesson about memory budgets. Either way it is the
    most interesting hour of the experiment. *Confirmed 2026-09-04, both halves:* it
    fits (19.5 GiB used, 4.4 GiB free, nothing killed) and answers short prompts at
    14.5 tok/s, faster than the 4B — and it drops to 4.0 tok/s with a full context and
-   takes four minutes to load (§6, runbook step 12). *Measured beside the web UI,
+   takes four minutes to load (§6). *Measured beside the web UI,
    2026-09-06:* it fits beside the UI too — 19.4 GB used at peak with 4.5 GB
    available, the UI flat at 735 MiB, no OOM, 16.1 tok/s on a short prompt after a 4 m 36 s
-   cold load (runbook step 21). The 4B and the 30B cannot both stay resident, so switching
+   cold load. The 4B and the 30B cannot both stay resident, so switching
    between them is a cold load each way.
 4. **`Q4_0` beats `Q4_K_M` on Neoverse N1**, by a margin worth a sentence in the guide,
    because this chip has dot-product but not I8MM.
@@ -673,10 +730,10 @@ estimated. `TTFT` is time to first token on the long prompt.
 Measured 2026-09-02 on the demo node (Ollama 0.33.2, thinking off, `--ctx 8192` for the
 4B row, 4096 for the 0.8B row; the long prompt is ≈ 4,000 tokens). The 4B model's memory
 cost, loaded with that context, was 4.6 GiB by `free -h`. Two 4B runs agreed within one
-percent. Full progress lines are in `docs/self-hosted-ai-kit-runbook.md` step 8.
+percent.
 
-Rungs 3 and 4 measured 2026-09-04, same settings, in the runbook's step 11, which also
-has the `free -m` view of each model: the 8B class costs 5.3–7.3 GiB loaded with an 8k
+Rungs 3 and 4 measured 2026-09-04, same settings, with `free -m` watched beside each
+model: the 8B class costs 5.3–7.3 GiB loaded with an 8k
 context, the 14B 10.6 GiB. The **Load** column is cold: with one model in memory at a
 time, each load first unloads the last, and the weights came off the boot volume at
 43–103 MB/s rather than out of the page cache. Budget a minute for a model switch.
@@ -691,16 +748,16 @@ eyes, the red strip behind it — in 76 s: 280 prompt tokens including the image
 
 | Risk | Likelihood | Handling |
 |---|---|---|
-| The MoE model does not fit alongside the UI (alone it leaves 4.4 GiB, measured 2026-09-04) | **measured 2026-09-06** | **Fits.** Peak 19.4 GB used, 4.5 GB available, UI flat at 735 MiB, no OOM kill, UI answering afterwards — the UI's 0.7 GB came out of page cache, not the model's margin. The real cost is the 4 m 36 s cold load, since the 4B and the 30B cannot both stay resident (runbook step 21) |
+| The MoE model does not fit alongside the UI (alone it leaves 4.4 GiB, measured 2026-09-04) | **measured 2026-09-06** | **Fits.** Peak 19.4 GB used, 4.5 GB available, UI flat at 735 MiB, no OOM kill, UI answering afterwards — the UI's 0.7 GB came out of page cache, not the model's margin. The real cost is the 4 m 36 s cold load, since the 4B and the 30B cannot both stay resident |
 | Let's Encrypt rate-limits `sslip.io` | low–medium | DuckDNS fallback (free, one account) or Caddy internal CA; guide teaches whichever worked |
 | Model names in this plan are stale by November | high | Ladder is by size class; the guide will say "the current ≈4B model" and name one at publish time |
 | Students expose `:11434` to the internet | medium | Never in the main path; `OLLAMA_HOST=127.0.0.1` is set explicitly; the guide's check is that the public port *fails* |
-| Students' chats end mid-sentence: the 4096 context default, then Qwen3.5's thinking eating the window | **hit 2026-09-06** | `OLLAMA_CONTEXT_LENGTH=8192` in the Phase 1 drop-in, and think (Ollama) → Off on the 4B in the UI's model settings (3b step 7, runbook step 22) |
-| Docker install path differs (`docker.io` vs Docker's repo) | resolved 2026-09-06 | Ubuntu's `docker.io` + `docker-compose-v2` installed in 8 s and ran the kit; teach that one (runbook step 16) |
+| Students' chats end mid-sentence: the 4096 context default, then Qwen3.5's thinking eating the window | **hit 2026-09-06** | `OLLAMA_CONTEXT_LENGTH=8192` in the Phase 1 drop-in, and think (Ollama) → Off on the 4B in the UI's model settings (3b, step 7) |
+| Docker install path differs (`docker.io` vs Docker's repo) | resolved 2026-09-06 | Ubuntu's `docker.io` + `docker-compose-v2` installed in 8 s and ran the kit; teach that one |
 | Student is on a 2 OCPU / 12 GB foothold node (chapter 3's out-of-capacity advice) | medium | Rungs 1–3 still work; note the 12 GB variant of the budget table |
 | Disk fills from a ladder of models | low | `ollama rm`; one model per class in the guide, the ladder is the demo's job |
 | Oracle reclaims the demo node mid-experiment | low | Boot volume backup after Phase 0 and after Phase 3 |
-| **The Always Free A1 allowance may be 2 OCPU / 12 GB after the trial** (the console on this tenancy said 4/24 on 2026-09-02, and the 4/24 node runs) | **unresolved, high impact.** As of 2026-09-03 Oracle's own pages disagree: the *Arm-Based Compute* reference says all tenancies "including paid and trial accounts" get 3,000 OCPU-hours (4/24); the *Always Free Resources* page says 1,500 (2/12) for Always Free tenancies; the *Promotion Expires* page still says "no more than 4 OCPUs and 24 GB". Press reports say the cut applies to Always Free tenancies and that Pay As You Go keeps 4/24. Against the cut: the instructor's second tenancy (ETK's build node) let its trial lapse, never upgraded, and still runs 4/24 as of 2026-09-03 | Stays ASK-OPERATOR[a1-allowance] in the Week 3 guide. The demo tenancy's trial ends about 10/1, before any student's. Runbook step 0.1 found that the Limits page **cannot** decide it: the per-AD A1 rows read *Dynamic*, and the regional rows (16 / 96) are the trial's create ceiling, not the free allowance. What decides it is the Instances-list banner and whether the node is still **Running** at 4 / 24 after about 10/2; step 0.1 re-reads both on 9/30. Chapter 3 does not change on documentation alone. Every rung in §4 must be re-measured at 12 GB (rungs 1–3 fit; 4 and 5 do not), the memory budget halves (runbook, last section), and the day-25 shrink-or-pay decision in `docs/self-hosted-ai-kit-plan-b.md` §6 becomes mandatory for every student by Week 7 |
+| **The Always Free A1 allowance may be 2 OCPU / 12 GB after the trial** (the console on this tenancy said 4/24 on 2026-09-02, and the 4/24 node runs) | **unresolved, high impact.** As of 2026-09-03 Oracle's own pages disagree: the *Arm-Based Compute* reference says all tenancies "including paid and trial accounts" get 3,000 OCPU-hours (4/24); the *Always Free Resources* page says 1,500 (2/12) for Always Free tenancies; the *Promotion Expires* page still says "no more than 4 OCPUs and 24 GB". Press reports say the cut applies to Always Free tenancies and that Pay As You Go keeps 4/24. Against the cut: the instructor's second tenancy (ETK's build node) let its trial lapse, never upgraded, and still runs 4/24 as of 2026-09-03 | Stays ASK-OPERATOR[a1-allowance] in the Week 3 guide. The demo tenancy's trial ends about 10/1, before any student's. The first session found that the Limits page **cannot** decide it: the per-AD A1 rows read *Dynamic*, and the regional rows (16 / 96) are the trial's create ceiling, not the free allowance. What decides it is the Instances-list banner and whether the node is still **Running** at 4 / 24 after about 10/2; re-read both on 9/30. Chapter 3 does not change on documentation alone. Every rung in §4 must be re-measured at 12 GB (rungs 1–3 fit; 4 and 5 do not), the memory budget halves (§1's block, at 12 GB), and the day-25 shrink-or-pay decision in `docs/self-hosted-ai-kit-plan-b.md` §6 becomes mandatory for every student by Week 7 |
 
 ## 8. What lands in the repo afterward
 
@@ -721,9 +778,8 @@ eyes, the red strip behind it — in 76 s: 280 prompt tokens including the image
   option. Possibly a footnote naming the exact tag a student would write.
 - **A wiki page** mirroring the guide, as the Week 3 guide is mirrored.
 
-## 9. First-session runbook for `profcarroll`
+## 9. The first session, in outline
 
-Written out command by command, with checks, in **`docs/self-hosted-ai-kit-runbook.md`**.
 The shape of it, in order, with the assistant explaining each command first:
 
 1. Phase 0 entirely, including the console backup.
