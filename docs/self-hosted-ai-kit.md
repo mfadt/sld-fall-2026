@@ -76,12 +76,13 @@ here is adjustable without leaving the free tier.
 
 ```
  24.0 GB  total
- -0.6 GB  Ubuntu, sshd, journald, Docker daemon
- -1.5 GB  Open WebUI (cold ≈ 0.5 GB, grows past 1 GB; embedding offloaded to Ollama)
+ -0.8 GB  Ubuntu, sshd, journald, Docker daemons (0.69 + 0.12, measured 2026-09-06)
+ -0.8 GB  Open WebUI (0.73 GB idle with embedding offloaded to Ollama, measured 2026-09-06)
  -0.1 GB  Caddy
- ≈ 21 GB  left for Ollama: weights + KV cache + a little page-cache slack
+ ≈ 22 GB  left for Ollama: weights + KV cache + a little page-cache slack
 ```
 MEASURE[idle-footprint]: `free -h` with the full kit up and no model loaded. Expect ≈ 2.5 GB used.
+(Measured 2026-09-06 with Docker and the UI up, no Caddy yet, no model loaded: **1.5 GB** used.)
 (OS alone, measured 2026-09-02: 0.67 GB used, 0.69 GB after updates.)
 MEASURE[ram-per-model], 2026-09-04, model + 8k context by `free -m`: 4B 4.6 GiB, 7–9B
 5.3–7.3 GiB, 14B 10.6 GiB, 30B MoE 18.8 GiB — every rung through 4 leaves 12 GiB or
@@ -385,7 +386,8 @@ the `sudo`, so that the node window never has to be closed and reopened.)
 **You know this worked when…** `sudo docker compose version` prints a version and
 `sudo docker ps` prints an empty table with a header row. MEASURE[docker-install]: the
 versions Ubuntu shipped, and `free -h` before and after, which is the daemon's line in
-§1's budget.
+§1's budget. *Measured 2026-09-06:* `docker.io 29.1.3`, `docker-compose-v2 2.40.3`,
+`containerd 2.2.1`, installed in 8 s; the two daemons cost 0.12 GB (runbook step 16).
 
 **3. Pull the embedding model.** The UI hands document reading to Ollama so that the UI
 itself stays light, which needs one more small model on the box.
@@ -419,7 +421,8 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3000
 
 prints `200`. If it prints `000`, wait thirty seconds and try again; `sudo docker compose
 logs --tail 20 open-webui` shows what it is doing meanwhile. MEASURE[webui-image]: the
-image size and the pull time.
+image size and the pull time. *Measured 2026-09-06:* 6.5 GB, pulled in under three minutes
+(runbook step 19).
 
 **5. Open a tunnel to it.** The same trick as 3a with port `3000`. This is the laptop's
 second job, and from here to the end of 3b the laptop window does nothing but hold this
@@ -456,9 +459,14 @@ a PDF, and ask a question about it: that is RAG, with `nomic-embed-text` doing t
 
 MEASURE[webui-ram] — **Node window:** `free -h` with the UI idle and again after the PDF
 question, plus `sudo docker stats --no-stream open-webui` — whether the UI stays near
-1 GB. Then the risk table's first row: with the UI still running, give
+1 GB — *measured 2026-09-06:* 729 MiB idle after a chat, and the 4B loads under the UI at
+a 4096-token context, Ollama's default (runbook step 21). Then the risk table's first row: with the UI still running, give
 `qwen3-coder:30b-a3b-q4_K_M` a short prompt in `ollama run` with `free -h` beside it — does
 rung 5 still fit, or is 3b's price that the 30B becomes a model you stop the UI for?
+*Measured 2026-09-06:* it fits — loaded in 4 m 36 s with the UI running, peak 19.4 GB used and 4.5 GB
+available, the UI flat at 735 MiB, no OOM, 16.1 tok/s on a short prompt (runbook step 21).
+The cost is time, not memory: the 4B and the 30B cannot both stay resident, so every
+switch between them is a cold load.
 
 **Stopping point.** This is a private AI with a web page and no open ports; a student can
 stay here for the semester. **Node window**, from `~/week11-self-hosted-ai`:
@@ -615,8 +623,11 @@ they are hypotheses. The table in §6 replaces them.
    most interesting hour of the experiment. *Confirmed 2026-09-04, both halves:* it
    fits (19.5 GiB used, 4.4 GiB free, nothing killed) and answers short prompts at
    14.5 tok/s, faster than the 4B — and it drops to 4.0 tok/s with a full context and
-   takes four minutes to load (§6, runbook step 12). Whether it still fits beside the
-   web UI is Phase 3's first measurement.
+   takes four minutes to load (§6, runbook step 12). *Measured beside the web UI,
+   2026-09-06:* it fits beside the UI too — 19.4 GB used at peak with 4.5 GB
+   available, the UI flat at 735 MiB, no OOM, 16.1 tok/s on a short prompt after a 4 m 36 s
+   cold load (runbook step 21). The 4B and the 30B cannot both stay resident, so switching
+   between them is a cold load each way.
 4. **`Q4_0` beats `Q4_K_M` on Neoverse N1**, by a margin worth a sentence in the guide,
    because this chip has dot-product but not I8MM.
 5. **Ollama's wrapper costs ≈ 10% over bare llama.cpp**, which is not worth a
@@ -650,7 +661,7 @@ context, the 14B 10.6 GiB. The **Load** column is cold: with one model in memory
 time, each load first unloads the last, and the weights came off the boot volume at
 43–103 MB/s rather than out of the page cache. Budget a minute for a model switch.
 
-Plus the non-model measurements: idle footprint (**0.67 GB**, measured), UI footprint, TLS
+Plus the non-model measurements: idle footprint (**0.67 GB** bare, measured; **1.5 GB** with Docker and the UI up and no model, measured 2026-09-06), UI footprint (**measured 2026-09-06**: Open WebUI idle at 0.73 GB with embedding offloaded to Ollama), TLS
 outcome, ten-user queue, one coding-tool edit, one MCP tool call, one image (**measured
 2026-09-04**: `gemma4:e4b` described a 273 KB photo correctly in `ollama run` — cat, colour,
 eyes, the red strip behind it — in 76 s: 280 prompt tokens including the image at 18 tok/s,
@@ -660,11 +671,11 @@ eyes, the red strip behind it — in 76 s: 280 prompt tokens including the image
 
 | Risk | Likelihood | Handling |
 |---|---|---|
-| The MoE model does not fit alongside the UI (alone it leaves 4.4 GiB, measured 2026-09-04) | low–medium | Documented as a stretch; try with the UI stopped, smaller quant, `num_ctx` 4096; a clean "does not fit" is a result |
+| The MoE model does not fit alongside the UI (alone it leaves 4.4 GiB, measured 2026-09-04) | **measured 2026-09-06** | **Fits.** Peak 19.4 GB used, 4.5 GB available, UI flat at 735 MiB, no OOM kill, UI answering afterwards — the UI's 0.7 GB came out of page cache, not the model's margin. The real cost is the 4 m 36 s cold load, since the 4B and the 30B cannot both stay resident (runbook step 21) |
 | Let's Encrypt rate-limits `sslip.io` | low–medium | DuckDNS fallback (free, one account) or Caddy internal CA; guide teaches whichever worked |
 | Model names in this plan are stale by November | high | Ladder is by size class; the guide will say "the current ≈4B model" and name one at publish time |
 | Students expose `:11434` to the internet | medium | Never in the main path; `OLLAMA_HOST=127.0.0.1` is set explicitly; the guide's check is that the public port *fails* |
-| Docker install path differs (`docker.io` vs Docker's repo) | medium | MEASURE which is cleaner on 24.04 arm64; teach one |
+| Docker install path differs (`docker.io` vs Docker's repo) | resolved 2026-09-06 | Ubuntu's `docker.io` + `docker-compose-v2` installed in 8 s and ran the kit; teach that one (runbook step 16) |
 | Student is on a 2 OCPU / 12 GB foothold node (chapter 3's out-of-capacity advice) | medium | Rungs 1–3 still work; note the 12 GB variant of the budget table |
 | Disk fills from a ladder of models | low | `ollama rm`; one model per class in the guide, the ladder is the demo's job |
 | Oracle reclaims the demo node mid-experiment | low | Boot volume backup after Phase 0 and after Phase 3 |

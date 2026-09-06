@@ -163,6 +163,9 @@ embedded in the runbook itself, at step 0.1.
 | W2 | 7 | `ch-w11-verbose-stats.png` | **captured** 2026-09-02 | `ollama run qwen3.5:0.8b --verbose` statistics **twice** in one frame: thinking on (2766 tokens in 1m17s, eval rate 35.55 tokens/s) then `/set nothink` and the same question (44 tokens in 1.5 s, 38.30 tokens/s) — the thinking-costs-time lesson in one screen | Konsole title bar (node address) cropped. No hostname, prompt suffix or *Last login* line in frame — only Ollama's `>>>` prompt |
 | W3 | 8 | `ch-w11-htop-pull.png` | **captured** 2026-09-03 | `htop -d 5` on the node during `ollama pull qwen3.5:4b`: four core bars at 0–15 %, `ollama serve` threads at single-digit CPU, **422M / 23.4G** memory — the *network-bound* half of the pair | Title bar and tab strip (address) cropped; htop shows no hostname. Cropped to the header plus the top process rows |
 | W4 | 8 | `ch-w11-htop-run.png` | **captured** 2026-09-03 | Same `htop` while the 4B model answers a 600-word prompt: **all four cores 100 %**, `llama-server` threads at 17.3 % MEM, **4.49G / 23.4G** — the *CPU-bound* half. Also satisfies frame 43's brief (`ch07-node-at-work.png`) if chapter 7 wants a ready-made frame | As W3 |
+| W5 | 20 | `ch-w11-webui-welcome.png` | planned | Open WebUI's welcome screen at `localhost:3000` through the tunnel, before the first account exists; the address bar in frame, because `localhost` is the lesson | Nothing personal is on screen yet |
+| W6 | 20 | `ch-w11-webui-signup-off.png` | planned | Admin Panel → Settings → Admin → Authentication with **New Sign ups** toggled off, Save visible | Admin account name and avatar |
+| W7 | 21 | `ch-w11-webui-chat.png` | planned | One chat with `qwen3.5:4b` in the model picker and a short answer on screen | Account name and avatar; no chat text that names a student |
 
 ## Per-frame notes, capture session 2
 
