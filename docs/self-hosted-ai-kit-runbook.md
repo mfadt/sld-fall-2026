@@ -6,7 +6,7 @@
 STATUS: RUNBOOK for three evenings on the demo node. The first covers Plan A's Phase 0 and
 Phase 1 and the first two rows of the results table; the second (Phase 2, steps 10–14)
 fills the rest of the ladder and runs the first vision test; the third (Phase 3, steps
-15–22) puts Open WebUI up behind the tunnel and stops before 3c, the first open door, on
+15–23) puts Open WebUI up behind the tunnel and stops before 3c, the first open door, on
 purpose.
 
 Everything here was checked against sources on 2026-09-03 before the node was touched:
@@ -413,13 +413,16 @@ Environment="OLLAMA_HOST=127.0.0.1:11434"
 Environment="OLLAMA_NUM_PARALLEL=1"
 Environment="OLLAMA_MAX_LOADED_MODELS=1"
 Environment="OLLAMA_KEEP_ALIVE=30m"
+Environment="OLLAMA_CONTEXT_LENGTH=8192"
 EOF
 sudo systemctl daemon-reload && sudo systemctl restart ollama
 ```
 
 What it does: localhost only (the default already, now written down so nobody "fixes"
 it), one request at a time, one model in memory at a time, and a loaded model stays warm
-for half an hour so the second question is not a cold start.
+for half an hour so the second question is not a cold start. (The context line joined the
+block on 2026-09-06, after step 22 found the 4096 default; a node set up before that gets it
+with `sudo systemctl edit ollama`.)
 
 ```bash
 systemctl cat ollama --no-pager
@@ -1127,12 +1130,71 @@ the two Docker daemons at 0.12, and the UI's `python3` at 0.83 by `ps` (0.74 by
 ≈ 2.5 GB for the full kit; with Caddy's 0.1 the kit will idle near **1.6 GB**, and rung 5
 keeps the margin step 12 measured.
 
-### 22 — Record, then stop
+### 22 — The answer that stops mid-sentence: the 4096 default, then thinking
+
+Seen in the UI within the hour, on a hard prompt: the 4B "gives up" — the reply ends
+mid-sentence with no error. Neither a bug nor a race; two limits, stacked.
+
+**The context default.** The UI sends no context size, so Ollama used its own default,
+4096: `ollama ps` read `CONTEXT 4096` for the UI's model, and the runner's log said
+`n_ctx_slot = 4096` and, two lines up, *KV cache shifting is not supported for this
+context* — Qwen3.5's attention cannot slide the window, so a full window ends the
+generation instead of forgetting the beginning. Reproduced on the 0.8B, node window:
+
+```bash
+curl -s http://127.0.0.1:11434/api/generate -d '{"model":"qwen3.5:0.8b","prompt":"Write a detailed 3000-word essay on the history of the Linux kernel, with numbered sections, dates, and examples.","stream":false}' > ~/trunc-test.json
+python3 -c 'import json; d=json.load(open("/home/ubuntu/trunc-test.json")); print(d["done_reason"], d["prompt_eval_count"], d["eval_count"], repr(d["response"][-60:]))'
+```
+
+**You know you have found it when…** it prints `length 37 4059` — 4096 exactly — and an
+answer that ends in the middle of a sentence; the runner's release line reads
+`stop processing: n_tokens = 4095, truncated = 1`. On the demo run the essay stopped at
+*"…such a popular choice"*, after 7,018 characters of thinking and 12,137 of answer, in
+192 s at 34 tok/s. The UI shows the cut text and nothing else. Open WebUI's own client has
+no timeout on chats (its `AIOHTTP_CLIENT_TIMEOUT` is unset, so `None`), which rules out
+the other explanation — a seven-minute chat completed normally the same evening.
+
+The fix is one more line in step 6's drop-in. 8192 is the context every §6 number was
+measured at and keeps rung 5's margin; 16k would cost the 30B about 2 GB more beside the
+UI. Node window:
+
+```bash
+sudo systemctl edit ollama
+```
+
+add `Environment="OLLAMA_CONTEXT_LENGTH=8192"` under `[Service]`, save, then
+`sudo systemctl restart ollama`. **You know this worked when…** `ollama ps` shows
+`CONTEXT 8192` after the next question (3.9 GB for the 4B, up from 3.7).
+
+MEASURE[ctx-default], 2026-09-06: applied by the instructor; the same hard prompt got much
+further — and stopped again, after **ten minutes of thinking**: at chat speed that is
+roughly six thousand tokens, spent before the first word of the answer.
+
+**Thinking.** Qwen3.5 thinks unless told not to, and the UI leaves the model's default
+alone. The switch is an advanced parameter labelled **think (Ollama)**, which cycles
+Default → On → Off → Custom when clicked (Custom takes a level — high, medium, low, max —
+for models that have levels; Qwen3.5 does not). Per model, so students inherit it: **Admin
+Panel → Settings → Models → `qwen3.5:4b` → Advanced Params → think (Ollama) → Off → Save**.
+Per chat: the sliders icon at the top right → Advanced Params → the same control. The UI
+sends it as `"think": false` at the top level of the request — `/set nothink` by another
+name. Confirmed on the API from the node window: `"think": false` gave no thinking, four
+tokens and the answer; `"think": "false"` as a string was refused with *invalid think
+value* — so not through **Add Custom Parameter**, whose value is text.
+
+MEASURE[think-off], 2026-09-06: with thinking off, the same prompt's answer was, in the
+instructor's words, dramatically better: the whole window went to the answer, and on four
+CPU cores the 4B's thinking had been buying a minute per short answer (frame W2) for
+little. Hypothesis 2 sharpens to *the 4B without thinking is the daily driver*; the
+questions that need thinking are the 30B's, with its 4.5 GB of headroom.
+
+### 23 — Record, then stop
 
 Fold into the plan: §1's budget block (Docker daemons 0.12 GB; the UI at 0.73 GB, not
 1.5), the results beside MEASURE[docker-install], MEASURE[webui-image] and
 MEASURE[webui-ram] in 3b, §6's non-model line, §7's first row and its Docker row, and the
-last sentence of hypothesis 3. Three frames for the shot list, to capture on the next pass
+last sentence of hypothesis 3; then, from step 22, MEASURE[ctx-default] and
+MEASURE[think-off] beside 3b's new step 7, the `OLLAMA_CONTEXT_LENGTH` line in Phase 1's
+drop-in, hypothesis 2, and a new risk row. Three frames for the shot list, to capture on the next pass
 through the UI: the welcome screen through the tunnel, the Authentication toggle, and one
 chat with the 4B — account name and avatar blurred in all three, and no chat that
 mentions a student.
