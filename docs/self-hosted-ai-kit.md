@@ -266,16 +266,24 @@ For the rest of Phase 3 you have two terminal windows. The **node window** is a 
 terminal on your own machine; its prompt is whatever your laptop shows. Every command
 block below is headed **Node window** or **Laptop window** — before you paste, check
 that the prompt matches. The rule: **the node does the work.** The laptop has two jobs
-only: send the node one copy of the kit folder (step 1), and later hold a tunnel open
-(step 5). After step 1 the kit exists in two places — the repo's copy on the laptop,
+only: relay one copy of the kit folder to the node (step 1, which says why a relay is
+needed at all), and later hold a tunnel open (step 5). After step 1 the kit exists in
+two places — the repo's copy on the laptop,
 which Phase 3 never touches again, and the node's working copy at
 `~/week11-self-hosted-ai`, which every later command uses. When 3c asks for a `.env`, it
 is created on the node, in that folder. Nothing in 3b opens a port.
 
-**1. Send the kit to the node.** The kit is a folder in the class repo, and the repo is
-private, so it travels from the laptop's copy of the repo, the same way `bench.py` did in
-Phase 2. Three parts: get to your copy, bring it up to date, copy the folder over. All
-three are laptop work; this is the only step in 3b that is.
+**1. Send the kit to the node.** The kit is a folder in the class repo, and the node
+cannot fetch it for itself, because the class repo is **private** — on purpose. Private
+is what lets you experiment in it all semester without public scrutiny: a project card
+with a typo, a pull request that takes three rounds of review, a help issue with your
+exact error pasted in. None of it is visible beyond the class. The price of private is
+that reading the repo takes your GitHub identity, and that identity belongs on your
+laptop, not on a machine that sits on the public internet — the Week 3 guide's caution,
+in chapter 7, about credentials on the node. So the laptop, which already holds both the
+repo and the key to the node, relays the folder: once, in this step, the same way
+`bench.py` travelled in Phase 2. Three parts: get to your copy, bring it up to date, copy
+the folder over. All three are laptop work; this is the only step in 3b that is.
 
 *Get to your copy.* **Laptop window:** `cd` into the folder where you cloned the class
 repo in Week 4. It is called `sld-fall-2026` unless you renamed it, and `ls` inside it
