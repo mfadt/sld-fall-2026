@@ -252,20 +252,27 @@ Do them in this order. Each step is a legitimate stopping point; a student can s
 ssh -N -L 11434:127.0.0.1:11434 mynode
 ```
 
-The window goes quiet and shows no prompt: that is the tunnel, working — `-N` means "open
-no shell on the node, just hold the tunnel" — and it stays that way until you press
-Ctrl-C. In a second laptop window, `curl http://127.0.0.1:11434/api/tags`. The node's
-model is now "on" the laptop, through the door that was already open. This is also how
+The window goes quiet and shows no prompt. **It will look like it hung. It did not.** That
+is the tunnel, working — `-N` means "open no shell on the node, just hold the tunnel" —
+and nothing will print in this window again until you press Ctrl-C, which closes the
+tunnel. So do not type in it: open a second laptop window for everything else, starting
+with `curl http://127.0.0.1:11434/api/tags`. The node's model is now "on" the laptop,
+through the door that was already open. This is also how
 the Raspberry Pi should reach the node: a tunnel (or a private tailnet, §5), never a
 public `11434`.
 
 **3b — Open WebUI, still private.** Two windows, and one rule that keeps them straight.
 
-For the rest of Phase 3 you have two terminal windows. The **node window** is a plain
-`ssh mynode` session; its prompt starts `ubuntu@instance-…`. The **laptop window** is a
-terminal on your own machine; its prompt is whatever your laptop shows. Every command
-block below is headed **Node window** or **Laptop window** — before you paste, check
-that the prompt matches. The rule: **the node does the work.** The laptop has two jobs
+*Set up the windows before you start.* 3a's tunnel is not needed in 3b: if it is still
+running, click into that window and press Ctrl-C, and it gets its prompt back. That is
+your **laptop window** — a terminal on your own machine, whose prompt is whatever your
+laptop shows. Next to it, open the **node window**: a new terminal, then `ssh mynode`, so
+that its prompt starts `ubuntu@instance-…`. Keep the two apart on screen for all of 3b.
+One more rule about windows: a window that is holding a tunnel (3a, and step 5 below) has
+no prompt and is never typed in — if you need a prompt, open another terminal rather than
+pressing Ctrl-C there, because Ctrl-C closes the tunnel. Every command block below is
+headed **Node window** or **Laptop window** — before you paste, check that the prompt
+matches. The rule: **the node does the work.** The laptop has two jobs
 only: relay one copy of the kit folder to the node (step 1, which says why a relay is
 needed at all), and later hold a tunnel open (step 5). After step 1 the kit exists in
 two places — the repo's copy on the laptop,
@@ -415,8 +422,9 @@ logs --tail 20 open-webui` shows what it is doing meanwhile. MEASURE[webui-image
 image size and the pull time.
 
 **5. Open a tunnel to it.** The same trick as 3a with port `3000`. This is the laptop's
-second job, and the window then stays busy holding the tunnel for as long as you use the
-page.
+second job, and from here to the end of 3b the laptop window does nothing but hold this
+tunnel: everything you still type goes in the node window, and everything you look at is
+in the browser.
 
 **Laptop window:**
 
@@ -424,10 +432,12 @@ page.
 ssh -N -L 3000:127.0.0.1:3000 mynode
 ```
 
-**You know this worked when…** the window goes quiet with no prompt — `-N` means "no
-shell, just the tunnel" — and stays that way; Ctrl-C closes it when you are done. (If the
-laptop answers *Address already in use* instead, something of yours is already on 3000 —
-use `-L 3001:127.0.0.1:3000` and open `localhost:3001` below.)
+**You know this worked when…** the window goes quiet with no prompt. **It will look like
+it hung. It did not.** That is the tunnel; leave the window alone, and open another
+terminal if you ever need a laptop prompt while it runs — Ctrl-C here closes the tunnel,
+which you do only when you are done for the day. (If the laptop answers *Address already
+in use* instead, something of yours is already on 3000 — use `-L 3001:127.0.0.1:3000` and
+open `localhost:3001` below.)
 
 **Laptop browser:** `http://localhost:3000`.
 
