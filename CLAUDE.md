@@ -8,8 +8,10 @@ student in the course; possibly the instructor.
 
 The shared home for course materials and the index of student projects. Student
 projects themselves live in repos the students own on their own accounts — this repo
-only links to them via cards in `projects/`. The wiki holds step-by-step guides
-(cloud node setup, and more as the semester goes).
+only links to them via cards in `projects/`. Step-by-step guides live in `docs/`
+(cloud node setup, the self-hosted AI kit, and more as the semester goes) so that
+changes to them go through pull requests; the repo wiki exists but does not hold the
+guides.
 
 ## Norms you must uphold here
 
