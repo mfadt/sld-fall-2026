@@ -13,4 +13,4 @@ showcase is
 
 | Student (GitHub) | Project | Device |
 |---|---|---|
-| *(your row lands here via your Week 4 PR)* | | |
+| [@profcarroll](https://github.com/profcarroll) | [freracer](https://github.com/profcarroll/freracer) | Nokia N900 |
