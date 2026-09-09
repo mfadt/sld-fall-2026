@@ -2,6 +2,14 @@
 
 **Week 12 preparation · PSAM 5600 B, Fall 2026**
 
+> **⚠️ Two findings below expired on 2026-09-09.** Re-measured on the same Ollama
+> version (0.33.2): the context window is **262,144**, not 8,192, and
+> `qwen3-coder:30b-a3b` **does** emit parseable tool calls (4/4). That closes
+> `MEASURE[coder-30b-tools]` in §1 with the opposite answer, and it undercuts §2's
+> token-budget argument and therefore §3's "no MCP" conclusion, both of which assume
+> an 8k window. §4 and §5 still stand. See
+> [`docs/node-delegation.md`](node-delegation.md) §0 before teaching from §§1–3.
+
 <!--
 STATUS: findings from a demo-node run on 2026-09-07/08, not yet a student guide.
 The kit is examples/week12-node-agent/. Written in the same spirit as
