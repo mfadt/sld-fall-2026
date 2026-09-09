@@ -2,6 +2,12 @@
 
 **Week 13 follow-up · PSAM 5600 B, Fall 2026**
 
+> *"In anger" is a British idiom meaning "on real work, for real stakes" — as opposed to
+> in testing or rehearsal. It comes from military usage: a weapon *fired in anger* was
+> fired in actual combat rather than on the practice range. Nobody is cross. Everything
+> before this document was measured on fixtures written for the purpose; this is the
+> first time the toolkit was pointed at a real job in somebody else's repository.*
+
 <!--
 STATUS: one real task, run 2026-09-09 against mercurious/etk at 9387089. Not yet a
 student guide. Raw traces, diffs and usage JSON: examples/week13-delegation/exp/in-anger/.
