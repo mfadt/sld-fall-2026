@@ -107,16 +107,18 @@ EXEC_SYS = """You are a coding assistant carrying out one small, precisely speci
 - After changing code, run the test named in the task to prove the change worked.
 - When the test passes, say so in one sentence and make no further tool calls."""
 
+# Wording matters more than model size here: this phrasing scored 15/20 against
+# 9/20 for a near-identical one differing in two words ("the change"/"Does it" vs
+# "the diff"/"Does the diff"), same model, same diffs, temperature 0. See
+# exp/prompt_ab.json. Do not reword without re-running that A/B.
 REVIEW_SYS = """You are reviewing another model's code change before a senior engineer sees it.
-
-You are given the task specification and the diff. You cannot run anything. Judge only:
-  1. Does the diff actually do what the specification asked?
+You are given the task specification and the change. You cannot run anything. Judge only:
+  1. Does it actually do what the specification asked?
   2. Did it break or change behaviour the specification said to keep?
   3. Is there an obvious bug -- wrong boundary, wrong operator, unhandled case?
-
-Be sceptical. A diff that looks plausible but misses a stated requirement must be vetoed.
-Reply with ONE JSON object and nothing else, in exactly this form:
-{"verdict":"endorse","reason":"<one sentence>"}  or  {"verdict":"veto","reason":"<one sentence>"}"""
+Be sceptical. A change that looks plausible but misses a stated requirement must be vetoed.
+Reply with ONE JSON object and nothing else:
+{"verdict":"endorse","reason":"<one sentence>"} or {"verdict":"veto","reason":"<one sentence>"}"""
 
 def call(model, msgs, tools=None, think=False, timeout=2400):
     body = {"model":model,"messages":msgs,"temperature":0,"stream":False,"keep_alive":"10m"}

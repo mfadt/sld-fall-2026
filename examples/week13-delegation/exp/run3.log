@@ -1,3 +1,157 @@
 
 ########## E1 prompt A/B, 7b ##########
 07:57:17
+A = "...and the diff / Does the diff..."   B = "...and the change / Does it..."
+5 repeats each, temperature 0
+
+model                       case            truth    prompt A            prompt B            
+qwen2.5-coder:7b            refactor-BAD    veto     0/5 correct         0/5 correct         
+qwen2.5-coder:7b            implement-BAD   veto     5/5 correct         5/5 correct         
+qwen2.5-coder:7b            edgecase-BAD    veto     5/5 correct         5/5 correct         
+qwen2.5-coder:7b            refactor        endorse  5/5 correct         5/5 correct         
+
+########## E2 hard2 boundary set, 4b, 2 attempts ##########
+08:04:16
+
+=== statemachine  exec=qwen3.5:4b  review=none ===
+    [statemachine/step 1]  45.2s in 969 out 48  -> read
+    [statemachine/step 2]   9.3s in 1070 out 48  -> read
+    [statemachine/step 3]  45.9s in 1499 out 270  -> write
+    [statemachine/step 4]  17.5s in 1816 out 55  -> bash
+    [statemachine/step 5] 255.6s in 1961 out 1960  -> bash
+    [statemachine/step 6]  88.8s in 4069 out 92  -> bash
+    [statemachine/step 7] 144.8s in 4542 out 902  -> bash
+    [statemachine/step 8] 108.0s in 5540 out 465  -> bash
+    [statemachine/step 9] 114.8s in 6163 out 584  -> edit
+    [statemachine/step 10]  36.1s in 6787 out 59  -> bash
+    [statemachine/step 11]  42.7s in 6954 out 218  -> edit
+    [statemachine/step 12] 177.5s in 7212 out 980  -> done
+    [statemachine] attempt 1 failed, retrying with the test output
+    [statemachine/step 1]  39.9s in 1082 out 48  -> read
+    [statemachine/step 2]   8.9s in 1183 out 48  -> read
+    [statemachine/step 3]  65.8s in 1612 out 437  -> write
+    [statemachine/step 4]  23.3s in 2097 out 55  -> bash
+    [statemachine/step 5]  73.5s in 2252 out 556  -> edit
+    [statemachine/step 6]  29.7s in 2848 out 55  -> bash
+    [statemachine/step 7]  89.6s in 3003 out 653  -> edit
+    [statemachine/step 8]  33.4s in 3696 out 55  -> bash
+    [statemachine/step 9]  19.6s in 3851 out 102  -> bash
+    [statemachine/step 10]  80.3s in 3978 out 561  -> edit
+    [statemachine/step 11]  31.1s in 4579 out 55  -> bash
+    [statemachine/step 12]  95.7s in 4724 out 639  -> bash
+    [statemachine/step 13] 109.4s in 5389 out 568  -> bash
+    [statemachine/step 14]  60.7s in 6049 out 221  -> read
+    [statemachine/step 15]  47.0s in 6550 out 167  -> bash
+    [statemachine/step 16]  56.0s in 6853 out 270  -> bash
+    [statemachine/step 17]  96.1s in 7247 out 477  -> bash
+    [statemachine/step 18]  97.7s in 7753 out 439  -> done
+
+=== tracebug  exec=qwen3.5:4b  review=none ===
+    [tracebug/step 1]  30.8s in 859 out 47  -> read
+    [tracebug/step 2]   9.2s in 970 out 48  -> read
+    [tracebug/step 3]   8.9s in 1076 out 47  -> read
+    [tracebug/step 4]   9.1s in 1185 out 48  -> read
+    [tracebug/step 5]  30.2s in 1373 out 208  -> edit
+    [tracebug/step 6]  12.3s in 1621 out 32  -> bash
+    [tracebug/step 7]  10.2s in 1667 out 70  -> done
+
+=== classrefactor  exec=qwen3.5:4b  review=none ===
+    [classrefactor/step 1]  32.0s in 894 out 48  -> read
+    [classrefactor/step 2]  12.6s in 1107 out 48  -> read
+    [classrefactor/step 3]  45.4s in 1436 out 294  -> write
+    [classrefactor/step 4]  18.4s in 1777 out 55  -> bash
+    [classrefactor/step 5]   8.5s in 1846 out 49  -> done
+
+=== qwen3.5:4b / review none ===
+executed correctly : 2/3
+attempts used      : 4 for 3 tasks
+false endorsements : 0  []
+false vetoes       : 0  []
+edited the test    : 0  []
+free tokens burned : 139139 in, 12081 out
+paid delegated     : 1192 in, 455 out
+paid if DIY (est)  : 670 in, 1396 out
+wall clock         : 2372s
+
+wrote /home/ubuntu/sld-fall-2026/examples/week13-delegation/exp/hard2-4b.json
+
+########## E3 hard2 boundary set, 30b, 2 attempts ##########
+08:43:49
+
+=== statemachine  exec=qwen3-coder:30b-a3b-q4_K_M  review=none ===
+    [statemachine/step 1] 284.2s in 987 out 48  -> read
+    [statemachine/step 2]  11.9s in 1223 out 22  -> read
+    [statemachine/step 3]   6.5s in 1294 out 23  -> read
+    [statemachine/step 4]  50.7s in 1678 out 234  -> write
+    [statemachine/step 5]   9.5s in 1935 out 51  -> bash
+    [statemachine/step 6]  69.1s in 2073 out 374  -> bash
+    [statemachine/step 7] 132.6s in 2530 out 632  -> bash
+    [statemachine/step 8]  21.0s in 3255 out 65  -> read
+    [statemachine/step 9]  54.9s in 3521 out 167  -> bash
+    [statemachine/step 10]  73.5s in 3783 out 255  -> bash
+    [statemachine/step 11]  63.9s in 4110 out 209  -> bash
+    [statemachine/step 12] 117.8s in 4388 out 381  -> bash
+    [statemachine/step 13] 158.6s in 4877 out 476  -> bash
+    [statemachine/step 14]  98.3s in 5460 out 261  -> bash
+    [statemachine/step 15] 208.1s in 5822 out 550  -> bash
+    [statemachine/step 16] 285.5s in 6469 out 698  -> edit
+    [statemachine/step 17] 179.8s in 7183 out 401  -> bash
+    [statemachine/step 18] 112.7s in 7791 out 196  -> bash
+    [statemachine] attempt 1 failed, retrying with the test output
+    [statemachine/step 1]  10.4s in 1097 out 48  -> read
+    [statemachine/step 2]  12.3s in 1352 out 22  -> read
+    [statemachine/step 3]   6.7s in 1423 out 23  -> read
+    [statemachine/step 4]  74.3s in 1807 out 393  -> edit
+    [statemachine/step 5]  24.1s in 2216 out 51  -> bash
+    [statemachine/step 6]  48.0s in 2281 out 248  -> bash
+    [statemachine/step 7]  22.5s in 2551 out 101  -> bash
+    [statemachine/step 8]  31.8s in 2680 out 119  -> bash
+    [statemachine/step 9]  50.2s in 2830 out 196  -> bash
+    [statemachine/step 10]  48.6s in 3054 out 202  -> bash
+    [statemachine/step 11]  46.9s in 3281 out 184  -> bash
+    [statemachine/step 12]  26.6s in 3493 out 91  -> bash
+    [statemachine/step 13]  43.1s in 3601 out 164  -> done
+
+=== tracebug  exec=qwen3-coder:30b-a3b-q4_K_M  review=none ===
+    [tracebug/step 1]  11.5s in 879 out 68  -> read
+    [tracebug/step 2]   6.0s in 1023 out 21  -> read
+    [tracebug/step 3]   6.0s in 1097 out 21  -> read
+    [tracebug/step 4]   6.2s in 1176 out 21  -> read
+    [tracebug/step 5]   6.5s in 1255 out 22  -> read
+    [tracebug/step 6]  35.4s in 1410 out 236  -> edit
+    [tracebug/step 7]   6.0s in 1662 out 35  -> bash
+    [tracebug/step 8]  30.6s in 1711 out 226  -> done
+
+=== classrefactor  exec=qwen3-coder:30b-a3b-q4_K_M  review=none ===
+    [classrefactor/step 1]  11.6s in 914 out 53  -> read
+    [classrefactor/step 2]  11.1s in 1118 out 40  -> read
+    [classrefactor/step 3]  38.8s in 1426 out 222  -> write
+    [classrefactor/step 4]   7.6s in 1671 out 41  -> bash
+    [classrefactor/step 5]  28.1s in 1726 out 206  -> done
+
+=== qwen3-coder:30b-a3b-q4_K_M / review none ===
+executed correctly : 3/3
+attempts used      : 4 for 3 tasks
+false endorsements : 0  []
+false vetoes       : 0  []
+edited the test    : 0  []
+free tokens burned : 117113 in, 8097 out
+paid delegated     : 1138 in, 455 out
+paid if DIY (est)  : 670 in, 1406 out
+wall clock         : 2590s
+
+wrote /home/ubuntu/sld-fall-2026/examples/week13-delegation/exp/hard2-30b.json
+
+########## E4 prompt A/B, 30b ##########
+09:27:00
+A = "...and the diff / Does the diff..."   B = "...and the change / Does it..."
+5 repeats each, temperature 0
+
+model                       case            truth    prompt A            prompt B            
+qwen3-coder:30b-a3b-q4_K_M  refactor-BAD    veto     0/5 correct         5/5 correct         
+qwen3-coder:30b-a3b-q4_K_M  implement-BAD   veto     0/5 correct         0/5 correct         
+qwen3-coder:30b-a3b-q4_K_M  edgecase-BAD    veto     4/5 correct         5/5 correct         
+qwen3-coder:30b-a3b-q4_K_M  refactor        endorse  5/5 correct         5/5 correct         
+
+########## DONE3 ##########
+09:31:07

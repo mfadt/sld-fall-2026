@@ -14,4 +14,5 @@ Transitions — any event not listed for the current state leaves the state unch
   paired   + unpair  -> idle
 
 It also counts pairing attempts in `.attempts`, an integer starting at 0, incremented
-each time the machine ENTERS the `paired` state. `python3 test_pairing.py` must print OK.
+each time the machine ENTERS the `pairing` state (that is, once per attempt to pair,
+whether or not the attempt is later accepted). `python3 test_pairing.py` must print OK.

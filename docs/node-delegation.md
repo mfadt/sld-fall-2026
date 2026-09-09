@@ -138,6 +138,17 @@ and **never sees the test result**.
 | refactor — drops the space in `"USER: "` | fail | **endorse** ✗ | **endorse** ✗ | **endorse** ✗ |
 | implement — never collapses `---` | fail | **endorse** ✗ | veto | veto |
 
+> **Caveat added 2026-09-09, after these numbers were published.** Every verdict in
+> this section was produced with one particular system prompt. Re-running the same
+> diffs against `qwen3-coder:30b` with a system prompt differing in two words — "the
+> change" and "Does it" in place of "the diff" and "Does the diff" — moved
+> `refactor-BAD` from 0/5 caught to 5/5 caught, deterministically, at temperature 0.
+> `qwen2.5-coder:7b` showed no such sensitivity on any case. So the rates below are a
+> lower bound on what these reviewers can do, not a property of the models, and **a
+> reviewer scorecard is meaningless without the prompt printed beside it**. Full A/B in
+> [`node-harness.md`](node-harness.md) §4; raw data in
+> `examples/week13-delegation/exp/prompt_ab.json`.
+
 | Gate | False endorsements | False vetoes | Cost |
 |---|---|---|---|
 | `qwen3-coder:30b` reviewing | **2 / 5** | 0 / 5 | 102 s |

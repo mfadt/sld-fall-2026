@@ -55,6 +55,6 @@ def main():
             agree = cnt[truth(c)]
             print(f"{m:<28}{c:<16}{truth(c):<9}{str(dict(cnt)):<34}{stable}  ({agree}/{n} correct)", flush=True)
             out.append({"model":m,"case":c,"truth":truth(c),"verdicts":vs,"stable":stable=="yes"})
-            json.dump(out,open("exp/review_variance.json","w"),indent=1)
+            json.dump(out,open(f"exp/review_variance-{model.replace(':','_').replace('/','_')}.json","w"),indent=1)
 
 if __name__=="__main__": main()

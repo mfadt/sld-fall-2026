@@ -1,0 +1,9 @@
+
+########## F1 delegate.py end to end on a scratch repo it has never seen ##########
+09:31:09
+delegate: working tree is not clean. The diff would mix your changes with the
+node's, and you would not be able to tell them apart. Commit, stash, or pass --dirty.
+DELEGATE_EXIT=0
+
+########## DONE4 ##########
+09:31:09

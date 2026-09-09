@@ -68,6 +68,6 @@ def main():
             ok=lambda cc: f"{cc[truth(c)]}/{n} correct"
             print(f"{m:<28}{c:<16}{truth(c):<9}{ok(ca):<20}{ok(cb):<20}", flush=True)
             out.append({"model":m,"case":c,"truth":truth(c),"A":va,"B":vb})
-            json.dump(out,open("exp/prompt_ab.json","w"),indent=1)
+            json.dump(out,open(f"exp/prompt_ab-{m.replace(':','_').replace('/','_')}.json","w"),indent=1)
 
 if __name__=="__main__": main()

@@ -108,6 +108,10 @@ EXEC_SYS = """You are carrying out one small, precisely specified coding task in
 - Run the test command you were given, and keep working until it passes.
 - When it passes, say so in one sentence and make no further tool calls."""
 
+# NOTE: this prompt asks a different question from the one A/B-tested in
+# exp/prompt_ab.json (that one judged correctness; this one judges scope). It uses the
+# same "change" phrasing that won there, but its own wording has NOT been measured.
+# MEASURE[review-prompt-scope]: A/B this one too before trusting its verdicts.
 REVIEW_SYS = """You are reviewing a code change before a senior engineer sees it. The change
 already passes its test, so do not comment on whether it works. Judge only what a test
 cannot see: did it change more than it was asked to, delete anything, hard-code a value
@@ -126,6 +130,31 @@ def call(base, model, msgs, tools=None, timeout=3600):
     m = o["choices"][0]["message"]; u = o.get("usage",{})
     return m, u.get("prompt_tokens",0), u.get("completion_tokens",0), time.time()-t0
 
+def snapshot_tests(test_cmd):
+    """Contents of every real file named in the test command, keyed by real path.
+
+    Resolving to actual files matters: matching basenames as substrings of the command
+    reports "logparse.py" as the test when the command runs "tests/test_logparse.py",
+    which flags every correct fix as tampering. That bug shipped and was only caught by
+    running the tool end to end.
+    """
+    snap = {}
+    for tok in re.split(r"[\s;|&<>]+", test_cmd):
+        tok = tok.strip("\"'")
+        if tok and os.path.isfile(tok):
+            try: snap[os.path.realpath(tok)] = open(tok, "rb").read()
+            except OSError: pass
+    return snap
+
+def tests_changed(snap):
+    """Paths from the snapshot whose bytes differ now (or that vanished)."""
+    out = []
+    for path, before in snap.items():
+        try: now = open(path, "rb").read()
+        except OSError: now = None
+        if now != before: out.append(path)
+    return out
+
 def git(args, cwd="."):
     p = subprocess.run(["git"]+args, capture_output=True, text=True, cwd=cwd, env=ENV)
     return p.returncode, p.stdout.strip()
@@ -139,6 +168,10 @@ def main():
     ap.add_argument("--base", default=BASE_DEFAULT)
     ap.add_argument("--attempts", type=int, default=2)
     ap.add_argument("--max-steps", type=int, default=14)
+    ap.add_argument("--budget", type=int, default=900,
+                    help="Give up after this many seconds. A task whose spec and test "
+                         "disagree looks exactly like a hard task and will burn the "
+                         "whole afternoon; 0 disables the cap.")
     ap.add_argument("--cwd", default=".")
     ap.add_argument("--json", action="store_true", help="Emit the packet as JSON.")
     ap.add_argument("--dirty", action="store_true", help="Allow starting from an unclean tree.")
@@ -156,6 +189,16 @@ def main():
               "node's, and you would not be able to tell them apart. Commit, stash, or pass --dirty.",
               file=sys.stderr); sys.exit(3)
 
+    # Which files ARE the test? Resolve them to real paths and snapshot their contents.
+    # Matching basenames against the test command as substrings is not good enough:
+    # "logparse.py" is a substring of "tests/test_logparse.py", so a correct edit to the
+    # source was reported as tampering with the test. Found end to end; the unit tests
+    # and the guard-rail tests both missed it.
+    test_paths = snapshot_tests(a.test)
+    if not test_paths:
+        print("delegate: warning -- could not identify a test file in the --test command, "
+              "so tampering cannot be detected. Check the diff yourself.", file=sys.stderr)
+
     # The test is the gate. Establish that it fails now, or we cannot claim it was fixed.
     rc_before, out_before = sh(a.test)
     print(f"[test before] exit={rc_before}", file=sys.stderr)
@@ -165,6 +208,7 @@ def main():
 
     tools = [sp for _, sp in TOOLS.values()]
     tin = tout = 0; steps = 0; t0 = time.time(); feedback = None; attempt = 0
+    budget_hit = False
     rc_after, out_after = rc_before, out_before
     while attempt < a.attempts:
         attempt += 1
@@ -179,6 +223,12 @@ def main():
                     "Read the code before editing this time.")
         msgs = [{"role":"system","content":EXEC_SYS},{"role":"user","content":ask}]
         for step in range(1, a.max_steps+1):
+            if a.budget and (time.time()-t0) > a.budget:
+                print(f"[budget] {a.budget}s exhausted; stopping. If the task looks easy, "
+                      "check that your test agrees with your prompt -- a contradiction "
+                      "between them is indistinguishable from a hard task.", file=sys.stderr)
+                budget_hit = True
+                break
             steps += 1
             try: m, pi, po, dt = call(a.base, a.model, msgs, tools)
             except Exception as e:
@@ -201,16 +251,16 @@ def main():
                 except Exception as e: res = f"ERROR: {e}"
                 msgs.append({"role":"tool","tool_call_id":c.get("id","call"),"content":str(res)})
         rc_after, out_after = sh(a.test)
-        if rc_after == 0: break
+        if rc_after == 0 or budget_hit: break
         feedback = out_after[-500:]
         print(f"[a{attempt}] test still failing", file=sys.stderr)
 
     _, diff = git(["diff"])
     _, diffstat = git(["diff","--stat"])
-    tampered = False
-    for f in re.findall(r"^\+\+\+ b/(.+)$", diff, re.M):
-        if os.path.basename(f) in a.test or f in a.test:
-            tampered = True
+    changed = tests_changed(test_paths)
+    tampered = bool(changed)
+    for path in changed:
+        print(f"[tamper] {path} changed during the run", file=sys.stderr)
     passed = rc_after == 0 and not tampered
 
     verdict = reason = None
@@ -227,6 +277,7 @@ def main():
 
     secs = time.time()-t0
     packet = {"task":a.task,"test":a.test,"passed":passed,"tampered":tampered,
+              "budget_exhausted":budget_hit,
               "attempts_used":attempt,"steps":steps,"seconds":round(secs,1),
               "node_tokens_in":tin,"node_tokens_out":tout,"model":a.model,
               "diffstat":diffstat,"diff":diff,
@@ -237,6 +288,8 @@ def main():
     else:
         print(f"=== {'PASS' if passed else 'FAIL'}  {a.test}")
         if tampered: print("!!! the executor modified the test file; treat this as a failure")
+        if budget_hit: print(f"!!! gave up after the {a.budget}s budget -- check whether your "
+                             "test actually agrees with your prompt")
         print(f"=== {attempt} attempt(s), {steps} steps, {secs:.0f}s, "
               f"{tin} node tokens in / {tout} out  [{a.model}]")
         if verdict: print(f"=== peer review ({a.review_model}): {verdict} -- {reason}")

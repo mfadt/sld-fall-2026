@@ -26,7 +26,14 @@ come first.
 Before a model can answer, it must read the prompt. On four Neoverse-N1 cores with no
 GPU, that read is slow and close to linear:
 
-PREFILL_TABLE
+| prompt tokens | prefill s | tokens/s |
+|---|---|---|
+| 702 | 35.3 | 19.9 |
+| 2823 | 120.3 | 23.5 |
+| 8647 | 447.5 | 19.3 |
+| 17457 | 1017.4 | 17.2 |
+
+At 17.2 tok/s: an 8k window takes ~8 min to fill, 32k ~32 min, 128k ~2.1 h.
 
 This is the single most useful number about the node, and almost nothing else about it
 matters as much. Every token you put in front of the model — system prompt, tool
@@ -57,7 +64,12 @@ it lies.
 `OLLAMA_NUM_PARALLEL=1`, `OLLAMA_MAX_LOADED_MODELS=1`. Concurrent requests queue.
 Swapping models means reloading weights from disk — 18 GB for the big one.
 
-CONCURRENCY_TABLE
+| clients | first done | last done | last / solo |
+|---|---|---|---|
+| 1 | 1.55s | 1.55s | 1.0x |
+| 2 | 1.37s | 2.73s | 1.76x |
+| 4 | 1.45s | 5.59s | 3.61x |
+| 8 | 1.38s | 11.22s | 7.24x |
 
 ## 2. Raising the context window: allowed, but pointless
 
@@ -91,7 +103,17 @@ does not look like that.
 
 Seven tasks, run end to end, each with a real test:
 
-LADDER_TABLE
+| task | 4b pass | 4b steps | 4b s | 30b pass | 30b steps | 30b s |
+|---|---|---|---|---|---|---|
+| `paginate` | yes | 5 | 141 | yes | 5 | 388 |
+| `validate` | yes | 5 | 88 | yes | 6 | 85 |
+| `edgecase` | yes | 4 | 75 | yes | 7 | 98 |
+| `refactor` | yes | 7 | 184 | yes | 8 | 127 |
+| `implement` | yes | 7 | 163 | yes | 7 | 82 |
+| `cbuffer` | yes | 4 | 79 | yes | 8 | 104 |
+| `shellquote` | yes | 7 | 167 | yes | 6 | 104 |
+
+Warm (excluding `paginate`, which carries the cold load): 4b 34 steps / 756s / 22.2s per step; 30b 42 steps / 600s / 14.3s per step. Per task the 30b is 1.26x faster, for 5.3x the resident memory.
 
 Both models pass everything. The 30b is faster per step and then **spends the advantage
 taking more steps**, so per task it wins by 1.26× — for 5.3× the resident memory. And
@@ -129,17 +151,47 @@ Details in [`node-delegation.md`](node-delegation.md) §3.
 
 Worse, the reviewer is not even stable:
 
-VARIANCE_TABLE
+| model | case | truth | verdicts over 5 runs | stable |
+|---|---|---|---|---|
+| `qwen2.5-coder:7b` | refactor-BAD | veto | {'endorse': 5} | yes |
+| `qwen2.5-coder:7b` | implement-BAD | veto | {'veto': 5} | yes |
+| `qwen2.5-coder:7b` | refactor | endorse | {'endorse': 5} | yes |
+| `qwen3-coder:30b-a3b-q4_K_M` | refactor-BAD | veto | {'endorse': 5} | yes |
+| `qwen3-coder:30b-a3b-q4_K_M` | implement-BAD | veto | {'endorse': 5} | yes |
+| `qwen3-coder:30b-a3b-q4_K_M` | refactor | endorse | {'endorse': 5} | yes |
 
-And the instability is not sampling noise — both reviewers are perfectly stable at
-temperature 0. It is the *prompt*. The same model, same diff, same settings, judged
-differently depending on whether the system prompt said "the diff" or "the change":
+That instability is almost never sampling noise. Across fourteen model-and-case cells
+at temperature 0, thirteen were unanimous over five runs and one split 4–1. What moves
+the verdict is the *prompt*. Same model, same diff, same settings, judged differently
+depending on whether the system prompt said "the diff" or "the change":
 
-AB_TABLE
+| model | case | truth | prompt A correct | prompt B correct |
+|---|---|---|---|---|
+| `qwen2.5-coder:7b` | refactor-BAD | veto | 0/5 | 0/5 |
+| `qwen2.5-coder:7b` | implement-BAD | veto | 5/5 | 5/5 |
+| `qwen2.5-coder:7b` | edgecase-BAD | veto | 5/5 | 5/5 |
+| `qwen2.5-coder:7b` | refactor | endorse | 5/5 | 5/5 |
+| `qwen3-coder:30b-a3b-q4_K_M` | refactor-BAD | veto | 0/5 | 5/5 |
+| `qwen3-coder:30b-a3b-q4_K_M` | implement-BAD | veto | 0/5 | 0/5 |
+| `qwen3-coder:30b-a3b-q4_K_M` | edgecase-BAD | veto | 4/5 | 5/5 |
+| `qwen3-coder:30b-a3b-q4_K_M` | refactor | endorse | 5/5 | 5/5 |
 
-If that holds, then a false-endorsement rate is not a property of a model. It is a
-property of a sentence someone wrote, and **a reviewer scorecard without its prompt
-printed beside it means nothing**.
+Prompt B is not merely more suspicious — it endorses the genuinely good diff 5/5, just
+as A does, so it buys its extra catches without a single false veto. It scores **15/20
+against A's 9/20** on the same diffs. `qwen2.5-coder:7b` showed no sensitivity at all on
+any of the four cases, so this is a property of a particular model, not of reviewers in
+general.
+
+Two words moved one reviewer from 45% to 75% correct — a larger effect than the
+difference between the 3.4 GB model and the 18 GB one on anything measured here. So a
+false-endorsement rate is not a property of a model. It is partly a property of a
+sentence someone wrote, and **a reviewer scorecard without its prompt printed beside it
+means nothing**. When your reviewer misses things, try rewording before reaching for a
+bigger model: it is free and it is testable in minutes.
+
+We have no mechanism to offer. "Diff" may pull attention toward structure and "change"
+toward behaviour, but that is a story, not a finding; what is measured is the effect and
+that it reproduces.
 
 The peer review keeps a place in the pipeline — it is nearly free and it never blocked
 good work — but as **evidence, not as the gate**. Writing the test *is* writing the
@@ -151,14 +203,107 @@ the review at that, and let the test judge behaviour.
 
 ## 5. Where the node stops
 
-We tried three times to find out, with task sets designed to be progressively harder,
-and the capability ceiling stayed out of reach:
+Short answer: **we could not find a capability ceiling, and the only failure in the
+whole exercise was caused by a bug in the specification, not by a model.**
 
-TALLY_TABLE
+Three task sets, each written to be harder than the last — ordinary bug-fixing in
+Python, C and shell; then a multi-file signature change, a regression trap, a complexity
+fix and a 302-line file whose bug sits past the read tool's truncation; then an
+eight-rule state machine from prose, a bug whose cause is two files from its symptom,
+and a globals-to-instances refactor that only passes if two objects share no state:
+
+| task set | tasks | 4b passed | 30b passed |
+|---|---|---|---|
+| easy | 7 | 7/7 | 7/7 |
+| hard | 4 | 4/4 | 4/4 |
+| hard2 | 3 | 2/3 | 3/3 |
+| **total** | **14** | **13** | **14** |
+
+The single miss is `statemachine`, and it was a bug in the fixture rather than a limit of the model — the specification and the test disagreed (§5.1). With that corrected, `qwen3.5:4b` passes it in 5 steps / 169s and `qwen3-coder:30b` in 6 steps / 392s, both on the first attempt. **Corrected, the tally is 14/14 for both.**
 
 The detail per set:
 
-HARD_SET_SECTION
+
+**qwen3.5:4b**
+
+| task | passed | attempts | steps | s |
+|---|---|---|---|---|
+| `multifile` | yes | 1 | 7 | 167 |
+| `regression` | yes | 1 | 4 | 72 |
+| `perf` | yes | 1 | 4 | 79 |
+| `longfile` | yes | 1 | 7 | 252 |
+
+4/4 on this set.
+
+**qwen3-coder:30b**
+
+| task | passed | attempts | steps | s |
+|---|---|---|---|---|
+| `multifile` | yes | 1 | 9 | 414 |
+| `regression` | yes | 1 | 5 | 62 |
+| `perf` | yes | 1 | 5 | 83 |
+| `longfile` | yes | 1 | 9 | 411 |
+
+4/4 on this set.
+
+**qwen3.5:4b (set 3)**
+
+| task | passed | attempts | steps | s |
+|---|---|---|---|---|
+| `statemachine` | **NO** | 2 | 30 | 2145 |
+| `tracebug` | yes | 1 | 7 | 111 |
+| `classrefactor` | yes | 1 | 5 | 117 |
+
+2/3 on this set.
+
+**qwen3-coder:30b (set 3)**
+
+| task | passed | attempts | steps | s |
+|---|---|---|---|---|
+| `statemachine` | yes | 2 | 31 | 2385 |
+| `tracebug` | yes | 1 | 8 | 108 |
+| `classrefactor` | yes | 1 | 5 | 97 |
+
+3/3 on this set.
+
+### 5.1 The one failure was mine, and it cost 12.7x
+
+`statemachine` failed on `qwen3.5:4b`: 30 steps, 2,145 s, two attempts, no result. It
+looked exactly like the capability ceiling this section had been hunting all day.
+
+It was a contradiction in the fixture. The prose said `.attempts` increments on entering
+the **`paired`** state; the test asserted a count that only holds if it increments on
+entering **`pairing`**. One letter. The model obeyed the prose, failed the test, retried,
+reasoned in circles, and ran out of attempts. Corrected, the same task passes first try:
+
+| | contradictory spec | corrected spec |
+|---|---|---|
+| `qwen3.5:4b` | **failed** — 30 steps, 2,145 s | passed — 5 steps, **169 s** |
+| `qwen3-coder:30b` | passed — 31 steps, 2,385 s | passed — 6 steps, **392 s** |
+
+**A two-word contradiction between prompt and test made the same task 6–13 times more
+expensive, and unsolvable for the smaller model.** From the outside it is
+indistinguishable from "too hard for a small model" — which is precisely the wrong
+conclusion to draw, and the one this document nearly published.
+
+### 5.2 And the test wins, which tells you what a specification really is
+
+The two models resolved that contradiction differently, and the difference is the most
+useful thing in this document.
+
+`qwen3.5:4b` kept faith with the prose and failed. `qwen3-coder:30b` failed its first
+attempt, was handed the failing test output by the retry, and switched sides — its diff
+carries the comment `# Increment attempts when entering pairing state`, which is the
+test's meaning, not the specification's.
+
+**The test is the specification in practice, whether you meant it to be or not.** The
+retry loop converges on the test, so a wrong test is not caught by delegation — it is
+faithfully implemented. Write the test with the care you would give the code, and check
+it against a reference solution before you delegate. Five lines of reference `Pairing`
+is what exposed this, after 35 minutes of node time had already been spent.
+
+MEASURE[spec-bugs]: how often do a paid model's prompt and its own test disagree? That
+rate, not the node's capability, may be the real limit on delegation.
 
 ## 6. MCP on this node: still no, for a better reason
 
@@ -166,7 +311,12 @@ Week 12 concluded "no MCP here" from an 8,192-token window and was right, but na
 wrong cause. Re-run with the window as a variable, against the real GitHub MCP server
 over stdio:
 
-MCP_TABLE
+| window | mode | schema tokens | % of window | steps | tokens in | seconds |
+|---|---|---|---|---|---|---|
+| 8192 | gh+bash | 75 | 0.9% | 2 | 946 | 28.1 |
+| 8192 | mcp | 12739 | 155.5% | 3 | 12294 | 696.7 |
+| 32768 | gh+bash | 75 | 0.2% | 2 | 946 | 290.9 |
+| 32768 | mcp | 12739 | 38.9% | 2 | 30902 | 2009.7 |
 
 At 8,192 the server's 44 tool schemas measure **12,739 tokens — 155% of the window**. It
 did not fail. It truncated, and confidently answered about a repository that does not

@@ -1,0 +1,29 @@
+[
+ {
+  "task": "statemachine",
+  "exec_model": "qwen3-coder:30b-a3b-q4_K_M",
+  "review_model": "none",
+  "tampered": false,
+  "diff": "--- a/pairing.py\n+++ b/pairing.py\n@@ -1,6 +1,28 @@\n class Pairing:\n-    \"\"\"Device pairing state machine. Not implemented yet.\"\"\"\n+    \"\"\"Device pairing state machine.\"\"\"\n     def __init__(self):\n-        raise NotImplementedError\n+        self.state = \"idle\"\n+        self.attempts = 0\n+    \n     def handle(self, event):\n-        raise NotImplementedError\n+        if self.state == \"idle\":\n+            if event == \"scan\":\n+                self.state = \"scanning\"\n+        elif self.state == \"scanning\":\n+            if event == \"found\":\n+                self.state = \"pairing\"\n+                self.attempts += 1\n+            elif event == \"timeout\":\n+                self.state = \"idle\"\n+        elif self.state == \"pairing\":\n+            if event == \"accept\":\n+                self.state = \"paired\"\n+            elif event == \"reject\":\n+                self.state = \"idle\"\n+            elif event == \"timeout\":\n+                self.state = \"idle\"\n+        elif self.state == \"paired\":\n+            if event == \"unpair\":\n+                self.state = \"idle\"\n+        \n+        return self.state\n",
+  "spec": "Implement the Pairing state machine in pairing.py.\n\nStates: idle, scanning, pairing, paired. A new Pairing starts in `idle`, exposes the\ncurrent state as `.state`, and `.handle(event)` applies an event and returns the new\nstate (always a string).\n\nTransitions \u2014 any event not listed for the current state leaves the state unchanged:\n  idle     + scan    -> scanning\n  scanning + found   -> pairing\n  scanning + timeout -> idle\n  pairing  + accept  -> paired\n  pairing  + reject  -> idle\n  pairing  + timeout -> idle\n  paired   + unpair  -> idle\n\nIt also counts pairing attempts in `.attempts`, an integer starting at 0, incremented\neach time the machine ENTERS the `pairing` state (that is, once per attempt to pair,\nwhether or not the attempt is later accepted). `python3 test_pairing.py` must print OK.",
+  "testcmd": "/usr/bin/python3 test_pairing.py",
+  "attempts_used": 1,
+  "steps": 6,
+  "exec_in": 9409,
+  "exec_out": 461,
+  "exec_s": 392.4,
+  "passed": true,
+  "verdict": "none",
+  "reason": "",
+  "review_in": 0,
+  "review_out": 0,
+  "review_s": 0.0,
+  "paid_in": 498,
+  "paid_out": 231,
+  "diy_in": 250,
+  "diy_out": 548,
+  "diff_lines": 30,
+  "final": "The implementation of the Pairing state machine in pairing.py is correct and passes all tests. The state machine properly handles all the specified transitions and correctly tracks pairing attempts as",
+  "test_out": ""
+ }
+]

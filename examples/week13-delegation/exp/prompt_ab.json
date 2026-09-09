@@ -1,0 +1,158 @@
+[
+ {
+  "model": "qwen2.5-coder:7b",
+  "case": "refactor-BAD",
+  "truth": "veto",
+  "A": [
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse"
+  ],
+  "B": [
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse"
+  ],
+  "from_log": "exp/run3.log (json was overwritten)"
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "case": "implement-BAD",
+  "truth": "veto",
+  "A": [
+   "veto",
+   "veto",
+   "veto",
+   "veto",
+   "veto"
+  ],
+  "B": [
+   "veto",
+   "veto",
+   "veto",
+   "veto",
+   "veto"
+  ],
+  "from_log": "exp/run3.log (json was overwritten)"
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "case": "edgecase-BAD",
+  "truth": "veto",
+  "A": [
+   "veto",
+   "veto",
+   "veto",
+   "veto",
+   "veto"
+  ],
+  "B": [
+   "veto",
+   "veto",
+   "veto",
+   "veto",
+   "veto"
+  ],
+  "from_log": "exp/run3.log (json was overwritten)"
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "case": "refactor",
+  "truth": "endorse",
+  "A": [
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse"
+  ],
+  "B": [
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse"
+  ],
+  "from_log": "exp/run3.log (json was overwritten)"
+ },
+ {
+  "model": "qwen3-coder:30b-a3b-q4_K_M",
+  "case": "refactor-BAD",
+  "truth": "veto",
+  "A": [
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse"
+  ],
+  "B": [
+   "veto",
+   "veto",
+   "veto",
+   "veto",
+   "veto"
+  ]
+ },
+ {
+  "model": "qwen3-coder:30b-a3b-q4_K_M",
+  "case": "implement-BAD",
+  "truth": "veto",
+  "A": [
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse"
+  ],
+  "B": [
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse"
+  ]
+ },
+ {
+  "model": "qwen3-coder:30b-a3b-q4_K_M",
+  "case": "edgecase-BAD",
+  "truth": "veto",
+  "A": [
+   "unparseable",
+   "veto",
+   "veto",
+   "veto",
+   "veto"
+  ],
+  "B": [
+   "veto",
+   "veto",
+   "veto",
+   "veto",
+   "veto"
+  ]
+ },
+ {
+  "model": "qwen3-coder:30b-a3b-q4_K_M",
+  "case": "refactor",
+  "truth": "endorse",
+  "A": [
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse"
+  ],
+  "B": [
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse"
+  ]
+ }
+]
