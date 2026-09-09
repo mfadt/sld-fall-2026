@@ -33,24 +33,49 @@ Short answer: **the executing half works better than expected, and the reviewing
 does not work well enough to rely on.** The fix is not a bigger model. It is moving one
 artefact — the test — from the free side of the line to the paid side.
 
-## 0. Two findings from Week 12 have expired
-
-Before anything else, `docs/node-coding-assistant.md` needs correcting. Both facts it
-is built on changed under it, on the same Ollama version:
+## 0. One finding from Week 12 expired; the other was misread
 
 | Week 12 said | Measured 2026-09-09, Ollama 0.33.2 |
 |---|---|
-| context window is **8,192** | **262,144** for the qwen3.5 family and qwen3-coder; `qwen3:8b` 40,960; `qwen2.5-coder:7b` 32,768 |
 | `qwen3-coder:30b-a3b` **cannot** emit parseable tool calls ([ollama#17276]) | **it can** — 4/4 correct tool calls, warm, with 2 tools offered |
 | the daily driver is `qwen3.5:4b` | the 4b costs 40–63 s per step; the 30b costs **2.6–7 s** |
+| the node's context window is **8,192** | **still 8,192** — but as configuration, not as a limit |
 
-Week 12 §2 argues that a fifty-tool MCP server eats 77% of the window. At 262k it eats
-2.4%. **The entire "no MCP" conclusion in §3 rests on a window that is thirty-two times
-bigger than we thought**, and should be re-run before it is taught.
+The first row is a clean expiry. §1 wrote down `MEASURE[coder-30b-tools]` and said that
+if the 30b started parsing, "the whole capability map changes." It started parsing. A
+finding with an expiry date that expired on schedule is the method working, and the
+daily driver for agentic work on this node is now the 30b.
 
-This is not an embarrassment — §1 wrote down `MEASURE[coder-30b-tools]` and said in as
-many words that if the 30b started parsing, "the whole capability map changes." It did.
-A finding with an expiry date on it, that expired on schedule, is the method working.
+**The third row is a correction to a correction, and it is the more useful lesson.**
+The first draft of this document announced that the window was really 262,144 and that
+Week 12 §2 was therefore wrong by a factor of thirty-two. That came from reading
+`.context_length` out of `/api/show`, which reports what the *model architecture*
+supports. It is not what the node hands out. The node hands out what its Ollama service
+unit tells it to:
+
+```
+$ systemctl show ollama --property=Environment
+Environment=... OLLAMA_NUM_PARALLEL=1 OLLAMA_MAX_LOADED_MODELS=1 OLLAMA_CONTEXT_LENGTH=8192
+```
+
+So Week 12's arithmetic was right: on this node, as configured, fifty MCP tools really
+do eat 77% of the window, and §3's "no MCP" conclusion holds **at this setting**. What
+§2 and §3 do not say is that 8,192 is a line someone typed. The models will take far
+more — `qwen3-coder:30b` and the qwen3.5 family 262,144, `qwen3:8b` 40,960,
+`qwen2.5-coder:7b` 32,768 — and the reason not to give it to them is RAM: the KV cache
+for a long window competes with the 18 GB the executor already occupies, on a 23 GB box
+with no swap.
+
+That reframes §3's question. It was never "is MCP too expensive?" It is **"what is a
+bigger context window worth, and what does it cost?"** — which is a measurement, not a
+verdict, and it is the one this node is interesting for.
+
+Two lessons for the class, and the second is the one worth the time:
+
+1. `/api/show` tells you what a model *can* do; `ollama ps` and your service unit tell
+   you what it *will* do. Quote the second.
+2. A number you did not configure is still a configuration. Before concluding that your
+   hardware forbids something, check whether you merely told it to.
 
 [ollama#17276]: https://github.com/ollama/ollama/issues/17276
 
@@ -198,6 +223,12 @@ first and all five reviews second costs **one** model swap instead of five.
   model asks. Scratch clones only.
 - **One user at a time** still holds, and now costs more: an 18 GB model is a bigger
   thing to be queueing behind.
+- **Everything here ran at `OLLAMA_CONTEXT_LENGTH=8192`**, the node's current setting.
+  Four tools fit comfortably; nothing here tests what happens near the ceiling.
+  MEASURE[context-knob]: raise the setting to 16k, 32k, 64k and measure the RAM the KV
+  cache takes with the 18 GB executor resident, the latency cost, and where the node
+  runs out. That number is what §3 of `node-coding-assistant.md` actually needs, and it
+  decides the MCP question rather than restating it.
 
 ## 7. What Week 13 gets from this
 
