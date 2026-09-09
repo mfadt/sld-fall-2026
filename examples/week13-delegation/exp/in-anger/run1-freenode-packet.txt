@@ -1,0 +1,40 @@
+=== FAIL  python3 /home/ubuntu/etk-quickupdate-test.py
+=== 2 attempt(s), 21 steps, 1255s, 94157 node tokens in / 2225 out  [qwen3.5:4b]
+
+install.sh | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/install.sh b/install.sh
+index 8e67c3d..0b2e82b 100755
+--- a/install.sh
++++ b/install.sh
+@@ -144,11 +144,13 @@ source ./scripts/env.sh
+ # reflash invalidates the rig's host key / authorized_keys).
+ RESTORE_STATE=0
+ DO_PAIR_ONLY=0
++QUICK_UPDATE=0
+ for arg in "$@"; do
+     case "$arg" in
+         --restore-state) RESTORE_STATE=1 ;;
+         --verbose|-v) ETK_VERBOSE=1 ;;
+         --pair) DO_PAIR_ONLY=1 ;;
++        --quick-update) QUICK_UPDATE=1 ;;
+         # --sync-mode=MODE overrides etk.conf's VAULT_SYNC for this run only
+         # (full|backup|off). See the Tier-A gates in Steps 2 & 4.
+         --sync-mode=*) VAULT_SYNC="${arg#*=}" ;;
+
+=== test output ===
+h parses (bash -n)
+  PASS  the `for arg in "$@"` parsing block is still present
+  PASS  parsing block contains no transport/destructive commands (audit before eval)
+  PASS  --quick-update sets QUICK_UPDATE=1
+  PASS  no flag leaves QUICK_UPDATE=0
+  PASS  --quick-update composes with --verbose
+  PASS  existing --pair still works and does not set quick mode
+  FAIL  STEP 2 vault pull is inside a QUICK_UPDATE guard
+         line 881 is not within any if-condition mentioning QUICK_UPDATE
+  PASS  STEP 3 push of /bin is NOT gated off by quick mode
+  FAIL  quick mode exits after the pushes and before STEP 4
+         no QUICK_UPDATE-guarded `exit` between line 983 (push) and 1025 (STEP 4)
+
+2 FAILED: STEP 2 vault pull is inside a QUICK_UPDATE guard; quick mode exits after the pushes and before STEP 4

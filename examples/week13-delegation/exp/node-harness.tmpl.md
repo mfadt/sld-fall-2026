@@ -273,9 +273,16 @@ review, and what it cost. Everything else goes to stderr.
 
 - **One run per cell, mostly.** Reviewer determinism was measured five times; nothing
   else was. MEASURE[variance]: repeat the ladder three times and quote a spread.
-- **The node was contended throughout** — load average around 4 on 4 cores, other
-  sessions live. Steps and tokens are stable; **treat every second here as an upper
-  bound**.
+- **The node was effectively dedicated.** An earlier draft of this document called it
+  "contended" and told you to read every second as an upper bound. That was wrong, and
+  the mistake is worth keeping: it came from reading a load average of ~4 on 4 cores as
+  contention without checking *which process produced it*. The process list from the same
+  moment shows `llama-server` at **385% CPU** and every other process — an editor, two
+  assistants, htop — summing to about 11%, under 3% of capacity. A load average of 4
+  during inference on a 4-core box is the benchmark working, not competition for it. The
+  operator confirmed the box was theirs alone for these runs. **The timings here are
+  therefore measurements, not pessimistic bounds** — which makes the ratios firmer than
+  originally claimed, though it changes no conclusion.
 - **The poisoned diffs were written by a large model**, not harvested from real
   small-model failures. Both executors passed everything on the easy set, so real
   negatives had to be manufactured. MEASURE[real-negatives] stays open.
@@ -285,6 +292,22 @@ review, and what it cost. Everything else goes to stderr.
 - **Nothing here tests a GPU node, a paid API, or a model outside the qwen family.**
 - **The blocklist is a guard, not a sandbox.** A model that wants around it can get
   around it. Scratch clones until you have watched it work.
+
+## 8.1 Since measured: one real task
+
+Everything above was measured on fixtures written for the purpose, and both executors
+passed all fourteen — a result you should distrust, because whoever writes the tasks also
+writes the tests. [`node-delegation-in-anger.md`](node-delegation-in-anger.md) runs the
+same tool against a 3,368-line installer in a repository with an owner. Three things it
+changed:
+
+- The first run failed, and **the harness was at fault, not the model** — context grew
+  monotonically until it hit the window. Compaction and a done-check fixed it; the same
+  model then passed the same task.
+- A paid-model control (Sonnet 5, 30x faster, 1M context) produced a structurally
+  identical diff **with the same critical omission**. The delta was speed, not quality.
+- The static gate that both diffs passed also passed a fix of mine that was structurally
+  wrong. "The test is the gate" holds only as far as the test reaches.
 
 ## 9. What Week 13 gets from this
 

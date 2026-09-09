@@ -130,6 +130,28 @@ def call(base, model, msgs, tools=None, timeout=3600):
     m = o["choices"][0]["message"]; u = o.get("usage",{})
     return m, u.get("prompt_tokens",0), u.get("completion_tokens",0), time.time()-t0
 
+def est_tokens(msgs):
+    return sum(len(str(m.get("content") or "")) for m in msgs) // 4 + 40 * len(msgs)
+
+def compact(msgs, limit):
+    """Elide the oldest tool output until the conversation fits.
+
+    The first run of this tool against a 3,368-line file failed for exactly one reason:
+    every grep and sed result stayed in the conversation forever, so the window filled
+    with stale search output before the work was finished, and the model then announced
+    it was done. The system prompt, the task, and recent results are what matter; a grep
+    from eleven steps ago is not.
+    """
+    elided = 0
+    for m in msgs:
+        if est_tokens(msgs) <= limit: break
+        if m.get("role") == "tool" and not str(m.get("content","")).startswith("[elided"):
+            if len(str(m.get("content",""))) > 120:
+                m["content"] = "[elided: an earlier tool result, dropped to stay inside the context window]"
+                elided += 1
+    return elided
+
+
 def snapshot_tests(test_cmd):
     """Contents of every real file named in the test command, keyed by real path.
 
@@ -168,6 +190,10 @@ def main():
     ap.add_argument("--base", default=BASE_DEFAULT)
     ap.add_argument("--attempts", type=int, default=2)
     ap.add_argument("--max-steps", type=int, default=14)
+    ap.add_argument("--context-limit", type=int, default=6500,
+                    help="Elide the oldest tool output once the conversation exceeds this "
+                         "many estimated tokens. Keep it below the node's window "
+                         "(OLLAMA_CONTEXT_LENGTH), because overflow there is silent.")
     ap.add_argument("--budget", type=int, default=900,
                     help="Give up after this many seconds. A task whose spec and test "
                          "disagree looks exactly like a hard task and will burn the "
@@ -208,7 +234,7 @@ def main():
 
     tools = [sp for _, sp in TOOLS.values()]
     tin = tout = 0; steps = 0; t0 = time.time(); feedback = None; attempt = 0
-    budget_hit = False
+    budget_hit = False; final = ""
     rc_after, out_after = rc_before, out_before
     while attempt < a.attempts:
         attempt += 1
@@ -230,6 +256,10 @@ def main():
                 budget_hit = True
                 break
             steps += 1
+            dropped = compact(msgs, a.context_limit)
+            if dropped:
+                print(f"[compact] elided {dropped} old tool result(s) "
+                      f"(~{est_tokens(msgs)} tok)", file=sys.stderr)
             try: m, pi, po, dt = call(a.base, a.model, msgs, tools)
             except Exception as e:
                 print(f"delegate: node unreachable at {a.base} ({str(e)[:80]})\n"
@@ -239,7 +269,23 @@ def main():
             calls = m.get("tool_calls") or []
             print(f"[a{attempt} step {step}] {dt:5.1f}s in {pi} out {po}"
                   + (f" -> {calls[0]['function']['name']}" if calls else " -> done"), file=sys.stderr)
-            if not calls: break
+            if not calls:
+                # It says it has finished. Check before believing it: on a multi-part
+                # task the first run declared done with two of four requirements
+                # untouched. Feeding the real test output back inside the same attempt
+                # keeps the work it got right, which a fresh attempt would throw away.
+                final = (m.get("content") or "").strip()
+                rc_now, out_now = sh(a.test)
+                if rc_now == 0: break
+                if step >= a.max_steps: break
+                print(f"[a{attempt} step {step}] claimed done, but the test still fails "
+                      f"-- handing it the output", file=sys.stderr)
+                msgs.append({"role":"assistant","content":final or "(done)"})
+                msgs.append({"role":"user","content":
+                    "The test does NOT pass yet. Its output is below. Some requirements are "
+                    "still unmet -- work out which, and finish them. Do not start over.\n\n"
+                    + out_now[-1200:]})
+                continue
             msgs.append({"role":"assistant","content":m.get("content") or "","tool_calls":calls})
             for c in calls:
                 name = c["function"]["name"]
@@ -277,7 +323,7 @@ def main():
 
     secs = time.time()-t0
     packet = {"task":a.task,"test":a.test,"passed":passed,"tampered":tampered,
-              "budget_exhausted":budget_hit,
+              "budget_exhausted":budget_hit,"executor_said":final[:400],
               "attempts_used":attempt,"steps":steps,"seconds":round(secs,1),
               "node_tokens_in":tin,"node_tokens_out":tout,"model":a.model,
               "diffstat":diffstat,"diff":diff,
@@ -293,6 +339,7 @@ def main():
         print(f"=== {attempt} attempt(s), {steps} steps, {secs:.0f}s, "
               f"{tin} node tokens in / {tout} out  [{a.model}]")
         if verdict: print(f"=== peer review ({a.review_model}): {verdict} -- {reason}")
+        if final and not passed: print(f"=== the executor said: {final[:300]}")
         print(f"\n{diffstat}\n\n{diff}")
         if not passed: print(f"\n=== test output ===\n{out_after[-800:]}")
     sys.exit(2 if tampered else (0 if passed else 1))
