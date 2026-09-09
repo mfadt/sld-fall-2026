@@ -224,9 +224,12 @@ first and all five reviews second costs **one** model swap instead of five.
   from real small-model failures. They may be harder or easier than the real thing.
   MEASURE[real-negatives]: collect diffs where the node's executor genuinely failed and
   re-score the reviewers on those.
-- **The node was contended.** Load average 4.08 on 4 cores throughout, with other
-  sessions running. Steps and tokens are stable; **treat every second in this document
-  as an upper bound**.
+- **The node was effectively dedicated, contrary to an earlier note here.** This
+  section previously said the node was contended and that seconds should be read as upper
+  bounds. Checking the process list rather than the load average: `llama-server` was at
+  385% CPU and everything else summed to ~11%, under 3% of capacity. A load average of 4
+  on 4 cores during inference is the work itself. The seconds are measurements. See
+  [`node-harness.md`](node-harness.md) §8.
 - **`refactor-BAD` is an unfixed blind spot.** Both reviewers miss whitespace-level
   behaviour changes. MEASURE[whitespace]: does showing the reviewer `git diff
   --word-diff` or the before/after output strings fix it?

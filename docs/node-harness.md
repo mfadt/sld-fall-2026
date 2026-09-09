@@ -364,9 +364,16 @@ review, and what it cost. Everything else goes to stderr.
 
 - **One run per cell, mostly.** Reviewer determinism was measured five times; nothing
   else was. MEASURE[variance]: repeat the ladder three times and quote a spread.
-- **The node was contended throughout** — load average around 4 on 4 cores, other
-  sessions live. Steps and tokens are stable; **treat every second here as an upper
-  bound**.
+- **The node was effectively dedicated.** An earlier draft of this document called it
+  "contended" and told you to read every second as an upper bound. That was wrong, and
+  the mistake is worth keeping: it came from reading a load average of ~4 on 4 cores as
+  contention without checking *which process produced it*. The process list from the same
+  moment shows `llama-server` at **385% CPU** and every other process — an editor, two
+  assistants, htop — summing to about 11%, under 3% of capacity. A load average of 4
+  during inference on a 4-core box is the benchmark working, not competition for it. The
+  operator confirmed the box was theirs alone for these runs. **The timings here are
+  therefore measurements, not pessimistic bounds** — which makes the ratios firmer than
+  originally claimed, though it changes no conclusion.
 - **The poisoned diffs were written by a large model**, not harvested from real
   small-model failures. Both executors passed everything on the easy set, so real
   negatives had to be manufactured. MEASURE[real-negatives] stays open.
