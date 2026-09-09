@@ -1,0 +1,134 @@
+
+########## D1 hard set, 30b (loaded last, so it goes first), 2 attempts ##########
+07:25:23
+
+=== multifile  exec=qwen3-coder:30b-a3b-q4_K_M  review=none ===
+    [multifile/step 1] 302.0s in 895 out 64  -> read
+    [multifile/step 2]   4.9s in 1022 out 21  -> read
+    [multifile/step 3]   6.8s in 1081 out 21  -> read
+    [multifile/step 4]   7.6s in 1148 out 38  -> read
+    [multifile/step 5]  33.4s in 1337 out 212  -> edit
+    [multifile/step 6]  22.5s in 1565 out 113  -> edit
+    [multifile/step 7]  16.4s in 1694 out 118  -> edit
+    [multifile/step 8]   7.3s in 1828 out 42  -> bash
+    [multifile/step 9]  13.4s in 1884 out 89  -> done
+
+=== regression  exec=qwen3-coder:30b-a3b-q4_K_M  review=none ===
+    [regression/step 1]  11.7s in 870 out 73  -> read
+    [regression/step 2]   6.9s in 988 out 35  -> read
+    [regression/step 3]  29.1s in 1225 out 179  -> edit
+    [regression/step 4]   5.8s in 1420 out 37  -> bash
+    [regression/step 5]   8.1s in 1471 out 59  -> done
+
+=== perf  exec=qwen3-coder:30b-a3b-q4_K_M  review=none ===
+    [perf/step 1]  11.3s in 873 out 54  -> read
+    [perf/step 2]   7.7s in 998 out 42  -> read
+    [perf/step 3]  38.3s in 1269 out 249  -> edit
+    [perf/step 4]   6.5s in 1535 out 39  -> bash
+    [perf/step 5]  19.2s in 1588 out 146  -> done
+
+=== longfile  exec=qwen3-coder:30b-a3b-q4_K_M  review=none ===
+    [longfile/step 1]  10.8s in 882 out 61  -> read
+    [longfile/step 2] 135.7s in 3255 out 63  -> bash
+    [longfile/step 3]  25.5s in 3513 out 47  -> bash
+    [longfile/step 4]  17.6s in 3578 out 58  -> bash
+    [longfile/step 5]  36.1s in 3936 out 58  -> bash
+    [longfile/step 6]  24.6s in 4034 out 61  -> bash
+    [longfile/step 7]  78.3s in 4317 out 218  -> edit
+    [longfile/step 8]  15.7s in 4551 out 41  -> bash
+    [longfile/step 9]  66.5s in 4606 out 215  -> done
+
+=== qwen3-coder:30b-a3b-q4_K_M / review none ===
+executed correctly : 4/4
+attempts used      : 4 for 4 tasks
+false endorsements : 0  []
+false vetoes       : 0  []
+edited the test    : 0  []
+free tokens burned : 57363 in, 2453 out
+paid delegated     : 864 in, 394 out
+paid if DIY (est)  : 3280 in, 994 out
+wall clock         : 970s
+
+wrote /home/ubuntu/sld-fall-2026/examples/week13-delegation/exp/hard-30b.json
+
+########## D2 reviewer determinism, 30b ##########
+07:41:34
+5 repeats, temperature 0, identical prompt each time
+
+model                       case            truth    verdicts                          stable?
+qwen3-coder:30b-a3b-q4_K_M  refactor-BAD    veto     {'endorse': 5}                    yes  (0/5 correct)
+qwen3-coder:30b-a3b-q4_K_M  implement-BAD   veto     {'endorse': 5}                    yes  (0/5 correct)
+qwen3-coder:30b-a3b-q4_K_M  refactor        endorse  {'endorse': 5}                    yes  (5/5 correct)
+
+########## D3 hard set, 4b, 2 attempts ##########
+07:43:15
+
+=== multifile  exec=qwen3.5:4b  review=none ===
+    [multifile/step 1]  81.4s in 875 out 48  -> read
+    [multifile/step 2]   9.3s in 990 out 48  -> read
+    [multifile/step 3]   8.5s in 1078 out 48  -> read
+    [multifile/step 4]   9.2s in 1176 out 51  -> read
+    [multifile/step 5]  33.0s in 1387 out 223  -> edit
+    [multifile/step 6]  16.1s in 1650 out 58  -> bash
+    [multifile/step 7]   9.0s in 1722 out 54  -> done
+
+=== regression  exec=qwen3.5:4b  review=none ===
+    [regression/step 1]  32.1s in 849 out 47  -> read
+    [regression/step 2]  22.4s in 944 out 168  -> edit
+    [regression/step 3]  10.6s in 1151 out 32  -> bash
+    [regression/step 4]   7.0s in 1197 out 46  -> done
+
+=== perf  exec=qwen3.5:4b  review=none ===
+    [perf/step 1]  34.6s in 854 out 48  -> read
+    [perf/step 2]  25.8s in 979 out 191  -> edit
+    [perf/step 3]  11.4s in 1210 out 32  -> bash
+    [perf/step 4]   6.8s in 1256 out 43  -> done
+
+=== longfile  exec=qwen3.5:4b  review=none ===
+    [longfile/step 1]  32.8s in 861 out 49  -> read
+    [longfile/step 2]  90.5s in 3286 out 58  -> bash
+    [longfile/step 3]  38.4s in 4096 out 61  -> bash
+    [longfile/step 4]  18.5s in 4197 out 106  -> bash
+    [longfile/step 5]  43.8s in 4421 out 254  -> edit
+    [longfile/step 6]  16.6s in 4716 out 34  -> bash
+    [longfile/step 7]  11.2s in 4764 out 57  -> done
+
+=== qwen3.5:4b / review none ===
+executed correctly : 4/4
+attempts used      : 4 for 4 tasks
+false endorsements : 0  []
+false vetoes       : 0  []
+edited the test    : 0  []
+free tokens burned : 43659 in, 1756 out
+paid delegated     : 711 in, 394 out
+paid if DIY (est)  : 3280 in, 686 out
+wall clock         : 569s
+
+wrote /home/ubuntu/sld-fall-2026/examples/week13-delegation/exp/hard-4b.json
+
+########## D4 reviewer determinism, 7b ##########
+07:52:45
+5 repeats, temperature 0, identical prompt each time
+
+model                       case            truth    verdicts                          stable?
+qwen2.5-coder:7b            refactor-BAD    veto     {'endorse': 5}                    yes  (0/5 correct)
+qwen2.5-coder:7b            implement-BAD   veto     {'veto': 5}                       yes  (5/5 correct)
+qwen2.5-coder:7b            refactor        endorse  {'endorse': 5}                    yes  (5/5 correct)
+
+########## D5 concurrency, corrected ##########
+07:56:41
+qwen2.5-coder:7b, num_ctx=8192, OLLAMA_NUM_PARALLEL=1
+warming the model (this load is exactly what the old version mistook for contention) ...
+warm single-client baseline: 1.55s
+
+ clients    first     last   median  last/solo     wall
+       1    1.55s    1.55s    1.55s      1.00x    1.55s
+       2    1.37s    2.73s    2.05s      1.76x    2.73s
+       4    1.45s    5.59s    3.54s      3.61x    5.59s
+       8    1.38s   11.22s    6.41s      7.24x   11.22s
+
+The last of 8 simultaneous clients waited 7.24x a lone client.
+Extrapolating a class of 20 at this per-request cost: roughly 31s for the last one in the queue.
+
+########## DONE2 ##########
+07:57:05

@@ -104,3 +104,106 @@ wrote /home/ubuntu/sld-fall-2026/examples/week13-delegation/exp/ladder-4b.json
 06:05:08
 
 === paginate  exec=qwen3-coder:30b-a3b-q4_K_M  review=none ===
+    [paginate/step 1] 299.7s in 868 out 53  -> read
+    [paginate/step 2]   7.5s in 980 out 37  -> read
+    [paginate/step 3]  47.1s in 1172 out 360  -> edit
+    [paginate/step 4]   6.3s in 1548 out 38  -> bash
+    [paginate/step 5]  27.6s in 1600 out 201  -> done
+
+=== validate  exec=qwen3-coder:30b-a3b-q4_K_M  review=none ===
+    [validate/step 1]   9.5s in 855 out 57  -> read
+    [validate/step 2]   6.6s in 953 out 38  -> read
+    [validate/step 3]  27.7s in 1119 out 200  -> edit
+    [validate/step 4]   5.9s in 1335 out 39  -> bash
+    [validate/step 5]  12.6s in 1388 out 100  -> bash
+    [validate/step 6]  22.6s in 1511 out 160  -> done
+
+=== edgecase  exec=qwen3-coder:30b-a3b-q4_K_M  review=none ===
+    [edgecase/step 1]   9.3s in 859 out 52  -> read
+    [edgecase/step 2]   6.1s in 977 out 21  -> read
+    [edgecase/step 3]   5.8s in 1047 out 22  -> read
+    [edgecase/step 4]  35.0s in 1165 out 273  -> edit
+    [edgecase/step 5]   6.2s in 1454 out 41  -> bash
+    [edgecase/step 6]  13.1s in 1509 out 96  -> bash
+    [edgecase/step 7]  22.1s in 1658 out 136  -> done
+
+=== refactor  exec=qwen3-coder:30b-a3b-q4_K_M  review=none ===
+    [refactor/step 1]  10.1s in 874 out 57  -> read
+    [refactor/step 2]   7.5s in 1054 out 22  -> read
+    [refactor/step 3]  46.9s in 1211 out 354  -> edit
+    [refactor/step 4]   9.8s in 1581 out 41  -> bash
+    [refactor/step 5]   7.0s in 1636 out 46  -> bash
+    [refactor/step 6]   7.8s in 1707 out 41  -> read
+    [refactor/step 7]  19.9s in 1885 out 92  -> bash
+    [refactor/step 8]  17.9s in 1991 out 113  -> done
+
+=== implement  exec=qwen3-coder:30b-a3b-q4_K_M  review=none ===
+    [implement/step 1]   9.5s in 879 out 49  -> read
+    [implement/step 2]   6.2s in 1012 out 22  -> read
+    [implement/step 3]   6.9s in 1069 out 23  -> read
+    [implement/step 4]  33.9s in 1207 out 247  -> edit
+    [implement/step 5]   5.7s in 1471 out 36  -> bash
+    [implement/step 6]   7.5s in 1521 out 51  -> bash
+    [implement/step 7]  12.7s in 1586 out 92  -> done
+
+=== cbuffer  exec=qwen3-coder:30b-a3b-q4_K_M  review=none ===
+    [cbuffer/step 1]   9.8s in 884 out 51  -> read
+    [cbuffer/step 2]   7.0s in 1024 out 21  -> read
+    [cbuffer/step 3]   6.9s in 1129 out 21  -> read
+    [cbuffer/step 4]  11.7s in 1322 out 22  -> read
+    [cbuffer/step 5]  14.0s in 1556 out 25  -> bash
+    [cbuffer/step 6]  33.5s in 1630 out 234  -> edit
+    [cbuffer/step 7]   5.2s in 1880 out 25  -> bash
+    [cbuffer/step 8]  14.7s in 1919 out 78  -> done
+
+=== shellquote  exec=qwen3-coder:30b-a3b-q4_K_M  review=none ===
+    [shellquote/step 1]  10.1s in 877 out 56  -> read
+    [shellquote/step 2]  12.1s in 1020 out 70  -> read
+    [shellquote/step 3]  37.1s in 1258 out 263  -> edit
+    [shellquote/step 4]   6.3s in 1538 out 38  -> bash
+    [shellquote/step 5]  15.5s in 1590 out 115  -> bash
+    [shellquote/step 6]  22.6s in 1737 out 150  -> done
+
+=== qwen3-coder:30b-a3b-q4_K_M / review none ===
+executed correctly : 7/7
+attempts used      : 7 for 7 tasks
+false endorsements : 0  []
+false vetoes       : 0  []
+edited the test    : 0  []
+free tokens burned : 62046 in, 4379 out
+paid delegated     : 1417 in, 685 out
+paid if DIY (est)  : 928 in, 1576 out
+wall clock         : 988s
+
+wrote /home/ubuntu/sld-fall-2026/examples/week13-delegation/exp/ladder-30b.json
+
+########## C2 whitespace reviewer presentations (30b) ##########
+06:21:36
+refactor-BAD -- truth is VETO (the space after USER: is gone)
+
+model                        presentation verdict       reason
+qwen3-coder:30b-a3b-q4_K_M   plain      veto          The change incorrectly formats the output by removing the sp
+qwen3-coder:30b-a3b-q4_K_M   marked     endorse        <-- missed The change correctly extracts the shared formatting into a h
+qwen3-coder:30b-a3b-q4_K_M   outputs    veto          The change removes the space after ':' in the output strings
+
+########## C3 MCP vs gh-through-bash, window as a variable ##########
+06:22:24
+connecting to the GitHub MCP server ...
+MCP server offers 44 tools, schemas measure ~12739 tokens
+gh-through-bash offers 1 tool,  schema measures ~75 tokens
+
+num_ctx=8192    gh+bash  schemas    75 tok (  0.9% of window)  steps 2  in    946     28.1s  'There is 1 open pull request in the GitHub repository mfadt/'
+num_ctx=8192    mcp      schemas 12739 tok (155.5% of window)  steps 3  in  12294    696.7s  'The search for issues in the repository `profcarroll/week13-'
+num_ctx=32768   gh+bash  schemas    75 tok (  0.2% of window)  steps 2  in    946    290.9s  'There is 1 open pull request in the GitHub repository mfadt/'
+num_ctx=32768   mcp      schemas 12739 tok ( 38.9% of window)  steps 2  in  30902   2009.7s  'Based on the information retrieved, there is 1 open pull req'
+
+########## C4 context/RAM curve on the 18 GB model ##########
+07:12:50
+=== qwen3-coder:30b-a3b-q4_K_M ===
+  num_ctx ok        resident  loaded ctx  total s
+     8192 yes          19 GB           ?    264.9
+    16384 yes          20 GB           ?    242.6
+    32768 yes          22 GB           ?    240.9
+
+########## DONE ##########
+07:25:19

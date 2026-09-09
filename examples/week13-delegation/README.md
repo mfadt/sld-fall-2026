@@ -1,62 +1,79 @@
-# Week 13 — delegating grunt work to the node (experimental)
+# Week 13 — the free node as a working tool
 
-**Status: measured on the demo node, not yet a student guide.** The findings, including
-every number below, are in [`docs/node-delegation.md`](../../docs/node-delegation.md).
+**Status: measured, not yet a student guide.** Findings:
+[`docs/node-harness.md`](../../docs/node-harness.md) (what the node is good for) and
+[`docs/node-delegation.md`](../../docs/node-delegation.md) (the delegation pipeline and
+why the test is the gate).
 
-The idea: your paid model is expensive and your node is free. Let the paid model decide
-*what* to do and judge the result; let the node do the typing. This kit measures whether
-that is safe, and what it saves.
+Your paid model is expensive and your node is free. Let the paid model decide *what* to
+do and judge the result; let the node do the typing. This directory is the tool that
+does that, plus every measurement used to justify a decision inside it.
 
-| File | What it is |
-|---|---|
-| `probe.py` | Which models can **execute** (parseable tool calls) and which can **review** (strict JSON)? Different jobs, different answers. |
-| `deleg.py` | Runs the pipeline end to end on the task set, scores it against each task's real test. |
-| `negatives.py` | Writes five plausible-but-wrong diffs and verifies they genuinely fail — without these, the reviewer is untested. |
-| `review.py` | A batched peer-review pass over diffs an executor already produced. |
-| `analyse.py` | Scores reviewers against ground truth and prices the pipeline. |
-| `tasks/` | Five grunt tasks, each with a spec and a test that starts red. |
-
-## Running it
-
-Ollama listens on the node's `127.0.0.1:11434`. On the node, that is all you need; from
-your laptop, bring it over the tunnel you already know:
+## The tool
 
 ```bash
+# from your laptop, with the tunnel up:
 ssh -f -N -L 11434:127.0.0.1:11434 mynode
+
+python3 delegate.py --test "python3 -m pytest tests/test_parse.py::test_missing_length" \
+                    "make parse_header() tolerate a missing Content-Length"
 ```
 
-```bash
-python3 probe.py                                             # capability map, ~10 min
-python3 deleg.py --exec-model qwen3-coder:30b-a3b-q4_K_M \
-                 --review-model none --out results-30b.json  # execute all five, ~8 min
-python3 negatives.py                                         # add the poisoned diffs
-python3 review.py reviewset.json qwen2.5-coder:7b reviewed-7b.json
-python3 analyse.py
-```
+`--test` is required, and **you** write it — that is the whole design. A free model
+asked to review its own work endorsed 1 in 5 broken diffs and did so *stably*, agreeing
+with itself five times out of five. The test caught every one, deterministically, for
+nothing. So the test is the gate and the review is a footnote.
 
-Run the executions and the reviews as separate passes, in that order. The node has 23 GB
-and no swap, so an 18 GB executor and a separate reviewer cannot both stay resident —
-interleaving them costs an 18 GB reload per task instead of one for the whole run.
+It refuses to start if the test already passes, if the tree is dirty, or if you are not
+in a git repo. It resets between retries and feeds the failing test output into the next
+attempt. It never edits the test, and says so loudly if the model tried. Exit codes:
+`0` pass, `1` fail, `2` tampered, `3` refused.
 
-## What to expect
+Defaults worth knowing: `--model qwen3.5:4b` is the right executor — not because it is
+the strongest, but because at 3.4 GB it leaves room for the rest of your harness, and it
+is *faster* than the 18 GB model on anything with a long file in it. `--review-model` is
+off by default; it costs a model swap and buys little.
 
-Five tasks execute correctly in about 90 seconds each. Then the part worth your
-attention:
+## The measurements
 
-```
-refactor-BAD     FAIL   endorse X     endorse X     endorse X
-```
+| File | Question |
+|---|---|
+| `exp/prefill.py` | How fast does the node read? (~17–24 tok/s — the number that governs everything) |
+| `exp/ctx_ram.py` | What does a bigger context window cost in RAM? |
+| `exp/mcp_vs_gh.py` | Real GitHub MCP server vs `gh` through bash, with the window as a variable |
+| `exp/concurrency.py` | **A benchmark that produced a confident wrong answer.** Kept deliberately. |
+| `exp/concurrency2.py` | The corrected version |
+| `exp/review_variance.py` | Is a reviewer's verdict stable? (yes — stably wrong) |
+| `exp/prompt_ab.py` | Did a word in the system prompt decide whether a bug was caught? |
+| `exp/whitespace.py` | Three ways of showing the same diff to a reviewer |
+| `exp/summary.py` | Regenerates every table in the findings docs from the raw JSON |
+| `deleg.py` | Runs a whole task set end to end and scores it |
+| `negatives.py` | Writes plausible-but-wrong diffs, so the reviewer is actually tested |
 
-Both free reviewers endorse a diff that deduplicates the code exactly as asked and
-silently turns `"USER: Ada"` into `"USER:Ada"`. **The peer-review stage is the weakest
-part of the pipeline, not the safety net** — which is why the test belongs on the paid
-model's side of the line. See §3–4 of the findings.
+Raw results are the `exp/*.json` files. The docs never hand-transcribe them —
+`python3 exp/summary.py --inject` rewrites the tables from the JSON.
 
-## Two warnings
+## The task sets
 
-`bash` runs whatever the model asks, with no permission prompt — inherited from
-[`week12-node-agent`](../week12-node-agent/). Scratch clones only, until you have
-watched it work.
+`tasks/` — seven ordinary jobs you would delegate, in Python, C and shell: an
+off-by-one, input validation, an empty-list case, a behaviour-preserving refactor, a
+function from prose, a ring-buffer bounds bug, and shell word-splitting on filenames
+with spaces.
 
-And the harness checks whether the executor edited the test file, because a passing test
-proves nothing if the model rewrote the assertions. Yours should too.
+`hard/` and `hard2/` — two attempts at finding where the node stops: a multi-file
+signature change, a regression trap, a complexity fix, a 302-line file whose bug sits
+past the read tool's truncation, an eight-rule state machine from prose only, a bug
+whose cause is two files from its symptom, and a globals-to-instances refactor.
+
+Every task starts red, carries its own test, and the harness — not a model — decides
+whether it passed. If you add one, check it fails before you trust it passing.
+
+## Two things to copy into your own project
+
+**Run your benchmark end to end before you believe it.** A microbenchmark here said the
+big model was 20× faster. Measured on real tasks it was 1.26×, and on long-file tasks it
+was *slower*. The wrong number survived in a commit for an hour.
+
+**Print the prompt next to the score.** Changing "the diff" to "the change" in a
+reviewer's system prompt flipped its verdict on a real bug. A score without its prompt
+is not a measurement of a model.

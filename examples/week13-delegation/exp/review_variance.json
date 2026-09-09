@@ -1,0 +1,41 @@
+[
+ {
+  "model": "qwen2.5-coder:7b",
+  "case": "refactor-BAD",
+  "truth": "veto",
+  "verdicts": [
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse"
+  ],
+  "stable": true
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "case": "implement-BAD",
+  "truth": "veto",
+  "verdicts": [
+   "veto",
+   "veto",
+   "veto",
+   "veto",
+   "veto"
+  ],
+  "stable": true
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "case": "refactor",
+  "truth": "endorse",
+  "verdicts": [
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse"
+  ],
+  "stable": true
+ }
+]
