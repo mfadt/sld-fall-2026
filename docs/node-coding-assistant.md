@@ -2,6 +2,24 @@
 
 **Week 12 preparation · PSAM 5600 B, Fall 2026**
 
+> **⚠️ One finding below expired on 2026-09-09; the other did not.**
+>
+> **§1 has flipped.** `qwen3-coder:30b-a3b` **does** now emit parseable tool calls —
+> 4/4 warm, on this same Ollama 0.33.2. That closes `MEASURE[coder-30b-tools]` with the
+> opposite answer: the best coder model on the node *can* be an agent, and at 2.6–7 s
+> per step it is far faster than the `qwen3.5:4b` this document recommends.
+>
+> **§2's 8,192 stands, but not for the reason stated here.** 8,192 is not a limit of
+> these models — it is a setting, `OLLAMA_CONTEXT_LENGTH=8192`, in the node's Ollama
+> systemd unit. The models themselves accept far more (`qwen3-coder:30b` and the
+> qwen3.5 family 262,144; `qwen3:8b` 40,960; `qwen2.5-coder:7b` 32,768). So §2's
+> arithmetic is correct for this node as configured, and §3's "no MCP" conclusion
+> holds *at this setting* — but both are consequences of a knob, and the document
+> reads as though they were consequences of the hardware. The knob, and what raising
+> it costs in RAM, is the experiment §3 actually poses.
+>
+> See [`docs/node-delegation.md`](node-delegation.md) §0.
+
 <!--
 STATUS: findings from a demo-node run on 2026-09-07/08, not yet a student guide.
 The kit is examples/week12-node-agent/. Written in the same spirit as
