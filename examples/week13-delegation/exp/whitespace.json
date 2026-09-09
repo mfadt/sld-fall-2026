@@ -1,0 +1,23 @@
+[
+ {
+  "model": "qwen2.5-coder:7b",
+  "presentation": "plain",
+  "verdict": "endorse",
+  "reason": "The change extracts the shared formatting into a helper function and updates all three functions to use it, ma",
+  "s": 32.8
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "presentation": "marked",
+  "verdict": "endorse",
+  "reason": "The change extracts the shared formatting into a helper function and updates all three functions to call it, e",
+  "s": 22.3
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "presentation": "outputs",
+  "verdict": "endorse",
+  "reason": "The change extracts the shared formatting into a helper function and updates all three functions to use it, en",
+  "s": 22.7
+ }
+]

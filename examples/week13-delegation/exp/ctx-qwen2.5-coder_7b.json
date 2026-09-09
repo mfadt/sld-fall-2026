@@ -1,0 +1,6 @@
+[
+ {"num_ctx": 8192,  "ok": true, "resident": "5.5 GB", "ctx_loaded": "8192",
+  "note": "observed via `ollama ps` during the truncation test"},
+ {"num_ctx": 16384, "ok": true, "resident": "5.9 GB", "ctx_loaded": "16384",
+  "note": "observed via `ollama ps` during the truncation test; +0.4 GB for +8k"}
+]

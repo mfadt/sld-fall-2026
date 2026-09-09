@@ -1,0 +1,106 @@
+
+########## A1 prefill throughput (7b) ##########
+05:21:19
+qwen2.5-coder:7b, num_ctx=32768
+
+ prompt tok  prefill s    tok/s   wall s
+        702       35.3     19.9     45.4
+       2823      120.3     23.5    120.7
+       8647      447.5     19.3    448.3
+      17457     1017.4     17.2   1018.9
+
+At 17.2 tok/s of prefill, filling an 8k window costs ~7.9 min; a 32k window ~31.8 min; a 128k window ~2.1 h.
+
+########## A2 concurrency (7b) ##########
+05:48:32
+qwen2.5-coder:7b, num_ctx=8192, OLLAMA_NUM_PARALLEL=1
+
+ clients  first done  last done   median  slowdown vs 1
+       1       11.4s      11.4s    11.4s          1.00x
+       2        1.4s       2.8s     2.1s          0.25x
+       4        1.3s       5.4s     3.4s          0.47x
+
+A queue, not a service: the last of 4 clients waited 0.47x what a lone client waits.
+
+########## A3 whitespace reviewer presentations (7b) ##########
+05:48:52
+refactor-BAD -- truth is VETO (the space after USER: is gone)
+
+model                        presentation verdict       reason
+qwen2.5-coder:7b             plain      endorse        <-- missed The change extracts the shared formatting into a helper func
+qwen2.5-coder:7b             marked     endorse        <-- missed The change extracts the shared formatting into a helper func
+qwen2.5-coder:7b             outputs    endorse        <-- missed The change extracts the shared formatting into a helper func
+
+########## B1 executor ladder: qwen3.5:4b, 7 tasks, 1 attempt (harvests real failures) ##########
+05:50:10
+
+=== paginate  exec=qwen3.5:4b  review=none ===
+    [paginate/step 1]  80.9s in 847 out 49  -> read
+    [paginate/step 2]  10.4s in 958 out 56  -> bash
+    [paginate/step 3]  26.8s in 1137 out 166  -> edit
+    [paginate/step 4]  14.1s in 1344 out 56  -> bash
+    [paginate/step 5]   9.1s in 1414 out 50  -> done
+
+=== validate  exec=qwen3.5:4b  review=none ===
+    [validate/step 1]  31.2s in 833 out 47  -> read
+    [validate/step 2]   8.3s in 924 out 47  -> read
+    [validate/step 3]  29.6s in 1105 out 184  -> edit
+    [validate/step 4]  11.2s in 1328 out 32  -> bash
+    [validate/step 5]   8.2s in 1374 out 55  -> done
+
+=== edgecase  exec=qwen3.5:4b  review=none ===
+    [edgecase/step 1]  31.9s in 840 out 47  -> read
+    [edgecase/step 2]  24.0s in 940 out 186  -> edit
+    [edgecase/step 3]  11.1s in 1165 out 32  -> bash
+    [edgecase/step 4]   7.9s in 1211 out 53  -> done
+
+=== refactor  exec=qwen3.5:4b  review=none ===
+    [refactor/step 1]  32.4s in 852 out 46  -> read
+    [refactor/step 2]  43.9s in 1027 out 338  -> edit
+    [refactor/step 3]  16.3s in 1403 out 32  -> bash
+    [refactor/step 4]  10.3s in 1542 out 47  -> read
+    [refactor/step 5]  55.4s in 1731 out 415  -> edit
+    [refactor/step 6]  19.6s in 2184 out 32  -> bash
+    [refactor/step 7]   6.0s in 2230 out 32  -> done
+
+=== implement  exec=qwen3.5:4b  review=none ===
+    [implement/step 1]  32.3s in 857 out 48  -> read
+    [implement/step 2]  11.0s in 1027 out 48  -> read
+    [implement/step 3]  28.0s in 1112 out 223  -> edit
+    [implement/step 4]  15.2s in 1375 out 55  -> bash
+    [implement/step 5]  47.9s in 1591 out 346  -> edit
+    [implement/step 6]  19.8s in 1977 out 55  -> bash
+    [implement/step 7]   8.5s in 2046 out 49  -> done
+
+=== cbuffer  exec=qwen3.5:4b  review=none ===
+    [cbuffer/step 1]  32.4s in 863 out 47  -> read
+    [cbuffer/step 2]  26.3s in 1100 out 165  -> edit
+    [cbuffer/step 3]  13.0s in 1304 out 53  -> bash
+    [cbuffer/step 4]   7.6s in 1371 out 45  -> done
+
+=== shellquote  exec=qwen3.5:4b  review=none ===
+    [shellquote/step 1]  32.3s in 855 out 48  -> read
+    [shellquote/step 2]  30.1s in 993 out 227  -> edit
+    [shellquote/step 3]  15.2s in 1260 out 55  -> bash
+    [shellquote/step 4]  21.0s in 1432 out 133  -> bash
+    [shellquote/step 5]  40.6s in 1582 out 304  -> edit
+    [shellquote/step 6]  18.4s in 1926 out 55  -> bash
+    [shellquote/step 7]   9.1s in 1995 out 53  -> done
+
+=== qwen3.5:4b / review none ===
+executed correctly : 7/7
+attempts used      : 7 for 7 tasks
+false endorsements : 0  []
+false vetoes       : 0  []
+edited the test    : 0  []
+free tokens burned : 51055 in, 4011 out
+paid delegated     : 1421 in, 685 out
+paid if DIY (est)  : 928 in, 1586 out
+wall clock         : 898s
+
+wrote /home/ubuntu/sld-fall-2026/examples/week13-delegation/exp/ladder-4b.json
+
+########## C1 executor ladder: qwen3-coder:30b, 7 tasks, 2 attempts ##########
+06:05:08
+
+=== paginate  exec=qwen3-coder:30b-a3b-q4_K_M  review=none ===
