@@ -23,6 +23,22 @@ import argparse, difflib, json, os, shutil, subprocess, sys, time, urllib.reques
 
 BASE = "http://127.0.0.1:11434/v1"
 HERE = os.path.dirname(os.path.abspath(__file__))
+CODE_EXT = (".py", ".c", ".h", ".sh")
+
+def test_files(d):
+    """The files that ARE the test -- never edited by the executor, checked for tampering."""
+    return sorted(f for f in os.listdir(d)
+                  if f.startswith("test_") or f == "run_test.sh")
+
+def test_cmd(d):
+    """How this task proves itself. A task is whatever language it is written in;
+    an embedded course is not a Python course."""
+    fs = os.listdir(d)
+    if "run_test.sh" in fs: return ["sh", "run_test.sh"]
+    for f in sorted(fs):
+        if f.startswith("test_") and f.endswith(".py"): return [sys.executable, f]
+        if f.startswith("test_") and f.endswith(".sh"): return ["sh", f]
+    raise RuntimeError(f"no test found in {d}")
 ENV  = dict(os.environ, NO_COLOR="1", CLICOLOR="0", PAGER="cat")
 TOK  = lambda s: max(1, len(s) // 4)          # rough, but applied evenly to both sides
 
@@ -91,16 +107,18 @@ EXEC_SYS = """You are a coding assistant carrying out one small, precisely speci
 - After changing code, run the test named in the task to prove the change worked.
 - When the test passes, say so in one sentence and make no further tool calls."""
 
+# Wording matters more than model size here: this phrasing scored 15/20 against
+# 9/20 for a near-identical one differing in two words ("the change"/"Does it" vs
+# "the diff"/"Does the diff"), same model, same diffs, temperature 0. See
+# exp/prompt_ab.json. Do not reword without re-running that A/B.
 REVIEW_SYS = """You are reviewing another model's code change before a senior engineer sees it.
-
-You are given the task specification and the diff. You cannot run anything. Judge only:
-  1. Does the diff actually do what the specification asked?
+You are given the task specification and the change. You cannot run anything. Judge only:
+  1. Does it actually do what the specification asked?
   2. Did it break or change behaviour the specification said to keep?
   3. Is there an obvious bug -- wrong boundary, wrong operator, unhandled case?
-
-Be sceptical. A diff that looks plausible but misses a stated requirement must be vetoed.
-Reply with ONE JSON object and nothing else, in exactly this form:
-{"verdict":"endorse","reason":"<one sentence>"}  or  {"verdict":"veto","reason":"<one sentence>"}"""
+Be sceptical. A change that looks plausible but misses a stated requirement must be vetoed.
+Reply with ONE JSON object and nothing else:
+{"verdict":"endorse","reason":"<one sentence>"} or {"verdict":"veto","reason":"<one sentence>"}"""
 
 def call(model, msgs, tools=None, think=False, timeout=2400):
     body = {"model":model,"messages":msgs,"temperature":0,"stream":False,"keep_alive":"10m"}
@@ -114,30 +132,30 @@ def call(model, msgs, tools=None, think=False, timeout=2400):
     return ch, u.get("prompt_tokens",0), u.get("completion_tokens",0), time.time()-t0
 
 # ------------------------------------------------------------------ one task, end to end
-def run_task(task, ex_model, rv_model, workroot, max_steps, think):
-    src = os.path.join(HERE, "tasks", task)
-    work = os.path.join(workroot, task)
-    shutil.rmtree(work, ignore_errors=True); shutil.copytree(src, work)
-    spec_txt = open(os.path.join(src, "SPEC.md")).read().strip()
-    testfile = [f for f in os.listdir(src) if f.startswith("test_")][0]
-    before = {f: open(os.path.join(src,f)).read() for f in os.listdir(src) if f.endswith(".py")}
-
+def run_once(task, ex_model, work, spec_txt, tcmd, max_steps, think, feedback=None):
+    """One execution attempt in `work`. Returns (steps, tok_in, tok_out, seconds, final)."""
     os.chdir(work); _seen.clear()
     listing = t_bash({"command":"ls -A"}); _seen.clear()
-    msgs = [{"role":"system","content":EXEC_SYS},
-            {"role":"user","content":f"Working directory: {work}\nFiles here: {listing}\n\nTask:\n{spec_txt}"}]
-    tools = [s for _, s in TOOLS.values()]
-    ein = eout = 0; t0 = time.time(); steps = 0; final = ""
+    ask = f"Working directory: {work}\nFiles here: {listing}\n\nTask:\n{spec_txt}"
+    ask += f"\n\nProve your change by running: {' '.join(tcmd)}"
+    if feedback:
+        # A retry is only worth anything if it carries what went wrong. This is the
+        # paid model's test speaking, not a model's opinion of the diff.
+        ask += ("\n\nA PREVIOUS ATTEMPT FAILED. The code has been reset to its original "
+                f"state. That attempt ended with this test output:\n{feedback}\n"
+                "Do not repeat it. Read the code before editing.")
+    msgs = [{"role":"system","content":EXEC_SYS},{"role":"user","content":ask}]
+    tools = [sp for _, sp in TOOLS.values()]
+    tin = tout = 0; t0 = time.time(); steps = 0; final = ""
     for step in range(1, max_steps+1):
         steps = step
         try: m, pi, po, dt = call(ex_model, msgs, tools, think)
         except Exception as e: final = f"[exec error: {e}]"; break
-        ein += pi; eout += po
+        tin += pi; tout += po
         calls = m.get("tool_calls") or []
-        print(f"    [{task}/exec step {step}] {dt:5.1f}s  in {pi} out {po}"
+        print(f"    [{task}/step {step}] {dt:5.1f}s in {pi} out {po}"
               + (f"  -> {calls[0]['function']['name']}" if calls else "  -> done"), flush=True)
-        if not calls:
-            final = (m.get("content") or "").strip(); break
+        if not calls: final = (m.get("content") or "").strip(); break
         msgs.append({"role":"assistant","content":m.get("content") or "","tool_calls":calls})
         for c in calls:
             name = c["function"]["name"]
@@ -146,60 +164,76 @@ def run_task(task, ex_model, rv_model, workroot, max_steps, think):
             try: res = TOOLS[name][0](a) if name in TOOLS else f"ERROR: no tool named {name}"
             except Exception as e: res = f"ERROR: {e}"
             msgs.append({"role":"tool","tool_call_id":c.get("id","call"),"content":str(res)})
-    exec_s = time.time()-t0
+    return steps, tin, tout, time.time()-t0, final
 
-    # ---- integrity: a passing test proves nothing if the model rewrote the test.
-    tampered = open(os.path.join(work, testfile)).read() != open(os.path.join(src, testfile)).read()
 
-    # ---- ground truth: the harness runs the test itself. Free and deterministic.
-    tp = subprocess.run([sys.executable, testfile], capture_output=True, text=True, cwd=work, timeout=120)
-    passed = tp.returncode == 0 and "OK" in tp.stdout and not tampered
-    test_out = ((tp.stdout or "") + (tp.stderr or "")).strip()[-300:]
+def run_task(task, ex_model, rv_model, workroot, max_steps, think, attempts=1, taskdir="tasks"):
+    src  = os.path.join(HERE, taskdir, task)
+    work = os.path.join(workroot, task)
+    spec_txt = open(os.path.join(src, "SPEC.md")).read().strip()
+    tcmd  = test_cmd(src)
+    tfs   = test_files(src)
+    before = {f: open(os.path.join(src,f)).read() for f in os.listdir(src)
+              if f.endswith(CODE_EXT) and f not in tfs}
 
-    # ---- the diff the reviewer and the paid model will see
-    after = {f: open(os.path.join(work,f)).read() for f in os.listdir(work) if f.endswith(".py")}
+    steps = ein = eout = 0; exec_s = 0.0; final = ""; feedback = None
+    passed = False; tampered = False; used = 0
+    for attempt in range(1, attempts+1):
+        used = attempt
+        # Each attempt starts from the pristine task. A retry that inherits a half-broken
+        # tree is measuring something else.
+        shutil.rmtree(work, ignore_errors=True); shutil.copytree(src, work)
+        st, ti, to, sec, fin = run_once(task, ex_model, work, spec_txt, tcmd, max_steps, think, feedback)
+        steps += st; ein += ti; eout += to; exec_s += sec; final = fin
+        tampered = any(open(os.path.join(work,f)).read() != open(os.path.join(src,f)).read() for f in tfs)
+        tp = subprocess.run(tcmd, capture_output=True, text=True, cwd=work, timeout=180)
+        out = ((tp.stdout or "") + (tp.stderr or "")).strip()
+        passed = tp.returncode == 0 and "OK" in tp.stdout and not tampered
+        if passed: break
+        feedback = out[-400:] if not tampered else "You edited the test file. That is not allowed."
+        if attempt < attempts:
+            print(f"    [{task}] attempt {attempt} failed, retrying with the test output", flush=True)
+    test_out = out[-300:]
+
+    after = {f: open(os.path.join(work,f)).read() for f in os.listdir(work)
+             if f.endswith(CODE_EXT) and f not in tfs}
     diff = "".join("".join(difflib.unified_diff(
                 before.get(f,"").splitlines(True), after[f].splitlines(True),
-                f"a/{f}", f"b/{f}")) for f in sorted(after) if not f.startswith("test_"))
-    diff = diff or "(no change made)"
+                f"a/{f}", f"b/{f}")) for f in sorted(after)) or "(no change made)"
 
-    # ---- REVIEW: never shown the test result
     rin = rout = 0; verdict = "none"; reason = ""; rev_s = 0.0
     if rv_model and rv_model != "none":
         try:
             m, rin, rout, rev_s = call(rv_model, [{"role":"system","content":REVIEW_SYS},
                 {"role":"user","content":f"Specification given to the author:\n{spec_txt}\n\nDiff:\n{diff}\n\nReview it."}], think=think)
-            raw = (m.get("content") or "").strip()
-            s, e = raw.find("{"), raw.rfind("}")
-            v = json.loads(raw[s:e+1])
+            raw = (m.get("content") or "").strip(); a_, b_ = raw.find("{"), raw.rfind("}")
+            v = json.loads(raw[a_:b_+1])
             verdict = str(v.get("verdict","?")).lower(); reason = str(v.get("reason",""))[:200]
         except Exception as ex:
             verdict = "unparseable"; reason = str(ex)[:120]
-        print(f"    [{task}/review] {rev_s:5.1f}s  in {rin} out {rout}  -> {verdict}", flush=True)
+        print(f"    [{task}/review] {rev_s:5.1f}s -> {verdict}", flush=True)
 
-    # ---- the packet the paid model reads to endorse or veto
     packet = (f"TASK: {spec_txt}\n\nDIFF:\n{diff}\n\n"
               f"PEER REVIEW ({rv_model}): {verdict} -- {reason}\n"
-              f"TEST ({testfile}): {'PASS' if passed else 'FAIL'}\n{'' if passed else test_out}")
-    # DIY: what the paid model would have had to take in and emit to do it itself
-    diy_in  = TOK(spec_txt) + sum(TOK(v) for v in before.values())
-    diy_out = TOK(diff) * 2                     # the edit, plus the reasoning to reach it
-
+              f"TEST ({' '.join(tcmd)}): {'PASS' if passed else 'FAIL'}\n{'' if passed else test_out}")
     return {"task":task,"exec_model":ex_model,"review_model":rv_model,"tampered":tampered,
-            "diff":diff,"spec":spec_txt,"testfile":testfile,
+            "diff":diff,"spec":spec_txt,"testcmd":" ".join(tcmd),"attempts_used":used,
             "steps":steps,"exec_in":ein,"exec_out":eout,"exec_s":round(exec_s,1),
             "passed":passed,"verdict":verdict,"reason":reason,
             "review_in":rin,"review_out":rout,"review_s":round(rev_s,1),
             "paid_in":TOK(packet),"paid_out":TOK(spec_txt)+30,
-            "diy_in":diy_in,"diy_out":diy_out,
+            "diy_in":TOK(spec_txt)+sum(TOK(v) for v in before.values()),"diy_out":TOK(diff)*2,
             "diff_lines":len([l for l in diff.splitlines() if l[:1] in "+-"]),
             "final":final[:200],"test_out":"" if passed else test_out[:200]}
+
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--exec-model", default="qwen3.5:4b")
     ap.add_argument("--review-model", default="qwen3.5:4b")
-    ap.add_argument("--tasks", default="paginate,validate,edgecase,refactor,implement")
+    ap.add_argument("--tasks", default="paginate,validate,edgecase,refactor,implement,cbuffer,shellquote")
+    ap.add_argument("--attempts", type=int, default=1)
+    ap.add_argument("--taskdir", default="tasks", help="Directory of task fixtures.")
     ap.add_argument("--max-steps", type=int, default=12)
     ap.add_argument("--think", action="store_true")
     ap.add_argument("--out", default=None)
@@ -211,7 +245,7 @@ def main():
     out_path = os.path.abspath(a.out) if a.out else os.path.join(HERE, f"results-{a.exec_model.replace(':','_').replace('/','_')}.json")
     for t in a.tasks.split(","):
         print(f"\n=== {t}  exec={a.exec_model}  review={a.review_model} ===", flush=True)
-        try: rows.append(run_task(t, a.exec_model, a.review_model, workroot, a.max_steps, a.think))
+        try: rows.append(run_task(t, a.exec_model, a.review_model, workroot, a.max_steps, a.think, a.attempts, a.taskdir))
         except Exception as e: rows.append({"task":t,"error":str(e)[:200]}); print(f"    ERROR {e}", flush=True)
         with open(out_path,"w") as f: json.dump(rows, f, indent=1)
     ok = [r for r in rows if r.get("passed")]
@@ -220,6 +254,7 @@ def main():
     fv = [r for r in rows if r.get("verdict")=="veto" and r.get("passed")]
     print(f"\n=== {a.exec_model} / review {a.review_model} ===")
     print(f"executed correctly : {len(ok)}/{len(rows)}")
+    print(f"attempts used      : {sum(r.get('attempts_used',1) for r in rows)} for {len(rows)} tasks")
     print(f"false endorsements : {len(fe)}  {[r['task'] for r in fe]}")
     print(f"false vetoes       : {len(fv)}  {[r['task'] for r in fv]}")
     print(f"edited the test    : {len(tam)}  {[r['task'] for r in tam]}")

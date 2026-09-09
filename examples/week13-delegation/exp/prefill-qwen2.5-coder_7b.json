@@ -1,0 +1,30 @@
+[
+ {
+  "asked": 500,
+  "prompt_tokens": 702,
+  "prefill_s": 35.3,
+  "wall_s": 45.4,
+  "tok_per_s": 19.9
+ },
+ {
+  "asked": 2000,
+  "prompt_tokens": 2823,
+  "prefill_s": 120.3,
+  "wall_s": 120.7,
+  "tok_per_s": 23.5
+ },
+ {
+  "asked": 6000,
+  "prompt_tokens": 8647,
+  "prefill_s": 447.5,
+  "wall_s": 448.3,
+  "tok_per_s": 19.3
+ },
+ {
+  "asked": 12000,
+  "prompt_tokens": 17457,
+  "prefill_s": 1017.4,
+  "wall_s": 1018.9,
+  "tok_per_s": 17.2
+ }
+]

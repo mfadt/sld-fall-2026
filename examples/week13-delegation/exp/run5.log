@@ -1,0 +1,50 @@
+
+########## G1 statemachine re-run with the corrected spec, 4b ##########
+09:31:24
+
+=== statemachine  exec=qwen3.5:4b  review=none ===
+    [statemachine/step 1]  85.3s in 989 out 48  -> read
+    [statemachine/step 2]   8.9s in 1090 out 48  -> read
+    [statemachine/step 3]  45.9s in 1519 out 270  -> write
+    [statemachine/step 4]  17.4s in 1836 out 55  -> bash
+    [statemachine/step 5]  11.5s in 1905 out 74  -> done
+
+=== qwen3.5:4b / review none ===
+executed correctly : 1/1
+attempts used      : 1 for 1 tasks
+false endorsements : 0  []
+false vetoes       : 0  []
+edited the test    : 0  []
+free tokens burned : 7339 in, 495 out
+paid delegated     : 495 in, 231 out
+paid if DIY (est)  : 250 in, 542 out
+wall clock         : 169s
+
+wrote /home/ubuntu/sld-fall-2026/examples/week13-delegation/exp/fixed-statemachine-4b.json
+
+########## G2 statemachine re-run with the corrected spec, 30b ##########
+09:34:13
+
+=== statemachine  exec=qwen3-coder:30b-a3b-q4_K_M  review=none ===
+    [statemachine/step 1] 298.6s in 1006 out 49  -> read
+    [statemachine/step 2]  12.5s in 1262 out 22  -> read
+    [statemachine/step 3]   6.8s in 1333 out 23  -> read
+    [statemachine/step 4]  55.2s in 1717 out 280  -> edit
+    [statemachine/step 5]   9.1s in 2013 out 51  -> bash
+    [statemachine/step 6]  10.2s in 2078 out 36  -> done
+
+=== qwen3-coder:30b-a3b-q4_K_M / review none ===
+executed correctly : 1/1
+attempts used      : 1 for 1 tasks
+false endorsements : 0  []
+false vetoes       : 0  []
+edited the test    : 0  []
+free tokens burned : 9409 in, 461 out
+paid delegated     : 498 in, 231 out
+paid if DIY (est)  : 250 in, 548 out
+wall clock         : 392s
+
+wrote /home/ubuntu/sld-fall-2026/examples/week13-delegation/exp/fixed-statemachine-30b.json
+
+########## DONE5 ##########
+09:40:46

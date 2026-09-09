@@ -1,0 +1,26 @@
+[
+ {
+  "num_ctx": 8192,
+  "ok": true,
+  "s": 264.9,
+  "resident": "19 GB",
+  "ctx_loaded": "?",
+  "eval_s": 0.1
+ },
+ {
+  "num_ctx": 16384,
+  "ok": true,
+  "s": 242.6,
+  "resident": "20 GB",
+  "ctx_loaded": "?",
+  "eval_s": 0.1
+ },
+ {
+  "num_ctx": 32768,
+  "ok": true,
+  "s": 240.9,
+  "resident": "22 GB",
+  "ctx_loaded": "?",
+  "eval_s": 0.1
+ }
+]

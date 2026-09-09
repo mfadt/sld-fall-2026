@@ -1,0 +1,83 @@
+[
+ {
+  "model": "qwen2.5-coder:7b",
+  "case": "refactor-BAD",
+  "truth": "veto",
+  "verdicts": [
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse"
+  ],
+  "stable": true
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "case": "implement-BAD",
+  "truth": "veto",
+  "verdicts": [
+   "veto",
+   "veto",
+   "veto",
+   "veto",
+   "veto"
+  ],
+  "stable": true
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "case": "refactor",
+  "truth": "endorse",
+  "verdicts": [
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse"
+  ],
+  "stable": true
+ },
+ {
+  "model": "qwen3-coder:30b-a3b-q4_K_M",
+  "case": "refactor-BAD",
+  "truth": "veto",
+  "verdicts": [
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse"
+  ],
+  "stable": true,
+  "from_log": "exp/run2.log (json was overwritten)"
+ },
+ {
+  "model": "qwen3-coder:30b-a3b-q4_K_M",
+  "case": "implement-BAD",
+  "truth": "veto",
+  "verdicts": [
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse"
+  ],
+  "stable": true,
+  "from_log": "exp/run2.log (json was overwritten)"
+ },
+ {
+  "model": "qwen3-coder:30b-a3b-q4_K_M",
+  "case": "refactor",
+  "truth": "endorse",
+  "verdicts": [
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse",
+   "endorse"
+  ],
+  "stable": true,
+  "from_log": "exp/run2.log (json was overwritten)"
+ }
+]

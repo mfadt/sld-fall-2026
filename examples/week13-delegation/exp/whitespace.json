@@ -1,0 +1,23 @@
+[
+ {
+  "model": "qwen3-coder:30b-a3b-q4_K_M",
+  "presentation": "plain",
+  "verdict": "veto",
+  "reason": "The change incorrectly formats the output by removing the space after the colon (e.g., 'USER:' instead of 'USE",
+  "s": 20.1
+ },
+ {
+  "model": "qwen3-coder:30b-a3b-q4_K_M",
+  "presentation": "marked",
+  "verdict": "endorse",
+  "reason": "The change correctly extracts the shared formatting into a helper function, ensures all functions call it, mai",
+  "s": 14.3
+ },
+ {
+  "model": "qwen3-coder:30b-a3b-q4_K_M",
+  "presentation": "outputs",
+  "verdict": "veto",
+  "reason": "The change removes the space after ':' in the output strings, which violates the requirement for byte-identica",
+  "s": 13.3
+ }
+]

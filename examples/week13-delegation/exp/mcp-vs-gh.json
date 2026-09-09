@@ -1,0 +1,50 @@
+[
+ {
+  "steps": 2,
+  "in": 946,
+  "out": 99,
+  "s": 28.1,
+  "answer": "There is 1 open pull request in the GitHub repository mfadt/sld-fall-2026. Its title is:\n\n\"Week 13 kit: delegating grunt work to the node, and where it stops being safe\"",
+  "ok": true,
+  "window": 8192,
+  "mode": "gh+bash",
+  "schema_tok": 75,
+  "pct_of_window": 0.9
+ },
+ {
+  "steps": 3,
+  "in": 12294,
+  "out": 198,
+  "s": 696.7,
+  "answer": "The search for issues in the repository `profcarroll/week13-kit` failed due to a validation error. The error message indicates that either the repository does not exist or you do not have permission t",
+  "ok": true,
+  "window": 8192,
+  "mode": "mcp",
+  "schema_tok": 12739,
+  "pct_of_window": 155.5
+ },
+ {
+  "steps": 2,
+  "in": 946,
+  "out": 99,
+  "s": 290.9,
+  "answer": "There is 1 open pull request in the GitHub repository mfadt/sld-fall-2026. Its title is:\n\n\"Week 13 kit: delegating grunt work to the node, and where it stops being safe\"",
+  "ok": true,
+  "window": 32768,
+  "mode": "gh+bash",
+  "schema_tok": 75,
+  "pct_of_window": 0.2
+ },
+ {
+  "steps": 2,
+  "in": 30902,
+  "out": 207,
+  "s": 2009.7,
+  "answer": "Based on the information retrieved, there is 1 open pull request in the mfadt/sld-fall-2026 repository.\n\nTitle: \"Week 13 kit: delegating grunt work to the node, and where it stops being safe\"\n\nThe pul",
+  "ok": true,
+  "window": 32768,
+  "mode": "mcp",
+  "schema_tok": 12739,
+  "pct_of_window": 38.9
+ }
+]
