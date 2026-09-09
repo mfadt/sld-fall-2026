@@ -1,0 +1,24 @@
+[test before] exit=1
+[a1 step 1]  43.3s in 1162 out 51 -> bash
+[a1 step 2]  12.2s in 1350 out 46 -> bash
+[a1 step 3]  12.1s in 1544 out 46 -> bash
+[a1 step 4]  16.9s in 1789 out 72 -> bash
+[a1 step 5]  37.5s in 2633 out 64 -> bash
+[a1 step 6]  67.8s in 4252 out 47 -> bash
+[a1 step 7] 108.9s in 5760 out 332 -> edit
+[a1 step 8]  26.2s in 6114 out 74 -> bash
+[a1 step 9]  84.8s in 7728 out 90 -> bash
+[a1 step 10]  29.1s in 7931 out 110 -> bash
+[a1 step 11] 363.4s in 7702 out 448 -> edit
+[a1 step 12]  25.8s in 8172 out 20 -> done
+[a1] test still failing
+[a2 step 1]  46.7s in 1319 out 75 -> bash
+[a2 step 2]  12.7s in 1531 out 46 -> bash
+[a2 step 3]  16.0s in 1776 out 64 -> bash
+[a2 step 4]  37.1s in 2612 out 62 -> bash
+[a2 step 5]  66.2s in 4229 out 47 -> bash
+[a2 step 6]  69.8s in 5737 out 69 -> bash
+[a2 step 7]  67.4s in 6168 out 327 -> edit
+[a2 step 8]  26.7s in 6517 out 74 -> bash
+[a2 step 9]  84.8s in 8131 out 61 -> done
+[a2] test still failing

@@ -1,0 +1,22 @@
+[test before] exit=1
+[a1 step 1]  50.3s in 1162 out 51 -> bash
+[a1 step 2]  11.6s in 1350 out 46 -> bash
+[a1 step 3]  12.2s in 1544 out 46 -> bash
+[a1 step 4]  19.3s in 1789 out 72 -> bash
+[a1 step 5]  37.5s in 2633 out 64 -> bash
+[a1 step 6]  66.3s in 4252 out 47 -> bash
+[a1 step 7] 110.5s in 5760 out 332 -> edit
+[a1 step 8]  26.3s in 6114 out 74 -> bash
+[a1 step 9]  85.0s in 7728 out 90 -> bash
+[a1 step 10]  29.0s in 7931 out 110 -> bash
+[compact] elided 5 old tool result(s) (~5656 tok)
+[a1 step 11] 282.3s in 6935 out 194 -> bash
+[a1 step 12]  68.7s in 7193 out 349 -> edit
+[a1 step 13]  30.0s in 7564 out 79 -> bash
+[a1 step 14]  43.7s in 7919 out 158 -> edit
+[compact] elided 1 old tool result(s) (~5267 tok)
+[a1 step 15] 258.7s in 6668 out 82 -> bash
+[a1 step 16]  42.8s in 7257 out 104 -> bash
+[a1 step 17]  51.8s in 7694 out 191 -> edit
+[a1 step 18]  19.0s in 7907 out 50 -> bash
+[a1 step 19]  24.0s in 8115 out 77 -> done

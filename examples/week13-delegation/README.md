@@ -1,9 +1,12 @@
 # Week 13 — the free node as a working tool
 
 **Status: measured, not yet a student guide.** Findings:
-[`docs/node-harness.md`](../../docs/node-harness.md) (what the node is good for) and
+[`docs/node-harness.md`](../../docs/node-harness.md) (what the node is good for),
 [`docs/node-delegation.md`](../../docs/node-delegation.md) (the delegation pipeline and
-why the test is the gate).
+why the test is the gate), and
+[`docs/node-delegation-in-anger.md`](../../docs/node-delegation-in-anger.md) (the same
+tool against a 3,368-line file in a repository someone cares about, with a paid-model
+control). Raw traces and diffs from that run are in `exp/in-anger/`.
 
 Your paid model is expensive and your node is free. Let the paid model decide *what* to
 do and judge the result; let the node do the typing. This directory is the tool that

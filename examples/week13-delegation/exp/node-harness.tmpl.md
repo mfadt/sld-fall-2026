@@ -293,6 +293,22 @@ review, and what it cost. Everything else goes to stderr.
 - **The blocklist is a guard, not a sandbox.** A model that wants around it can get
   around it. Scratch clones until you have watched it work.
 
+## 8.1 Since measured: one real task
+
+Everything above was measured on fixtures written for the purpose, and both executors
+passed all fourteen — a result you should distrust, because whoever writes the tasks also
+writes the tests. [`node-delegation-in-anger.md`](node-delegation-in-anger.md) runs the
+same tool against a 3,368-line installer in a repository with an owner. Three things it
+changed:
+
+- The first run failed, and **the harness was at fault, not the model** — context grew
+  monotonically until it hit the window. Compaction and a done-check fixed it; the same
+  model then passed the same task.
+- A paid-model control (Sonnet 5, 30x faster, 1M context) produced a structurally
+  identical diff **with the same critical omission**. The delta was speed, not quality.
+- The static gate that both diffs passed also passed a fix of mine that was structurally
+  wrong. "The test is the gate" holds only as far as the test reaches.
+
 ## 9. What Week 13 gets from this
 
 Not the tool. The habit that produced it: every number in this document came from

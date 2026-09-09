@@ -1,0 +1,289 @@
+diff --git a/install.sh b/install.sh
+index 8e67c3d..1901767 100755
+--- a/install.sh
++++ b/install.sh
+@@ -144,11 +144,13 @@ source ./scripts/env.sh
+ # reflash invalidates the rig's host key / authorized_keys).
+ RESTORE_STATE=0
+ DO_PAIR_ONLY=0
++QUICK_UPDATE=0
+ for arg in "$@"; do
+     case "$arg" in
+         --restore-state) RESTORE_STATE=1 ;;
+         --verbose|-v) ETK_VERBOSE=1 ;;
+         --pair) DO_PAIR_ONLY=1 ;;
++        --quick-update) QUICK_UPDATE=1 ;;
+         # --sync-mode=MODE overrides etk.conf's VAULT_SYNC for this run only
+         # (full|backup|off). See the Tier-A gates in Steps 2 & 4.
+         --sync-mode=*) VAULT_SYNC="${arg#*=}" ;;
+@@ -848,128 +850,130 @@ tui_step_done 0
+ # == filename), so a banked .bin is immutable; never overwrite a
+ # host copy with a rig copy of the same name.
+ # ==========================================================
+-rig_toast 8 "Pulling shader vault" || true
+-tui_step_start 1
+-say "${C}[INFO] Shader sync mode: ${VAULT_SYNC} (full=pull+push, backup=pull-only, off=none)${N}"
+-# --- INTERNAL-STORAGE DETECTION (Tier A/B) ---
+-# On an internal-boot rig, per-game vault dirs (Tier A) are symlinks into
+-# /storage/etk-internal. The vault rsyncs below use --copy-links on PULL and
+-# --keep-dirlinks on PUSH so the sync is symlink-safe; both are no-ops on an
+-# SD-only rig and so are applied unconditionally. This probe is informational.
+-ETK_INTERNAL_VAULT=$(ssh $RIG_SSH "find $ETK_ROOT/vault/$CHIPSET -maxdepth 1 -type l 2>/dev/null | head -1")
+-if [ -n "$ETK_INTERNAL_VAULT" ]; then
+-    say "${C}[INFO] Internal-storage vault detected — symlink-safe sync engaged${N}"
+-fi
+-# Scoped to $CHIPSET/ so anything outside the structured
+-# vault/$CHIPSET/<gameID>/shaders/ tree (e.g. RPCS3 ppu-* per-binary
+-# caches that landed at vault root from a legacy tool or a manual op)
+-# cannot propagate between rig and host on subsequent installs.
+-# --copy-links: if a per-game vault dir is a Tier A symlink into internal UFS,
+-# dereference it so the HOST archives the REAL shaders, not a dangling link
+-# pointing at a rig-only path. No-op when the dir is a plain dir (SD rig).
+-mkdir -p "./vault/$CHIPSET"
+-# One rsync, no seam to subdivide — arm the bulk backstop, not another beacon.
+-rig_toast 9 "Pulling shader vault" $ETK_TOAST_BULK_MS || true
+-# Tier-A shader PULL (rig -> host harvest). Runs in full + backup modes; the
+-# only mode that skips it is 'off' (Private Paddock owns the shader archive).
+-if [ "$VAULT_SYNC" = "off" ]; then
+-    say "${Y}[SKIP] Tier-A shader pull — VAULT_SYNC=off (Paddock owns shader backup)${N}"
+-    tui_step_progress 1 70
+-else
+-    tui_rsync 1 0 70 "Pulling vault shaders (rig → host)" --copy-links --ignore-existing --exclude='.DS_Store' "$RIG_SSH:$ETK_ROOT/vault/$CHIPSET/" "./vault/$CHIPSET/"
+-fi
+-
+-# --- TIER-B BACKUP: rig -> host (addendum §C) ---
+-# Mutable-precious state: telemetry ledgers, tuned RPCS3 configs, RPCS3
+-# user-profile tree (saves/trophies/.rap licenses). Plain mirror (no
+-# --ignore-existing — host must track edits; no --delete — host snapshot is
+-# an archive, never pruned). Read-only on the rig: zero SD writes. Skipped
+-# per-rule when the rig source is absent (fresh rig, first run).
+-rig_toast 10 "Pulling shader vault" || true
+-tui_log "Tier-B backup: telemetry, configs, RPCS3 home, screenshots (rig → host)"
+-mkdir -p "$HOST_STATE_DIR/etk_telemetry" "$HOST_STATE_DIR/custom_configs" "$HOST_STATE_DIR/rpcs3_home" "$HOST_STATE_DIR/screenshots"
+-TIER_B_IDX=0
+-for pair in \
+-    "$TELEMETRY_DIR|$HOST_STATE_DIR/etk_telemetry|telemetry" \
+-    "$RPCS3_CUSTOM_CONFIGS|$HOST_STATE_DIR/custom_configs|custom_configs" \
+-    "$RPCS3_HOME_DIR|$HOST_STATE_DIR/rpcs3_home|rpcs3_home" \
+-    "$ETK_ROOT/screenshots|$HOST_STATE_DIR/screenshots|screenshots"; do
+-    SRC="${pair%%|*}"
+-    REST="${pair#*|}"
+-    DST="${REST%%|*}"
+-    NAME="${REST##*|}"
+-    TIER_B_IDX=$((TIER_B_IDX + 1))
+-    # Per-source heartbeat. Four mirrors run here and rpcs3_home alone (saves,
+-    # trophies, .rap licenses) can outlast the default backstop on a first run.
+-    rig_toast 11 "Pulling shader vault" $ETK_TOAST_BULK_MS || true
+-    PCT_LO=$(( 70 + (TIER_B_IDX - 1) * 7 ))
+-    PCT_HI=$(( 70 + TIER_B_IDX * 7 ))
+-    if ssh $RIG_SSH "[ -d $SRC ]" 2>/dev/null; then
+-        # Exclude the big GPU-hang redumps (.rd, hundreds of MB each) + kernel
+-        # devcoredumps from the Tier-B mirror: they bloat every sync (re-pulling
+-        # ~900 MB redumps on each deploy) and are decoded in-container, not
+-        # re-read from the host backup. The tiny .faultinfo sidecars stay synced.
+-        tui_rsync 1 $PCT_LO $PCT_HI "Mirroring $NAME" --exclude='.DS_Store' --exclude='*.rd' --exclude='*.devcd' --exclude='crash_forensics' --exclude='forensics' "$RIG_SSH:$SRC/" "$DST/"
++if [ "$QUICK_UPDATE" != "1" ]; then   # STEP 2 is skipped entirely in quick-update mode
++    rig_toast 8 "Pulling shader vault" || true
++    tui_step_start 1
++    say "${C}[INFO] Shader sync mode: ${VAULT_SYNC} (full=pull+push, backup=pull-only, off=none)${N}"
++    # --- INTERNAL-STORAGE DETECTION (Tier A/B) ---
++    # On an internal-boot rig, per-game vault dirs (Tier A) are symlinks into
++    # /storage/etk-internal. The vault rsyncs below use --copy-links on PULL and
++    # --keep-dirlinks on PUSH so the sync is symlink-safe; both are no-ops on an
++    # SD-only rig and so are applied unconditionally. This probe is informational.
++    ETK_INTERNAL_VAULT=$(ssh $RIG_SSH "find $ETK_ROOT/vault/$CHIPSET -maxdepth 1 -type l 2>/dev/null | head -1")
++    if [ -n "$ETK_INTERNAL_VAULT" ]; then
++        say "${C}[INFO] Internal-storage vault detected — symlink-safe sync engaged${N}"
++    fi
++    # Scoped to $CHIPSET/ so anything outside the structured
++    # vault/$CHIPSET/<gameID>/shaders/ tree (e.g. RPCS3 ppu-* per-binary
++    # caches that landed at vault root from a legacy tool or a manual op)
++    # cannot propagate between rig and host on subsequent installs.
++    # --copy-links: if a per-game vault dir is a Tier A symlink into internal UFS,
++    # dereference it so the HOST archives the REAL shaders, not a dangling link
++    # pointing at a rig-only path. No-op when the dir is a plain dir (SD rig).
++    mkdir -p "./vault/$CHIPSET"
++    # One rsync, no seam to subdivide — arm the bulk backstop, not another beacon.
++    rig_toast 9 "Pulling shader vault" $ETK_TOAST_BULK_MS || true
++    # Tier-A shader PULL (rig -> host harvest). Runs in full + backup modes; the
++    # only mode that skips it is 'off' (Private Paddock owns the shader archive).
++    if [ "$VAULT_SYNC" = "off" ]; then
++        say "${Y}[SKIP] Tier-A shader pull — VAULT_SYNC=off (Paddock owns shader backup)${N}"
++        tui_step_progress 1 70
+     else
+-        say "${Y}[SKIP] rig source absent: $SRC${N}"
+-        tui_step_progress 1 $PCT_HI
++        tui_rsync 1 0 70 "Pulling vault shaders (rig → host)" --copy-links --ignore-existing --exclude='.DS_Store' "$RIG_SSH:$ETK_ROOT/vault/$CHIPSET/" "./vault/$CHIPSET/"
+     fi
+-done
+-# RECENT_ID_FILE lives at vault root (outside the $CHIPSET/ scope Step 2
+-# pulls). Tiny, mutable, and folding it in saves one wrong-config flash on
+-# the first launch after --restore-state (seed_id falls back to NPUA80075
+-# otherwise — wrong game's HUD position, wrong cache pre-seed link).
+-if ssh $RIG_SSH "[ -f $RECENT_ID_FILE ]" 2>/dev/null; then
+-    tui_rsync 1 98 100 "Pulling last_played_id" --exclude='.DS_Store' "$RIG_SSH:$RECENT_ID_FILE" "./vault/last_played_id.txt"
+-fi
+ 
+-# --- FORENSICS OFFLOAD: rig -> host MOVE (operator-directed 2026-07-04) ---
+-# Heavy crash artifacts (hangrd redumps 600MB+, devcoredumps, teardown bts)
+-# have no reason to live on the rig: every deploy runs this installer, all
+-# analysis happens on the host, and rig storage must stay lean for card
+-# swaps. rsync --remove-source-files deletes ONLY files that transferred
+-# verified; the dirs stay (spotter/postmortem recreate content freely).
+-# First run moves the accumulated backlog (~13GB, one-time; subsequent runs
+-# are a trickle). Excluded from the Tier-B mirror above so nothing is
+-# double-archived. Cores are NOT archived (2-7GB each; superseded by the
+-# live-gdb doctrine) — pruned to newest 1 here, keep-2 per-crash in the
+-# postmortem, boot sweep in 02-etk-coredump.sh.
+-mkdir -p "$HOST_STATE_DIR/forensics/crash_forensics" "$HOST_STATE_DIR/forensics/forensics"
+-rig_toast 12 "Pulling shader vault" || true
+-for FDIR in "$TELEMETRY_DIR/crash_forensics" "$TELEMETRY_DIR/forensics"; do
+-    # Per-directory heartbeat: the first run of this offload moves the whole
+-    # accumulated backlog (~13 GB), far and away the longest single transfer in
+-    # the install. Even the bulk backstop can be outrun here on a slow link —
+-    # named in the validation plan rather than papered over with a bigger number.
+-    rig_toast 13 "Pulling shader vault" $ETK_TOAST_BULK_MS || true
+-    FBASE=$(basename "$FDIR")
+-    if ssh $RIG_SSH "[ -d $FDIR ] && ls $FDIR 2>/dev/null | grep -q ." 2>/dev/null; then
+-        FSIZE_KB=$(ssh $RIG_SSH "du -k $FDIR 2>/dev/null | tail -1 | awk '{print \$1}'")
+-        case "$FSIZE_KB" in ''|*[!0-9]*) FSIZE_KB=0 ;; esac
+-        tui_log "Offloading $FBASE (rig → host, $((FSIZE_KB / 1024))MB, move+prune)"
+-        if [ "$TUI_ACTIVE" = "1" ]; then
+-            rsync -az --remove-source-files --exclude='.DS_Store' "$RIG_SSH:$FDIR/" "$HOST_STATE_DIR/forensics/$FBASE/" >/dev/null 2>&1
++    # --- TIER-B BACKUP: rig -> host (addendum §C) ---
++    # Mutable-precious state: telemetry ledgers, tuned RPCS3 configs, RPCS3
++    # user-profile tree (saves/trophies/.rap licenses). Plain mirror (no
++    # --ignore-existing — host must track edits; no --delete — host snapshot is
++    # an archive, never pruned). Read-only on the rig: zero SD writes. Skipped
++    # per-rule when the rig source is absent (fresh rig, first run).
++    rig_toast 10 "Pulling shader vault" || true
++    tui_log "Tier-B backup: telemetry, configs, RPCS3 home, screenshots (rig → host)"
++    mkdir -p "$HOST_STATE_DIR/etk_telemetry" "$HOST_STATE_DIR/custom_configs" "$HOST_STATE_DIR/rpcs3_home" "$HOST_STATE_DIR/screenshots"
++    TIER_B_IDX=0
++    for pair in \
++        "$TELEMETRY_DIR|$HOST_STATE_DIR/etk_telemetry|telemetry" \
++        "$RPCS3_CUSTOM_CONFIGS|$HOST_STATE_DIR/custom_configs|custom_configs" \
++        "$RPCS3_HOME_DIR|$HOST_STATE_DIR/rpcs3_home|rpcs3_home" \
++        "$ETK_ROOT/screenshots|$HOST_STATE_DIR/screenshots|screenshots"; do
++        SRC="${pair%%|*}"
++        REST="${pair#*|}"
++        DST="${REST%%|*}"
++        NAME="${REST##*|}"
++        TIER_B_IDX=$((TIER_B_IDX + 1))
++        # Per-source heartbeat. Four mirrors run here and rpcs3_home alone (saves,
++        # trophies, .rap licenses) can outlast the default backstop on a first run.
++        rig_toast 11 "Pulling shader vault" $ETK_TOAST_BULK_MS || true
++        PCT_LO=$(( 70 + (TIER_B_IDX - 1) * 7 ))
++        PCT_HI=$(( 70 + TIER_B_IDX * 7 ))
++        if ssh $RIG_SSH "[ -d $SRC ]" 2>/dev/null; then
++            # Exclude the big GPU-hang redumps (.rd, hundreds of MB each) + kernel
++            # devcoredumps from the Tier-B mirror: they bloat every sync (re-pulling
++            # ~900 MB redumps on each deploy) and are decoded in-container, not
++            # re-read from the host backup. The tiny .faultinfo sidecars stay synced.
++            tui_rsync 1 $PCT_LO $PCT_HI "Mirroring $NAME" --exclude='.DS_Store' --exclude='*.rd' --exclude='*.devcd' --exclude='crash_forensics' --exclude='forensics' "$RIG_SSH:$SRC/" "$DST/"
+         else
+-            $RSYNC_CMD --remove-source-files --exclude='.DS_Store' "$RIG_SSH:$FDIR/" "$HOST_STATE_DIR/forensics/$FBASE/"
++            say "${Y}[SKIP] rig source absent: $SRC${N}"
++            tui_step_progress 1 $PCT_HI
+         fi
++    done
++    # RECENT_ID_FILE lives at vault root (outside the $CHIPSET/ scope Step 2
++    # pulls). Tiny, mutable, and folding it in saves one wrong-config flash on
++    # the first launch after --restore-state (seed_id falls back to NPUA80075
++    # otherwise — wrong game's HUD position, wrong cache pre-seed link).
++    if ssh $RIG_SSH "[ -f $RECENT_ID_FILE ]" 2>/dev/null; then
++        tui_rsync 1 98 100 "Pulling last_played_id" --exclude='.DS_Store' "$RIG_SSH:$RECENT_ID_FILE" "./vault/last_played_id.txt"
+     fi
+-done
+-ssh $RIG_SSH "ls -t $ETK_ROOT/cores/*.core 2>/dev/null | tail -n +2 | xargs -r rm -f; ls -t /storage/cores/*.core 2>/dev/null | tail -n +2 | xargs -r rm -f" 2>/dev/null
+-
+-# --- NOTEBOOK REFRESH: Tier-B mirror -> repo config/ (0.8.5) ---
+-# The tuned configs just landed in state/custom_configs/, which is gitignored.
+-# config/config_<ID>.yml is the COMMITTED reference tune — the only copy a
+-# fresh clone or a Paddock subscriber can read — and it was drifting behind
+-# the rig by a whole release cycle (24 of 41 titles stale at the 0.8.5 cut,
+-# because the only writer of a tune is the operator in the TUNING tab and
+-# nothing ever carried the result the last directory home). A deploy is now
+-# also a notebook refresh. Host-side and read-only w.r.t. the rig; it stages
+-# files in the working tree, it never commits — that stays the operator's.
+-if [ -x "./tools/sync_game_configs.sh" ]; then
+-    tui_log "Refreshing repo game tunes from the rig mirror"
+-    ./tools/sync_game_configs.sh 2>&1 | while IFS= read -r _l; do tui_log "$_l"; done
+-fi
+-tui_step_done 1
++
++    # --- FORENSICS OFFLOAD: rig -> host MOVE (operator-directed 2026-07-04) ---
++    # Heavy crash artifacts (hangrd redumps 600MB+, devcoredumps, teardown bts)
++    # have no reason to live on the rig: every deploy runs this installer, all
++    # analysis happens on the host, and rig storage must stay lean for card
++    # swaps. rsync --remove-source-files deletes ONLY files that transferred
++    # verified; the dirs stay (spotter/postmortem recreate content freely).
++    # First run moves the accumulated backlog (~13GB, one-time; subsequent runs
++    # are a trickle). Excluded from the Tier-B mirror above so nothing is
++    # double-archived. Cores are NOT archived (2-7GB each; superseded by the
++    # live-gdb doctrine) — pruned to newest 1 here, keep-2 per-crash in the
++    # postmortem, boot sweep in 02-etk-coredump.sh.
++    mkdir -p "$HOST_STATE_DIR/forensics/crash_forensics" "$HOST_STATE_DIR/forensics/forensics"
++    rig_toast 12 "Pulling shader vault" || true
++    for FDIR in "$TELEMETRY_DIR/crash_forensics" "$TELEMETRY_DIR/forensics"; do
++        # Per-directory heartbeat: the first run of this offload moves the whole
++        # accumulated backlog (~13 GB), far and away the longest single transfer in
++        # the install. Even the bulk backstop can be outrun here on a slow link —
++        # named in the validation plan rather than papered over with a bigger number.
++        rig_toast 13 "Pulling shader vault" $ETK_TOAST_BULK_MS || true
++        FBASE=$(basename "$FDIR")
++        if ssh $RIG_SSH "[ -d $FDIR ] && ls $FDIR 2>/dev/null | grep -q ." 2>/dev/null; then
++            FSIZE_KB=$(ssh $RIG_SSH "du -k $FDIR 2>/dev/null | tail -1 | awk '{print \$1}'")
++            case "$FSIZE_KB" in ''|*[!0-9]*) FSIZE_KB=0 ;; esac
++            tui_log "Offloading $FBASE (rig → host, $((FSIZE_KB / 1024))MB, move+prune)"
++            if [ "$TUI_ACTIVE" = "1" ]; then
++                rsync -az --remove-source-files --exclude='.DS_Store' "$RIG_SSH:$FDIR/" "$HOST_STATE_DIR/forensics/$FBASE/" >/dev/null 2>&1
++            else
++                $RSYNC_CMD --remove-source-files --exclude='.DS_Store' "$RIG_SSH:$FDIR/" "$HOST_STATE_DIR/forensics/$FBASE/"
++            fi
++        fi
++    done
++    ssh $RIG_SSH "ls -t $ETK_ROOT/cores/*.core 2>/dev/null | tail -n +2 | xargs -r rm -f; ls -t /storage/cores/*.core 2>/dev/null | tail -n +2 | xargs -r rm -f" 2>/dev/null
++
++    # --- NOTEBOOK REFRESH: Tier-B mirror -> repo config/ (0.8.5) ---
++    # The tuned configs just landed in state/custom_configs/, which is gitignored.
++    # config/config_<ID>.yml is the COMMITTED reference tune — the only copy a
++    # fresh clone or a Paddock subscriber can read — and it was drifting behind
++    # the rig by a whole release cycle (24 of 41 titles stale at the 0.8.5 cut,
++    # because the only writer of a tune is the operator in the TUNING tab and
++    # nothing ever carried the result the last directory home). A deploy is now
++    # also a notebook refresh. Host-side and read-only w.r.t. the rig; it stages
++    # files in the working tree, it never commits — that stays the operator's.
++    if [ -x "./tools/sync_game_configs.sh" ]; then
++        tui_log "Refreshing repo game tunes from the rig mirror"
++        ./tools/sync_game_configs.sh 2>&1 | while IFS= read -r _l; do tui_log "$_l"; done
++    fi
++    tui_step_done 1
++fi   # end quick-update guard (STEP 2 vault pull)
+ 
+ # ==========================================================
+ # STEP 3: DEPLOY SCRIPTS, DAEMONS & OVERLAYS
+@@ -1019,6 +1023,23 @@ tui_log "chmod +x daemons and scripts"
+ ssh $RIG_SSH "chmod +x $ETK_ROOT/bin/* $ETK_ROOT/scripts/* $ETK_ROOT/tools/etk_drift.py $ETK_ROOT/tools/vault_sweep.sh $ETK_ROOT/tools/wl-mirror; [ -f $ETK_ROOT/tools/chiaki ] && chmod +x $ETK_ROOT/tools/chiaki || true"
+ tui_step_done 2
+ 
++# ==========================================================
++# QUICK-UPDATE EXIT: bin/, scripts/ and tools/ are pushed; nothing after runs.
++# The EXIT trap armed above (etk_toast_stopped) fires the STOPPED verdict while
++# ETK_TOAST_FIRED is 0 -- its own comment records the invariant "no legitimate
++# exit-0 path between the trap arm and the COMPLETE block". This is the first
++# such path, so it closes the verdict itself exactly as the COMPLETE block does.
++# Without this, a SUCCESSFUL quick-update tells the handheld the install died.
++# ==========================================================
++if [ "$QUICK_UPDATE" = "1" ]; then
++    say "${G}>>> quick-update: pushed bin/, scripts/ and tools/.${N}"
++    say "${Y}>>> SKIPPED: vault pull/push, Pitstop, Sentry restart, kernel,${N}"
++    say "${Y}    osguard, Turnip catalog, RPCS3. Run ./install.sh for those.${N}"
++    rig_toast 100 "Quick update complete" || true
++    ETK_TOAST_FIRED=1
++    exit 0
++fi
++
+ # ==========================================================
+ # STEP 4: VAULT PUSH — HOST PC -> RIG (RESTORE BANKED SHADERS)
+ # Pushes any shaders from the host vault that the rig doesn't
