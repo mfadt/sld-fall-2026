@@ -1,7 +1,7 @@
 # Small Linux Devices, Large Language Models — Fall 2026
 
 **PSAM 5600 B · Currents · Parsons School of Design, Design & Technology**
-Wednesdays 4:00–6:40 PM · 66 Fifth Ave, Room 720
+Wednesdays 4:00–6:40 PM · 6 East 16, D1204A
 Instructor: David Carroll · carrolld@newschool.edu
 
 This is the class repo. It is the shared home for course materials, guides, examples,
