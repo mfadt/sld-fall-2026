@@ -33,6 +33,25 @@ that work. Add the topic **`sldllm-f26`** to your public project repo and it app
 in the live class showcase:
 [`github.com/search?q=topic:sldllm-f26`](https://github.com/search?q=topic%3Asldllm-f26&type=repositories)
 
+## No budget for an AI subscription?
+
+You do not need one for this course, and nothing here waits on a license. What is free
+right now:
+
+- **Any free chat assistant in a browser tab.** Every prompt in the guides is written to
+  be pasted into one. Paste the exact terminal output in, read the answer, type the
+  command yourself. That copy-and-read loop is the skill being graded, not the tool.
+- **GitHub's free Copilot plan** works for any GitHub account, with a monthly cap. The
+  [GitHub Student Developer Pack](https://education.github.com/pack) lifts that cap for
+  verified students and adds a great deal else; apply with your `newschool.edu` email
+  now, because verification takes days. The wiki's [Copilot for semester
+  projects](../../wiki/Copilot-for-Semester-Projects) page is the how-to.
+- **Your own model on your own node.** The [self-hosted AI
+  kit](docs/self-hosted-ai-kit.md) runs an open model on the free cloud node you build
+  in Week 3. It is the Week 11 workshop, but the guide exists today and the node is the
+  same machine.
+- **License scholarships** exist through the DT program director. Ask the instructor.
+
 ## House rules
 
 1. Nothing lands on `main` without a pull request and a review — including the
