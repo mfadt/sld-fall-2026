@@ -40,6 +40,49 @@ hallway is the internet, and the machine at the other end is yours to keep, if y
 
 ---
 
+## The whole guide on one screen
+
+Seven things, in order. Each links to the chapter that walks you through it, and each
+ends the way every step in this guide ends: with the thing you must be able to see
+before you move on. Print this, or keep it in a second tab, and tick as you go. If you
+stall, the chapter has the detail; if the chapter has the detail and you are still
+stalled, open a **Help request** issue with the exact text on your screen.
+
+- [ ] **Account.** Create the Oracle Cloud Free Tier account, choosing your home region on
+  purpose, and save the sign-in details somewhere real.
+  *Done when* you can sign out and sign back in to the console.
+  → [Chapter 1](#chapter-1--create-the-oracle-account-start-this-today)
+- [ ] **Your key.** Make an `ed25519` key pair on your laptop and know which file is the
+  public one.
+  *Done when* `cat ~/.ssh/id_ed25519.pub` prints one line starting `ssh-ed25519`.
+  → [Chapter 2](#chapter-2--what-ssh-is-then-your-keys) ·
+  [SSH keys and pairing](https://github.com/mfadt/sld-fall-2026/wiki/SSH-Keys-and-Pairing)
+- [ ] **Instance.** Run the four-step wizard: Ampere `A1.Flex` shape at the full Always
+  Free allowance, **Canonical Ubuntu 24.04**, a **new** virtual cloud network and a
+  **new public subnet**, the boot volume grown, your public key pasted in.
+  *Done when* the instance shows **RUNNING**.
+  → [Chapter 3](#chapter-3--request-the-free-instance)
+- [ ] **Address.** Create a reserved public IP and attach it, in that order, before you
+  build anything.
+  *Done when* the Instances list shows your reserved address, and you have written it
+  down.
+  → [Chapter 4](#chapter-4--give-it-an-address-that-never-changes)
+- [ ] **First login.** `ssh ubuntu@<your-reserved-ip>`, answer `yes` to the fingerprint
+  question, read the greeting.
+  *Done when* your prompt reads `ubuntu@…:~$`.
+  → [Chapter 5](#chapter-5--your-first-login-and-looking-around)
+- [ ] **A name.** Add a `Host` block to `~/.ssh/config`.
+  *Done when* `ssh mynode` lands on the node with no address typed.
+  → [Chapter 6](#chapter-6--make-it-durable)
+- [ ] **A habit.** Put a weekly "log in to my node" reminder in your calendar.
+  *Done when* the reminder exists. Idle free machines get reclaimed.
+  → [Step 6.3](#step-63--log-in-once-a-week-this-is-not-optional)
+
+That is the Week 3 homework. Chapter 7 is what comes next: telling your AI what the
+machine is and asking it for a toolchain.
+
+---
+
 ## Table of contents
 
 - [Chapter 0 — What you're getting, and the two rules](#chapter-0--what-youre-getting-and-the-two-rules)
