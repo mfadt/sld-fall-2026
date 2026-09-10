@@ -5,7 +5,7 @@
 > announcements live on Canvas — when they disagree, Canvas wins.
 
 **PSAM 5600 B · Currents: Small Linux Devices, Large Language Models (SLDs-LLMs)**
-Fall 2026 · Wednesdays 4:00–6:40 PM · 66 Fifth Ave, Room 720
+Fall 2026 · Wednesdays 4:00–6:40 PM · 6 East 16, Room D1204A
 David Carroll, associate professor of media design · carrolld@newschool.edu
 
 ## Course description
