@@ -14,3 +14,4 @@ showcase is
 | Student (GitHub) | Project | Device |
 |---|---|---|
 | [@profcarroll](https://github.com/profcarroll) | [freracer](https://github.com/profcarroll/freracer) | Nokia N900 |
+| [@RachelH1213](https://github.com/RachelH1213) | Untitled Raspberry Pi 5 Project | Raspberry Pi 5 (4GB RAM) |
