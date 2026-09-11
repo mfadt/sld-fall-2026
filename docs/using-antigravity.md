@@ -4,6 +4,15 @@ This guide covers how to get the most out of Google Antigravity for your coursew
 
 Antigravity is a powerful agentic AI coding assistant that can read your codebase, write files, and execute commands in your terminal. Because this course requires you to learn the underlying Linux and Git mechanics, here are the best practices for collaborating with your agent.
 
+## 0. Installation and Licensing
+
+Before collaborating with Antigravity, you need to install it and sign in. The account you use determines the capabilities available to you:
+
+* **Installation:** Install the Antigravity application or CLI into your workspace. Upon your first run, you will be prompted to authenticate.
+* **Personal Google Account:** You can sign in with a standard personal Google account. This provides access to base-tier models which are completely free and fully sufficient for the "copy-and-read" loops and basic scripts required by the course.
+* **Standard @newschool.edu Account:** Signing in with your university account works similarly to a personal account, but keeps your coursework tied to your academic identity.
+* **Scholarship Pro License (@newschool.edu):** If you successfully requested an AI license scholarship through the DT program director (as mentioned in the course syllabus), you **must** log in with that specific `@newschool.edu` account. This unlocks Pro-tier models (like Gemini Pro) with much larger context windows—invaluable when debugging massive Linux kernel logs, writing complex C drivers, or running Antigravity over large codebases.
+
 ## 1. Directing the Agent (Don't let it drive blind)
 
 Antigravity has access to a terminal sandbox and can run commands for you. However, **you are the pilot**. The core skill graded in this course is your ability to harness the model toward your objectives.
