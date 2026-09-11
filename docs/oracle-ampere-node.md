@@ -96,6 +96,7 @@ machine is and asking it for a toolchain.
 
 ---
 
+<a id="chapter-0--what-youre-getting-and-the-two-rules"></a>
 ## Chapter 0 — What you're getting, and the two rules
 
 ### What "Always Free" means
@@ -190,6 +191,7 @@ are the two things that actually bite.
 
 ---
 
+<a id="chapter-1--create-the-oracle-account-start-this-today"></a>
 ## Chapter 1 — Create the Oracle account (start this today)
 
 **Do this step the day you read it, not the night before it's due.** Account
@@ -413,6 +415,7 @@ you're blocked; don't sit on it silently for a week.
 
 ---
 
+<a id="chapter-2--what-ssh-is-then-your-keys"></a>
 ## Chapter 2 — What SSH is, then your keys
 
 Do this chapter **before** you create your machine. The machine-creation screen will
@@ -546,6 +549,7 @@ the key is baked into the image's `~ubuntu/.ssh/authorized_keys` at first boot.
 
 ---
 
+<a id="chapter-3--request-the-free-instance"></a>
 ## Chapter 3 — Request the free instance
 
 An **instance** is one virtual computer. This is the chapter where you get yours.
@@ -1147,6 +1151,7 @@ instead of a weekend.
 
 ---
 
+<a id="chapter-4--give-it-an-address-that-never-changes"></a>
 ## Chapter 4 — Give it an address that never changes
 
 Your machine probably has a public address right now, but by default it is **ephemeral** —
@@ -1512,6 +1517,7 @@ exists.
 
 ---
 
+<a id="chapter-5--your-first-login-and-looking-around"></a>
 ## Chapter 5 — Your first login, and looking around
 
 ### Step 5.1 — Connect
@@ -1764,6 +1770,7 @@ in Week 11.
 
 ---
 
+<a id="chapter-6--make-it-durable"></a>
 ## Chapter 6 — Make it durable
 
 You have a working machine. This chapter makes it *stay* working and *stay* easy to
@@ -1874,6 +1881,7 @@ that says to log into your node.
 
 ---
 
+<a id="chapter-7--now-bring-your-ai"></a>
 ## Chapter 7 — Now bring your AI
 
 You now have infrastructure. This chapter is about *using* it for the thing you actually
