@@ -27,6 +27,7 @@ inline), and every number marked *measured* was read off the demo node on the da
 > Student Developer Pack for the assistant and the API, the student's own Pi for the model, a free
 > tunnel for the front door, and an €8 arm64 server if they want one always on.
 
+<a id="why-this-experiment"></a>
 ## Why this experiment
 
 The Week 3 guide made students a promise: *"This node comes back in Week 11, when you
