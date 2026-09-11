@@ -12,9 +12,15 @@ releases. Everything you see here is a convention worth copying into your own re
 ## How to use this repo
 
 - **[docs/](docs/)** — step-by-step guides (start with [*Setting up a Free Oracle
-  Cloud Node*](docs/oracle-ampere-node.md), your Week 3 homework). The guides live
-  here as ordinary files on purpose — every change to them goes through a pull
-  request, like everything else. The repo's [wiki](../../wiki) is available too.
+  Cloud Node*](docs/oracle-ampere-node.md), your Week 3 homework; once it runs a
+  model, [*Coding with the model on your free node*](docs/coding-on-your-node.md)).
+  The guides live here as ordinary files on purpose — every change to them goes
+  through a pull request, like everything else. The repo's [wiki](../../wiki) is
+  available too.
+- **[dossiers/](dossiers/)** — the working record behind the guides: what was measured
+  on the demo node, what went wrong, what is still open. Written for the instructor and
+  the models developing the course, not as instructions. Read one when you want to know
+  *why* a guide says what it says.
 - **[projects/](projects/)** — the index of every student project. You add yourself
   here by pull request in Week 4; you update your card at each milestone.
 - **[examples/](examples/)** — code demonstrated in class, added weekly. `git pull`

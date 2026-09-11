@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate every table in docs/node-harness.md from the raw result JSON.
+"""Regenerate every table in dossiers/node-harness.md from the raw result JSON.
 
 Transcribing numbers by hand into prose is how documents drift from their evidence.
 Run this and paste; if a file is missing the section says so rather than inventing.
@@ -128,13 +128,13 @@ if __name__ == "__main__":
         # only on a doc that still has placeholders, so the generated file is written
         # alongside the template rather than over it.
         tmpl = os.path.join(HERE, "node-harness.tmpl.md")
-        out_doc = os.path.join(HERE, "..", "..", "..", "docs", "node-harness.md")
+        out_doc = os.path.join(HERE, "..", "..", "..", "dossiers", "node-harness.md")
         text = open(tmpl).read()
         missing = [k for k in SECTIONS if k not in text]
         for key, fn in SECTIONS.items():
             text = text.replace(key, fn())
         open(out_doc, "w").write(text)
-        print(f"injected {len(SECTIONS)-len(missing)} sections into docs/node-harness.md"
+        print(f"injected {len(SECTIONS)-len(missing)} sections into dossiers/node-harness.md"
               + (f"; placeholders already gone: {missing}" if missing else ""))
     else:
         for name, fn in SECTIONS.items():

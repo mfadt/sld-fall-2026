@@ -2,13 +2,15 @@
 
 **Week 13 companion · PSAM 5600 B, Fall 2026**
 
+> **Dossier.** This is a development record, kept for the instructor and the models developing the course, with its mistakes and corrections left in place. The student guide distilled from it is [`docs/coding-on-your-node.md`](../docs/coding-on-your-node.md); [`README.md`](README.md) says which of its claims still stand.
+
 <!--
 STATUS: measurements from the demo node, 2026-09-11. Three of the eighteen tools behind
 `ollama launch` were run end to end against `gemma4:e4b` at a 65,536-token window on the
 24 GB free Ampere shape. Numbers here are ops measurements read off the node, not the
 week13 benchmark suite, and are dated in place.
 
-Node settings this document assumes are already applied: docs/node-harness.md 2.1.
+Node settings this document assumes are already applied: node-harness.md §2.1.
 Open questions are marked MEASURE[...] and must be closed before any claim rests on them.
 -->
 

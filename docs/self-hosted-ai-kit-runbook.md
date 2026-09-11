@@ -429,7 +429,7 @@ measured at.** A coder tool is a different machine: it needs a 64k window, a qua
 cache, swap underneath it, and a smaller model to fit inside it. Do not merge the two
 blocks. `OLLAMA_CONTEXT_LENGTH` is service-wide, so raising it here would ask rung 5 to load
 at a 64k context and take the node down. The coder profile — and the four hours of OOM
-kills that produced it, on 2026-09-10 — is in [`node-harness.md`](node-harness.md) §2.1
+kills that produced it, on 2026-09-10 — is in [`node-harness.md`](../dossiers/node-harness.md) §2.1
 and §3.1.
 
 ```bash
