@@ -424,6 +424,14 @@ for half an hour so the second question is not a cold start. (The context line j
 block on 2026-09-06, after step 22 found the 4096 default; a node set up before that gets it
 with `sudo systemctl edit ollama`.)
 
+**This block is the chat profile, and it is the one every number in the plan's §6 was
+measured at.** A coder tool is a different machine: it needs a 64k window, a quantized KV
+cache, swap underneath it, and a smaller model to fit inside it. Do not merge the two
+blocks. `OLLAMA_CONTEXT_LENGTH` is service-wide, so raising it here would ask rung 5 to load
+at a 64k context and take the node down. The coder profile — and the four hours of OOM
+kills that produced it, on 2026-09-10 — is in [`node-harness.md`](node-harness.md) §2.1
+and §3.1.
+
 ```bash
 systemctl cat ollama --no-pager
 ss -ltn | grep 11434
