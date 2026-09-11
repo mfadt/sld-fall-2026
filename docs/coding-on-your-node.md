@@ -87,7 +87,7 @@ So the node has two profiles, and it runs **one at a time**:
 | Loaded model stays for | 30 minutes | until the service restarts |
 | Memory tricks | none | compressed cache, flash attention, 16 GB swap |
 | Model it was measured with | the Week 11 ladder; `qwen3.5:4b` for agents | `gemma4:e4b` only |
-| Set by | Week 11 runbook, step 6 | `examples/coder-tools/coder-node.sh apply` |
+| Set by | the block in Step 1.2 | `examples/coder-tools/coder-node.sh apply` |
 | Routes | B, C | A |
 
 ### Step 1.1 — Read which one you have
@@ -99,7 +99,7 @@ systemctl cat ollama --no-pager | grep CONTEXT
 ```
 
 **You know this worked when…** one line prints, ending in `8192` (chat) or `65536`
-(coder). No line at all means an older setup; the runbook's step 6 adds it.
+(coder). No line at all means an older setup; the chat block in Step 1.2 adds it.
 
 ### Step 1.2 — Switching, and the one sharp edge
 
