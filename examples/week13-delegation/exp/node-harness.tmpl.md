@@ -209,6 +209,22 @@ Proven since: **zero OOM events**, and the swap allocated but sitting at **0B us
 is the outcome you want from swap. It is not being used as memory; it is being carried as
 insurance, and the settings above are why it is not needed.
 
+**`-1` does not mean forever.** It survives idleness, not a service restart — and Ubuntu
+restarts services without asking. On 2026-09-11 `unattended-upgrades` installed a
+python3.12 security update at 06:57 and took the model with it:
+
+```
+06:58:17 systemd[1]: Stopping ollama.service ...
+06:58:17 systemd[1]: ollama.service: Deactivated successfully.
+06:58:17 systemd[1]: Started ollama.service - Ollama Service.
+```
+
+No OOM, nothing wrong, and nothing in the logs that looks like a problem. But the loaded
+model and its prompt cache were gone, so the next person to use the node paid a full cold
+start. **Assume the node is cold every morning.** `node-coder-tools.md` §5 has the
+arithmetic for what that costs each tool, and `examples/coder-tools/coder-node.sh warm`
+pays it deliberately instead of leaving it for whoever arrives first.
+
 ### 2.2 The client believed 262,144; the server was giving it 4,099
 
 The memory fix made the node stop dying. It did not make the coder tool work, and the
