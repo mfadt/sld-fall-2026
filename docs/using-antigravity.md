@@ -8,7 +8,7 @@ Antigravity is a powerful agentic AI coding assistant that can read your codebas
 
 Before collaborating with Antigravity, you need to install it and sign in. The account you use determines the capabilities available to you:
 
-* **Installation:** Install the Antigravity application or CLI into your workspace. Upon your first run, you will be prompted to authenticate.
+* **Installation:** Install the [Antigravity](https://antigravity.google.com) application and [CLI](https://antigravity.google/docs/remote-control#install-remote-control-headless-daemon) into your setup. Upon your first run, you will be prompted to authenticate.
 * **Personal Google Account:** You can sign in with a standard personal Google account. This provides access to base-tier models which are completely free and fully sufficient for the "copy-and-read" loops and basic scripts required by the course.
 * **Standard @newschool.edu Account:** Signing in with your university account works similarly to a personal account, but keeps your coursework tied to your academic identity.
 * **Scholarship Pro License (@newschool.edu):** If you successfully requested an AI license scholarship through the DT program director (as mentioned in the course syllabus), you **must** log in with that specific `@newschool.edu` account. This unlocks Pro-tier models (like Gemini Pro) with much larger context windows—invaluable when debugging massive Linux kernel logs, writing complex C drivers, or running Antigravity over large codebases.
