@@ -11,7 +11,7 @@ diff, got a veto. The scripts differ only in the wording of the system prompt:
                        "1. Does it actually do what the specification asked?"
 
 If B reliably catches what A reliably misses, then the false-endorsement rate in
-node-delegation.md sec.3 is not a property of the model. It is a property of a sentence
+dossiers/node-delegation.md sec.3 is not a property of the model. It is a property of a sentence
 someone wrote, and every reviewer scorecard needs the prompt printed next to it.
 """
 import json, sys, time, urllib.request

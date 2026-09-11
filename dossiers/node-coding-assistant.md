@@ -2,6 +2,8 @@
 
 **Week 12 preparation · PSAM 5600 B, Fall 2026**
 
+> **Dossier.** This is a development record, kept for the instructor and the models developing the course, with its mistakes and corrections left in place. The student guide distilled from it is [`docs/coding-on-your-node.md`](../docs/coding-on-your-node.md); [`README.md`](README.md) says which of its claims still stand.
+
 > **⚠️ One finding below expired on 2026-09-09; the other did not.**
 >
 > **§1 has flipped.** `qwen3-coder:30b-a3b` **does** now emit parseable tool calls —
@@ -18,12 +20,12 @@
 > reads as though they were consequences of the hardware. The knob, and what raising
 > it costs in RAM, is the experiment §3 actually poses.
 >
-> See [`docs/node-delegation.md`](node-delegation.md) §0.
+> See [`node-delegation.md`](node-delegation.md) §0.
 
 <!--
 STATUS: findings from a demo-node run on 2026-09-07/08, not yet a student guide.
 The kit is examples/week12-node-agent/. Written in the same spirit as
-docs/self-hosted-ai-kit.md: numbers the node gave us, not numbers from a forum.
+../docs/self-hosted-ai-kit.md: numbers the node gave us, not numbers from a forum.
 
 Facts still to establish are marked MEASURE[...] and must be closed or documented as
 unknowns before any of this is rewritten as student-facing steps.
@@ -158,7 +160,7 @@ so. Four fixes, in order of what they were worth:
 
 Not one of those is a better model. Three are harness design and one is a paragraph of
 prose. **The node did not get faster; the work got smaller.** That is the same argument
-`docs/self-hosted-ai-kit.md` makes about model choice, one level up.
+`../docs/self-hosted-ai-kit.md` makes about model choice, one level up.
 
 ## 5. Honest limits
 

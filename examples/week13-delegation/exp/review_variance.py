@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Is a reviewer's verdict stable? The scorecard assumed it was.
 
-docs/node-delegation.md sec.3 reports false-endorsement rates from ONE review of each
+dossiers/node-delegation.md sec.3 reports false-endorsement rates from ONE review of each
 diff. Then the whitespace experiment reviewed refactor-BAD again, with a near-identical
 prompt at temperature 0, and got the opposite verdict from the same model. If a verdict
 is a coin flip on the hard cases, a single-sample scorecard is not a measurement.
