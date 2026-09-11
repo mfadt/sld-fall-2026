@@ -4,7 +4,7 @@
 Two different jobs need two different capabilities. A model that cannot emit a tool call
 is useless as an executor but may still be an excellent reviewer, because reviewing a
 diff needs no tools at all -- just reading and a verdict. qwen3-coder:30b is the case
-that matters: docs/node-coding-assistant.md rules it out entirely, but only tested it
+that matters: dossiers/node-coding-assistant.md rules it out entirely, but only tested it
 as an agent.
 """
 import json, sys, time, urllib.request

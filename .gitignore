@@ -1,6 +1,6 @@
 # Instructor's private notes: teaching reflections and anything roster-adjacent.
-# Kept next to the repo for convenience, never committed (see README house rule 4).
-dossiers/
+# Kept next to the dossiers for convenience, never committed (see README house rule 4).
+dossiers/private/
 
 # Editor and OS droppings
 .DS_Store
