@@ -9,7 +9,7 @@ should do the typing.
     delegate.py --test "python3 -m pytest tests/test_parse.py" \
                 "make parse_header() tolerate a missing Content-Length"
 
-The rule the measurements taught us (docs/node-delegation.md sec.3): **the test is not
+The rule the measurements taught us (dossiers/node-delegation.md sec.3): **the test is not
 optional and it is not the node's job to write it.** A free model reviewing a diff
 endorsed 1 in 5 broken changes; the test caught all of them for nothing. So --test is
 required, the executor never edits it, and the exit code is the test's verdict.

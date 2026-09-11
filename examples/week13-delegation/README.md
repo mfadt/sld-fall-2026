@@ -1,12 +1,13 @@
 # Week 13 — the free node as a working tool
 
-**Status: measured, not yet a student guide.** Findings:
-[`docs/node-harness.md`](../../docs/node-harness.md) (what the node is good for),
-[`docs/node-delegation.md`](../../docs/node-delegation.md) (the delegation pipeline and
-why the test is the gate), and
-[`docs/node-delegation-in-anger.md`](../../docs/node-delegation-in-anger.md) (the same
-tool against a 3,368-line file in a repository someone cares about, with a paid-model
-control). Raw traces and diffs from that run are in `exp/in-anger/`.
+**How to run it:** [`docs/coding-on-your-node.md`](../../docs/coding-on-your-node.md),
+Part 4. **Where the numbers come from:**
+[`dossiers/node-harness.md`](../../dossiers/node-harness.md) (what the node is good for),
+[`dossiers/node-delegation.md`](../../dossiers/node-delegation.md) (the delegation
+pipeline and why the test is the gate), and
+[`dossiers/node-delegation-in-anger.md`](../../dossiers/node-delegation-in-anger.md) (the
+same tool against a 3,368-line file in a repository someone cares about, with a
+paid-model control). Raw traces and diffs from that run are in `exp/in-anger/`.
 
 Your paid model is expensive and your node is free. Let the paid model decide *what* to
 do and judge the result; let the node do the typing. This directory is the tool that
@@ -32,10 +33,11 @@ in a git repo. It resets between retries and feeds the failing test output into 
 attempt. It never edits the test, and says so loudly if the model tried. Exit codes:
 `0` pass, `1` fail, `2` tampered, `3` refused.
 
-Defaults worth knowing: `--model qwen3.5:4b` is the right executor — not because it is
-the strongest, but because at 3.4 GB it leaves room for the rest of your harness, and it
-is *faster* than the 18 GB model on anything with a long file in it. `--review-model` is
-off by default; it costs a model swap and buys little.
+Flags worth knowing: the code's default `--model` is still `qwen3-coder:30b-a3b-q4_K_M`;
+pass `--model qwen3.5:4b`, which is the executor every measurement recommends — not
+because it is the strongest, but because at 3.4 GB it leaves room for the rest of your
+harness, and it is *faster* than the 18 GB model on anything with a long file in it.
+`--review-model` is off by default; it costs a model swap and buys little.
 
 ## The measurements
 
@@ -73,7 +75,7 @@ whose cause is two files from its symptom, and a globals-to-instances refactor.
 Every task starts red, carries its own test, and the harness — not a model — decides
 whether it passed. If you add one, check it fails before you trust it passing.
 
-## Two things to copy into your own project
+## Four things to copy into your own project
 
 **Run your benchmark end to end before you believe it.** A microbenchmark here said the
 big model was 20× faster. Measured on real tasks it was 1.26×, and on long-file tasks it

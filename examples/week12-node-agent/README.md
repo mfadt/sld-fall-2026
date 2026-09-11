@@ -1,8 +1,8 @@
-# Week 12 — a coding assistant on your own node (experimental)
+# Week 12 — a coding assistant on your own node
 
-**Status: proven on the demo node, not yet a student guide.** The findings behind it,
-including the numbers quoted below, are in
-[`docs/node-coding-assistant.md`](../../docs/node-coding-assistant.md).
+**How to run it:** [`docs/coding-on-your-node.md`](../../docs/coding-on-your-node.md),
+Part 3. **Where the numbers come from:**
+[`dossiers/node-coding-assistant.md`](../../dossiers/node-coding-assistant.md).
 
 `nodeagent.py` is a coding assistant in 195 lines of standard-library Python. It runs
 on your laptop; the model runs on the free Ampere node from Week 11. It has four tools
@@ -24,11 +24,12 @@ ssh -f -N -L 11434:127.0.0.1:11434 mynode
 ```
 
 ```bash
-python3 nodeagent.py --model qwen3.5:4b "the test in this directory fails; find the bug, fix it, and prove it passes"
+python3 nodeagent.py "the test in this directory fails; find the bug, fix it, and prove it passes"
 ```
 
 The tunnel window stays silent — that is not a hang. Ask for `--help` to see the rest
-of the flags; `--cwd` runs the assistant against a directory other than this one.
+of the flags; `--cwd` runs the assistant against a directory other than this one, and
+`--model` picks a model other than the default `qwen3.5:4b`.
 
 You need `gh` installed and signed in (`gh auth status`) only for the GitHub questions.
 
@@ -46,13 +47,13 @@ On the demo node, `qwen3.5:4b` fixed a real one-line bug — run the test, read 
 source, edit, re-run, confirm — in **7 steps and about 170 seconds**, and answered
 "what were the last three merged pull requests?" in **2 steps and 77 seconds**.
 
-Two things it will not do. It will not run on `qwen3-coder:30b-a3b`, the biggest and
-best model on the node: Ollama cannot parse that model's tool-call format, so the
-assistant never sees a tool call ([ollama#17276]). And it has no permission prompt —
-`bash` runs what the model asks for. Run it in a directory you would not mind losing,
-or in a scratch clone, until you have watched it work.
-
-[ollama#17276]: https://github.com/ollama/ollama/issues/17276
+Two things to know. The default model is `qwen3.5:4b` on purpose: the bigger
+`qwen3-coder:30b-a3b` drives it too (an earlier version of this README said Ollama
+could not parse its tool calls; that expired with Ollama 0.33.2), but it takes more
+steps for its faster ones and its 18 GB leaves no room for anything else on the node.
+And there is no permission prompt — `bash` runs what the model asks for. Run it in a
+directory you would not mind losing, or in a scratch clone, until you have watched it
+work.
 
 ## Why there is no MCP here
 
@@ -62,8 +63,8 @@ instead of four, a subprocess to manage, 1,108 tokens of overhead on every turn 
 of 896, and the same answers a little slower. `gh` was already installed and already
 signed in. The MCP server was a JSON-schema costume on a command-line tool.
 
-That is a result about *this* node, not about MCP. The node's context window is 8,192
-tokens; GitHub's MCP server offers about fifty tools, whose schemas alone measure
-**6,300 tokens — 77% of the window before anyone says anything**. On a machine with
-room, that trade looks completely different. Knowing which machine you are on is the
-skill.
+That is a result about *this* node, not about MCP. Every tool description is re-read on
+every turn, and the node reads at roughly 15–24 tokens a second; GitHub's MCP server
+sends about fifty tool schemas, which on the chat profile's 8,192-token window is more
+than the window holds. On a machine with room, that trade looks completely different.
+Knowing which machine you are on is the skill.

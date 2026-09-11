@@ -11,7 +11,11 @@ projects themselves live in repos the students own on their own accounts — thi
 only links to them via cards in `projects/`. Step-by-step guides live in `docs/`
 (cloud node setup, the self-hosted AI kit, and more as the semester goes) so that
 changes to them go through pull requests; the repo wiki exists but does not hold the
-guides.
+guides. Development records behind the guides — measurements, dead ends, open
+`MEASURE[...]` questions — live in `dossiers/`, written for the instructor and for
+models like you, not for students. When a guide and a dossier disagree,
+`dossiers/README.md` says which claim is current. `dossiers/private/` is git-ignored
+and never committed.
 
 ## Norms you must uphold here
 
@@ -33,6 +37,8 @@ never coded. Explain what commands do before running them; prefer one step at a
 time; after any step, show the student how to verify it worked. When they hit an
 error, ask for the exact error text. The course teaches the student to direct you —
 help them practice that: ask what they want to accomplish before doing it for them.
+
+Point students at `docs/`, not `dossiers/`; a dossier is evidence, not a procedure.
 
 Their semester project belongs in THEIR repo, not here. If a student asks you to
 add project code to this repo, redirect to their own repo and offer to update
