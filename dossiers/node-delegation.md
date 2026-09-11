@@ -2,9 +2,11 @@
 
 **Week 13 preparation · PSAM 5600 B, Fall 2026**
 
+> **Dossier.** This is a development record, kept for the instructor and the models developing the course, with its mistakes and corrections left in place. The student guide distilled from it is [`docs/coding-on-your-node.md`](../docs/coding-on-your-node.md); [`README.md`](README.md) says which of its claims still stand.
+
 <!--
 STATUS: findings from a demo-node run on 2026-09-09, not yet a student guide.
-The kit is examples/week13-delegation/. Same spirit as docs/node-coding-assistant.md:
+The kit is examples/week13-delegation/. Same spirit as node-coding-assistant.md:
 numbers this node gave us, on a node that was busy at the time.
 
 Open questions are marked MEASURE[...] and must be closed or documented as unknowns

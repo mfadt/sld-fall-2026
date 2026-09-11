@@ -2,7 +2,7 @@
 # coder-node.sh -- put the free Ampere node into the profile a CLI coder tool needs,
 # check that it took, and pre-warm a tool so the first real turn is not the slow one.
 #
-# Companion to docs/node-coder-tools.md and docs/node-harness.md 2.1.
+# Companion to dossiers/node-coder-tools.md and dossiers/node-harness.md 2.1.
 # Measured on the 24 GB free shape (Ubuntu 24.04 aarch64, CPU only), 2026-09-11.
 #
 #   ./coder-node.sh apply    # write the drop-in, add swap, restart ollama
@@ -108,7 +108,7 @@ timing out and resuming, not an error. Expect roughly:
   ollama launch hermes   -z "hi"            ~15 min  (12.6k)
   ollama launch claude   -- -p "hi"         ~30 min  (19.8k)
 
-After that, turns land in 2-4 seconds. See docs/node-coder-tools.md.
+After that, turns land in 2-4 seconds. See dossiers/node-coder-tools.md.
 EOS
 }
 

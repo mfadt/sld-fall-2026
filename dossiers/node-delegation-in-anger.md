@@ -2,6 +2,8 @@
 
 **Week 13 follow-up · PSAM 5600 B, Fall 2026**
 
+> **Dossier.** This is a development record, kept for the instructor and the models developing the course, with its mistakes and corrections left in place. The student guide distilled from it is [`docs/coding-on-your-node.md`](../docs/coding-on-your-node.md); [`README.md`](README.md) says which of its claims still stand.
+
 > *"In anger" is a British idiom meaning "on real work, for real stakes" — as opposed to
 > in testing or rehearsal. It comes from military usage: a weapon *fired in anger* was
 > fired in actual combat rather than on the practice range. Nobody is cross. Everything
