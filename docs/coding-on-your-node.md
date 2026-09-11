@@ -116,9 +116,31 @@ sudo ./examples/coder-tools/coder-node.sh apply
 **You know this worked when…** `verify` prints `ok` beside every setting and `swap
 present`. It backs up the previous settings file next to itself before writing.
 
-Back to the chat profile: paste the step 6 block from the
-[Week 11 runbook](self-hosted-ai-kit-runbook.md#6--pin-the-service-to-this-machine)
-and restart the service the way that step shows.
+Back to the chat profile, on the node. This writes the settings file and restarts the
+service:
+
+```bash
+sudo tee /etc/systemd/system/ollama.service.d/override.conf >/dev/null <<'EOF'
+[Service]
+Environment="OLLAMA_HOST=127.0.0.1:11434"
+Environment="OLLAMA_NUM_PARALLEL=1"
+Environment="OLLAMA_MAX_LOADED_MODELS=1"
+Environment="OLLAMA_KEEP_ALIVE=30m"
+Environment="OLLAMA_CONTEXT_LENGTH=8192"
+EOF
+sudo systemctl daemon-reload && sudo systemctl restart ollama
+```
+
+Read it: listen on the node's own address only, one request at a time, one model in
+memory at a time, keep a loaded model for half an hour, and an 8,192-token window. The
+swap the coder profile added stays; it is harmless here.
+
+```bash
+systemctl cat ollama --no-pager | grep CONTEXT
+```
+
+**You know this worked when…** the line ends in `8192`, and `ollama ps` a minute later
+shows either nothing or a model you asked for.
 
 > ### ⚠️ Drop the window before you load a bigger model
 > The window is service-wide. Loading a 26B-class model, or the 18 GB
