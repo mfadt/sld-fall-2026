@@ -21,6 +21,9 @@ the corrections live in [`dossiers/`](../dossiers/); this page is the short vers
 - [ ] **Know your profile.** The node runs a *chat* profile or a *coder* profile, never
   both. *Done when* you have read one number off the node and know which you have.
   → [Part 1](#part-1--one-setting-decides-everything)
+- [ ] **Add swap, once.** Without it, a model that runs short of memory is killed and the
+  warm-up is lost. *Done when* `swapon --show` on the node lists `/swapfile`.
+  → [Step 1.3](#step-13--add-swap-once-whichever-profile-you-run)
 - [ ] **Pick a route.** A ready-made coder tool on the node (A), the class assistant on
   your laptop (B), or delegating a task with a test (C).
   *Done when* you have read the table and chosen.
@@ -85,7 +88,8 @@ So the node has two profiles, and it runs **one at a time**:
 |---|---|---|
 | Context window | 8,192 tokens | 65,536 tokens |
 | Loaded model stays for | 30 minutes | until the service restarts |
-| Memory tricks | none | compressed cache, flash attention, 16 GB swap |
+| Memory tricks | none | compressed cache, flash attention |
+| Swap | 16 GB, from Step 1.3 | 16 GB, from Step 1.3 (`apply` adds it if missing) |
 | Model it was measured with | the Week 11 ladder; `qwen3.5:4b` for agents | `gemma4:e4b` only |
 | Set by | the block in Step 1.2 | `examples/coder-tools/coder-node.sh apply` |
 | Routes | B, C | A |
@@ -114,7 +118,8 @@ sudo ./examples/coder-tools/coder-node.sh apply
 ```
 
 **You know this worked when…** `verify` prints `ok` beside every setting and `swap
-present`. It backs up the previous settings file next to itself before writing.
+present`. It backs up the previous settings file next to itself before writing, and it
+creates the swapfile from Step 1.3 if you have not already.
 
 Back to the chat profile, on the node. This writes the settings file and restarts the
 service:
@@ -132,8 +137,8 @@ sudo systemctl daemon-reload && sudo systemctl restart ollama
 ```
 
 Read it: listen on the node's own address only, one request at a time, one model in
-memory at a time, keep a loaded model for half an hour, and an 8,192-token window. The
-swap the coder profile added stays; it is harmless here.
+memory at a time, keep a loaded model for half an hour, and an 8,192-token window. Swap
+is not part of either profile; it stays, and you want it to (Step 1.3).
 
 ```bash
 systemctl cat ollama --no-pager | grep CONTEXT
@@ -141,6 +146,55 @@ systemctl cat ollama --no-pager | grep CONTEXT
 
 **You know this worked when…** the line ends in `8192`, and `ollama ps` a minute later
 shows either nothing or a model you asked for.
+
+### Step 1.3 — Add swap, once, whichever profile you run
+
+Your node has no swap. The Week 11 runbook left it that way on purpose: while you were
+measuring which models fit, a model that did not fit was killed by the kernel in seconds,
+which is a fast, honest answer. Now you are about to leave a model loaded for hours with
+a tool talking to it, and a kill is the worst thing that can happen: the model unloads,
+the tool's warmed-up prompt goes with it, and the next turn pays the whole cold start
+again. On the demo node that was happening about four times an hour until the coder
+profile was worked out, and swap was the first of its three settings; see
+[`node-harness.md`](../dossiers/node-harness.md) §2.1 for the order and why it matters.
+
+Swap does not make a model fit. It turns "killed" into "slow for a moment", and the
+measured amount it actually gets used is close to nothing. Check first:
+
+```bash
+swapon --show
+```
+
+**You know this worked when…** it prints a line for `/swapfile`, in which case skip the
+rest of this step. If it prints nothing, add 16 GB, on the node, once:
+
+```bash
+sudo fallocate -l 16G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+echo 'vm.swappiness=10' | sudo tee /etc/sysctl.d/99-ollama-memory.conf
+sudo sysctl --load=/etc/sysctl.d/99-ollama-memory.conf
+```
+
+Read it: reserve 16 GB of the 140 GB disk as one file only root can read, format it as
+swap, turn it on now, make it come back after a reboot, and tell the kernel to touch it
+only when memory is nearly gone (`swappiness=10`), so it is a safety net and not a
+slower kind of RAM. The `grep` guard means running the block twice does no harm.
+
+```bash
+swapon --show && free -h
+```
+
+**You know this worked when…** `swapon --show` lists `/swapfile` at `16G`, and the
+`Swap:` line of `free -h` shows `16Gi` total with `0B` or a few megabytes used. It stays
+near zero in normal use; if `used` climbs into gigabytes, the model you loaded does not
+fit and you are running on the disk (fact 5: go smaller).
+
+`coder-node.sh apply` runs this same block before it touches the service, so if you have
+already applied the coder profile you have swap. The chat profile does not add it, and
+Routes B and C run on the chat profile, which is why this is its own step.
 
 > ### ⚠️ Drop the window before you load a bigger model
 > The window is service-wide. Loading a 26B-class model, or the 18 GB
@@ -163,7 +217,8 @@ so that number *is* the first turn.
 | Hermes | ~12,600 tokens | about 15 minutes | 4 seconds |
 | Claude Code | ~19,800 tokens | about 30 minutes | 3–4 seconds |
 
-Use **OpenCode**. The others work, and cost a longer wait once per session.
+Use **OpenCode**. The others work, and cost a longer wait once per session. Claude
+Code also needs configuration that `ollama launch` does not give it; step 2.4 has it.
 
 ### Step 2.1 — Warm the node
 
@@ -205,6 +260,98 @@ watched it work.
 **Your node goes cold on its own.** Ubuntu installs security updates overnight and
 restarts Ollama to do it, which unloads the model. Run step 2.1 and 2.2 again each
 morning, or before class.
+
+### Step 2.4 — If you want Claude Code anyway: `claude-local`
+
+Claude Code is the tool this course's paid track already uses, so it is tempting to
+point it at the node. It works, and it is the slowest of the three by a wide margin: its
+first turn costs about 30 minutes because it sends ~19,800 tokens before you type. Read
+the table at the top of Part 2 before you decide. If you still want it, it needs three
+things the other tools do not, and none of them is in the coder profile.
+
+**Why plain `claude` fails.** OpenCode and Hermes are configured by `ollama launch`, and
+the tunings in Part 1 are all they need. Claude Code is configured by *environment
+variables, per run*. `ollama launch claude` sets them for that one run and nothing else.
+Run `claude --model gemma4:e4b` on its own and there is no `ANTHROPIC_BASE_URL`, so the
+request goes to Anthropic, which has no model by that name:
+
+```
+There's an issue with the selected model (gemma4:e4b). It may not exist or you may not have access to it.
+```
+
+**Why the coder profile is not enough either.** Even with the address set, Claude Code
+does not know what `gemma4:e4b` is. It prints a warning that it will assume a 200,000-token
+window, then keeps going. The node serves 65,536 in the coder profile, and 8,192 in the
+chat profile, and Claude Code's opening prompt alone is ~19,800 tokens. On the chat
+profile that prompt overflows silently (fact 2), the model never sees your question, and
+it answers with a cheerful summary of the tools it just read about instead. So the window
+has to be told to Claude Code explicitly, and it has to be the number the node is
+actually serving.
+
+**The fix is one shell function and two lines of settings.** On the node, append this to
+`~/.bashrc`:
+
+```bash
+# claude-local: run Claude Code against the node's own Ollama.
+# Usage: claude-local [model] [claude args...]    default model gemma4:e4b
+# CLAUDE_LOCAL_CTX must equal OLLAMA_CONTEXT_LENGTH in the profile (Part 1).
+claude-local() {
+  local model="${1:-gemma4:e4b}"
+  [ $# -gt 0 ] && shift
+  ANTHROPIC_BASE_URL=http://127.0.0.1:11434 \
+  ANTHROPIC_AUTH_TOKEN=ollama \
+  CLAUDE_CODE_MAX_CONTEXT_TOKENS="${CLAUDE_LOCAL_CTX:-65536}" \
+  claude --model "$model" "$@"
+}
+```
+
+Read it: point Claude Code at the node's own address, hand it a token (Ollama ignores
+the value, but Claude Code refuses to start without one), tell it the real window, and
+pass everything else through. Plain `claude` is untouched and still uses your paid login.
+
+Then add this to `~/.claude/settings.json` on the node, next to whatever is already
+there. It tells Claude Code to treat the unknown model like one it knows, which is what
+silences the catalog warning:
+
+```json
+"modelPicker": {
+  "options": [
+    { "model": "gemma4:e4b", "label": "Gemma 4 E4B (node)", "behavesAs": "claude-sonnet-5" }
+  ]
+}
+```
+
+```bash
+source ~/.bashrc
+claude-local gemma4:e4b -p "Reply with exactly the words: hello from the node"
+```
+
+**You know this worked when…** after the long first turn, the reply is those exact
+words. One line about *claude.ai connectors are disabled* is expected: it prints every
+time an `ANTHROPIC_` token is set, and it is harmless here. If instead the model
+describes its tools and asks what you would like to do, it never saw your prompt: your
+window is smaller than its opening prompt, and Part 1 is where to fix that.
+
+Then work as in step 2.3, with `claude-local` in place of `ollama launch opencode`. If
+you switch profiles, change `CLAUDE_LOCAL_CTX` to match, or Claude Code will be wrong
+about the window again, in one direction or the other.
+
+**Stay on `gemma4:e4b`.** The 18 GB `qwen3-coder:30b` is the better coder on paper, and
+it does work under `claude-local`: asked to list the repo with a tool and then describe
+the project, it ran the tool and wrote an accurate two-sentence description. It also
+took the node an hour to get there, measured 2026-09-12 at a 32,768-token window:
+
+| Model under `claude-local` | Resident | Prompt read | Cold start to first answer | Turn that adds a tool result |
+|---|---|---|---|---|
+| `gemma4:e4b` | 9.6 GB | ~15 tok/s | about 30 minutes | 3–4 seconds |
+| `qwen3-coder:30b-a3b-q4_K_M` | 22 GB of 23 | ~8.5 tok/s | about 60 minutes | about 6 minutes |
+
+The gap is fact 5 again. The big model fills memory to the last gigabyte, reads at half
+the speed, and every tool result Claude Code appends is hundreds of tokens it has to
+read again before answering, so the warm turns never get fast. Swap kept it alive where
+the day before it would have been killed (Step 1.3); it did not make it quick. If you
+want the 30B model, use it through Route B or C, where a turn carries a few hundred
+tokens instead of twenty thousand.
 
 ---
 
@@ -369,8 +516,12 @@ does not save the review.**
 | Exit code `2` | the node changed the test | discard the diff; forbid it in the task |
 | `500` errors on a coder tool's first turn | it timed out and is resuming from cache | wait; the second turn is seconds |
 | `ollama ps` prints an empty table for minutes | a model is *loading*, not gone | wait; `sudo dmesg -T \| grep -i oom-kill` shows whether it was killed |
+| `dmesg` shows `oom-kill` and `swapon --show` prints nothing | the kernel killed the model; there is no swap to catch it | Step 1.3, then load a model that fits |
 | The node stops answering after you changed model | the window and the model do not fit together | Part 1: switch profile first, then model |
 | A confident answer about a file that is plainly wrong | the prompt overflowed | shorten what you sent; fact 2 |
+| `There's an issue with the selected model (…)` from `claude` | it asked Anthropic for your node's model; no base URL was set | use `claude-local` (step 2.4), or `ollama launch claude` |
+| `"gemma4:e4b" isn't described by this version's model catalog` | Claude Code does not know the model and is guessing a 200k window | step 2.4: set `CLAUDE_CODE_MAX_CONTEXT_TOKENS` and the `behavesAs` row |
+| Claude Code answers with a tour of its tools instead of your question | its ~19,800-token prompt overflowed the 8,192 chat window | switch to the coder profile (Part 1); step 2.4 |
 
 Still stuck? Open a **Help request** issue with the exact text on your screen.
 

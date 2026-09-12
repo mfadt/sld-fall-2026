@@ -267,7 +267,9 @@ going on.
 Demo node, 2026-09-02: `aarch64`, `4`, **Neoverse-N1**, `23Gi` total with `672Mi` used,
 `/dev/sda1` 140G with 137G free — and **swap 0B**. No swap is worth knowing before
 Phase 5: a model that does not fit will be killed cleanly by the kernel, not thrash the
-disk for an hour, so "does not fit" will be a fast, honest answer.
+disk for an hour, so "does not fit" will be a fast, honest answer. Leave it that way for
+this runbook; the Week 12 guide adds swap in its Part 1, Step 1.3, once a model is going
+to stay loaded for hours with a coding tool on top of it.
 
 Now the one flag check that decides a later A/B test:
 
