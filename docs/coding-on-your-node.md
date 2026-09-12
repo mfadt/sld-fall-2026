@@ -288,30 +288,41 @@ it answers with a cheerful summary of the tools it just read about instead. So t
 has to be told to Claude Code explicitly, and it has to be the number the node is
 actually serving.
 
-**The fix is one shell function and two lines of settings.** On the node, append this to
-`~/.bashrc`:
+**The fix is one shell function and two picker rows, and both are in the class repo.**
+On the node, from your clone:
 
 ```bash
-# claude-local: run Claude Code against the node's own Ollama.
-# Usage: claude-local [model] [claude args...]    default model gemma4:e4b
-# CLAUDE_LOCAL_CTX must equal OLLAMA_CONTEXT_LENGTH in the profile (Part 1).
+source ./examples/coder-tools/claude-local.sh
+./examples/coder-tools/claude-local.sh setup
+```
+
+The first line defines `claude-local` in your shell. Its whole job is this:
+
+```bash
 claude-local() {
   local model="${1:-gemma4:e4b}"
   [ $# -gt 0 ] && shift
   ANTHROPIC_BASE_URL=http://127.0.0.1:11434 \
   ANTHROPIC_AUTH_TOKEN=ollama \
-  CLAUDE_CODE_MAX_CONTEXT_TOKENS="${CLAUDE_LOCAL_CTX:-65536}" \
+  CLAUDE_CODE_MAX_CONTEXT_TOKENS="$(ollama window, read from the service)" \
   claude --model "$model" "$@"
 }
 ```
 
 Read it: point Claude Code at the node's own address, hand it a token (Ollama ignores
-the value, but Claude Code refuses to start without one), tell it the real window, and
-pass everything else through. Plain `claude` is untouched and still uses your paid login.
+the value, but Claude Code refuses to start without one), tell it the window Ollama is
+actually serving, and pass everything else through. The script reads that window off
+the `ollama` service so it follows whichever profile you applied in Part 1, and it warns
+you if the window is too small for Claude Code's opening prompt. Plain `claude` is
+untouched and still uses your paid login. To have `claude-local` in every shell:
 
-Then add this to `~/.claude/settings.json` on the node, next to whatever is already
-there. It tells Claude Code to treat the unknown model like one it knows, which is what
-silences the catalog warning:
+```bash
+echo 'source ~/sld-fall-2026/examples/coder-tools/claude-local.sh' >> ~/.bashrc
+```
+
+The `setup` line adds two rows to `~/.claude/settings.json` (it backs the file up first,
+and running it twice adds nothing). They tell Claude Code to treat the node's models like
+one it knows, which is what silences the catalog warning:
 
 ```json
 "modelPicker": {
@@ -322,7 +333,6 @@ silences the catalog warning:
 ```
 
 ```bash
-source ~/.bashrc
 claude-local gemma4:e4b -p "Reply with exactly the words: hello from the node"
 ```
 
@@ -519,7 +529,7 @@ does not save the review.**
 | `dmesg` shows `oom-kill` and `swapon --show` prints nothing | the kernel killed the model; there is no swap to catch it | Step 1.3, then load a model that fits |
 | The node stops answering after you changed model | the window and the model do not fit together | Part 1: switch profile first, then model |
 | A confident answer about a file that is plainly wrong | the prompt overflowed | shorten what you sent; fact 2 |
-| `There's an issue with the selected model (…)` from `claude` | it asked Anthropic for your node's model; no base URL was set | use `claude-local` (step 2.4), or `ollama launch claude` |
+| `There's an issue with the selected model (…)` from `claude` | it asked Anthropic for your node's model; no base URL was set | `source examples/coder-tools/claude-local.sh` (step 2.4), or `ollama launch claude` |
 | `"gemma4:e4b" isn't described by this version's model catalog` | Claude Code does not know the model and is guessing a 200k window | step 2.4: set `CLAUDE_CODE_MAX_CONTEXT_TOKENS` and the `behavesAs` row |
 | Claude Code answers with a tour of its tools instead of your question | its ~19,800-token prompt overflowed the 8,192 chat window | switch to the coder profile (Part 1); step 2.4 |
 
