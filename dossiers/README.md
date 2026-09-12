@@ -35,6 +35,7 @@ Student guide: [`docs/coding-on-your-node.md`](../docs/coding-on-your-node.md).
 | [`node-harness.md`](node-harness.md) | What is the node good for, measured: reading speed, overflow, the two service profiles, which model, where it stops | 2026-09-09 to 09-11 | `examples/week13-delegation/` |
 | [`node-delegation-in-anger.md`](node-delegation-in-anger.md) | One real task in a real repository, with a paid-model control | 2026-09-09 | `examples/week13-delegation/exp/in-anger/` |
 | [`node-coder-tools.md`](node-coder-tools.md) | Which of Ollama's eighteen launchable coder tools run here, and how each breaks | 2026-09-11 | `examples/coder-tools/` |
+| [`node-tuning-candidates.md`](node-tuning-candidates.md) | What the five dossiers have not tried yet: load timeout, boot-volume throughput, UI background tasks, embedder eviction, page-cache warming; hugepages closed | 2026-09-12 | — |
 
 Read them in that order; each one corrects something in the one before.
 
