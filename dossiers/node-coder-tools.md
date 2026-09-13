@@ -10,6 +10,12 @@ STATUS: measurements from the demo node, 2026-09-11. Three of the eighteen tools
 24 GB free Ampere shape. Numbers here are ops measurements read off the node, not the
 week13 benchmark suite, and are dated in place.
 
+ADDENDUM 2026-09-13: §3.4 added after Hermes 0.21.2 on Ollama 0.34.0 refused every turn
+against a model without the `thinking` capability. Evidence is a wire capture through a
+logging proxy in front of `127.0.0.1:11434`, plus `/api/show` capabilities for all twelve
+models on the node. Nothing in §2 was re-measured; those numbers are still 09-11 against
+`gemma4:e4b`, which is unaffected.
+
 Node settings this document assumes are already applied: node-harness.md §2.1.
 Open questions are marked MEASURE[...] and must be closed before any claim rests on them.
 -->
@@ -43,6 +49,10 @@ Three were measured: **OpenCode**, **Hermes**, **Claude Code**. Each is wired di
 | Claude Code | environment, per invocation; `~/.claude/settings.json` untouched | `CLAUDE_CODE_MAX_CONTEXT_TOKENS` |
 | OpenCode | `OPENCODE_CONFIG_CONTENT` (inline JSON) | — (took the served window as-is) |
 
+**Correction, 2026-09-13.** "Its context knob" reads as though the window were the only
+setting that matters per tool. For Hermes it is not: `agent.reasoning_effort` in the same
+file decides whether the turn starts at all, and `ollama launch` does not touch it. §3.4.
+
 ## 2. The measurements
 
 All three answered correctly. All three are usable. The entire cost is front-loaded.
@@ -67,7 +77,10 @@ by the node's ~15 tok/s prefill and you have the cold start. A warm turn only re
 the handful of tokens you actually typed — 18 to 26 of them above — so once warm, every
 tool converges to roughly the same few seconds regardless of how big its prompt is.
 
-## 3. Three ways a coder tool breaks here, and which tool has which
+## 3. Four ways a coder tool breaks here, and which tool has which
+
+*Three, until 2026-09-13; §3.4 is the fourth, and the only one that is a refusal rather
+than a slow or silent failure.*
 
 ### 3.1 The client believes a context window the server never honours
 
@@ -141,6 +154,95 @@ About 4,000 tokens per window. **The tool is not failing and recovering; it is p
 itself in through its own timeouts.** If you see repeated 500s on a first run, that is what
 is happening — leave it alone and let it climb.
 
+### 3.4 The client sends a parameter the server rejects outright
+
+Measured 2026-09-13, Hermes 0.21.2, Ollama 0.34.0. The other three failures here are slow
+(§3.3), silent (§3.1) or wasteful (§3.2). This one is a flat refusal, and it arrives in
+under a second:
+
+```
+provider=custom base_url=http://127.0.0.1:11434/v1 model=qwen3-coder:30b-a3b-q4_K_M
+summary=HTTP 400: "qwen3-coder:30b-a3b-q4_K_M" does not support thinking
+```
+
+**What Hermes sends.** Captured by putting a logging proxy between Hermes and Ollama and
+running `hermes -z`:
+
+```json
+{"model":"qwen2.5-coder:7b","reasoning_effort":"medium","stream":true,
+ "options":{"num_ctx":65536}}
+```
+
+`reasoning_effort` comes from `agent.reasoning_effort` in `~/.hermes/config.yaml`. That key
+is **not** in Hermes' stock defaults — `DEFAULT_CONFIG["agent"]` has no `reasoning_effort`,
+and with the key absent nothing is emitted. It is written when a level is picked in
+`hermes setup` or `hermes model`. So the failure needs two things that look unrelated: a
+reasoning level chosen once, months ago, and a model without the capability.
+
+**What Ollama does with it.** 0.34.0 rejects both spellings for a model whose `/api/show`
+capabilities omit `thinking`, and accepts the off switches:
+
+| Sent to `/v1/chat/completions` | `qwen2.5-coder:7b` |
+|---|---|
+| nothing | 200 |
+| `reasoning_effort: "medium"` | **400** `does not support thinking` |
+| `reasoning: {enabled: true, effort: "medium"}` | **400** same |
+| `reasoning_effort: "none"` | 200 |
+| `think: false` | 200 |
+
+**Which models.** Read off `/api/show` for the node's eleven chat models, 2026-09-13
+(the twelfth, `nomic-embed-text`, is an embedder and never sees a reasoning parameter):
+
+| `thinking` | no `thinking` |
+|---|---|
+| `gemma4:e4b`, `gemma4:26b`, `gemma4:31b-cloud`, `qwen3:8b`, `qwen3:14b`, `qwen3.5:0.8b`, `qwen3.5:4b`, `qwen3.5:9b` | `qwen3-coder:30b-a3b-q4_K_M`, `qwen2.5-coder:7b`, `qwen2:latest` |
+
+The split is the point: **every coder-named model on the node lacks it**, and `gemma4:e4b`
+— the model all of §2's numbers were measured against — has it. That is why the 09-11 pass
+never hit this. It only appears when you do the thing §2 invites you to do and switch
+Hermes onto a coder model.
+
+**Where the gate is missing.** Hermes has the probe and does call it: five `POST /api/show`
+requests went to the node before the chat request in the same capture. But
+`_supports_reasoning_extra_body()` (`agent/reasoning_params.py:66`) consults
+`ollama_model_supports_thinking()` only when the host matches `ollama.com`. A local
+`127.0.0.1:11434` endpoint takes the `custom` provider profile
+(`plugins/model-providers/custom/__init__.py:45-53`), which emits the configured effort
+with no capability check at all. **Hermes asks the right question and then does not use the
+answer** — a local-endpoint gap, not a misconfiguration by the user.
+
+**The fix**, per model, in `~/.hermes/config.yaml`:
+
+```yaml
+agent:
+  reasoning_effort: medium
+  reasoning_overrides:
+    "qwen3-coder:30b-a3b-q4_K_M": none
+```
+
+Fed through Hermes' own `resolve_reasoning_config()`, that yields `{"enabled": False}` for
+the named model and an unchanged `{"enabled": True, "effort": "medium"}` for `gemma4:e4b`
+and `qwen3:14b`. On the wire it becomes `reasoning_effort: "none"` (plus `think: false`,
+which the profile adds only on port 11434) and the 400 is gone.
+
+**A trap worth recording:** the key must be the full tag. `qwen3-coder` as a key matches
+nothing and fails silently, leaving the same 400 with no indication why. Partial names look
+right and do nothing.
+
+MEASURE[thinking-400-floor]: whether older Ollama ignored `reasoning_effort` for a
+non-thinking model rather than rejecting it. If the 400 is new, the guide needs an Ollama
+version floor; if it always did this, the fix stands alone. One `ollama serve` at an older
+version and the two-line curl above answers it.
+
+**On promoting this to the guide after one session.** README's rule is *measured more than
+once*, and this was measured on one day. It went into `docs/coding-on-your-node.md` step 2.5
+anyway, because the rule is aimed at numbers that move: a cold start is a range and needs
+repeating, while this is a binary that reproduced three independent ways in one sitting —
+raw `curl` with no Hermes in the path, Hermes captured through a proxy, and Hermes' own
+`resolve_reasoning_config()` called directly. What is *not* pinned down is the version
+floor above, which is why the guide states the fix without claiming when the behaviour
+started.
+
 ## 4. Two corrections to things that look true and are not
 
 **Interleaving tools does not evict them.** llama.cpp keeps up to 32 context checkpoints,
@@ -183,6 +285,9 @@ patches.
 3. Set the context window on the client side too, and expect the tool to be wrong about it.
 4. Warm the tool before you need it, and do not interrupt the first run when it 500s.
 5. Warm it again after your node reboots or upgrades.
+6. Before pointing a tool at a *different* model, check `ollama show <model>` for
+   `thinking` and reconcile the client's reasoning setting with it (§3.4). A 400 in the
+   first second is this, not a cold start.
 
 MEASURE[coder-tools-remaining]: fifteen of the eighteen integrations are unmeasured. The
 cheap first pass is fixed overhead alone — start a turn, read `task.n_tokens` off the
