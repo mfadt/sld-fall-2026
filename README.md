@@ -1,3 +1,5 @@
+![SLD × LLM — Small Linux Devices, Large Language Models](docs/images/sld-llm-header.png)
+
 # Small Linux Devices, Large Language Models — Fall 2026
 
 **PSAM 5600 B · Currents · Parsons School of Design, Design & Technology**
