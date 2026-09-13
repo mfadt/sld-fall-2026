@@ -164,12 +164,21 @@ version as the core library — and left `sketch.js` untouched. It diagnosed a m
 browser console where the error lives; `curl` returns a clean 200 on that page. It reasoned
 from the symptom rather than observing it, which is the harder route.
 
-**It also recovered from its own tooling failure.** The first `python3 -m http.server 8000`
-died. The second, `python3 -m http.server 8000 --bind 127.0.0.1`, is its own session leader
-(`sid == pid`), cwd `~/sld-fall-2026`, and serves both files at 200. It moved from `0.0.0.0`
-to localhost-only unprompted. Whether the survival is down to the flag, to how the first
-call was terminated, or to a different invocation is **MEASURE[server-detach]** — the
-earlier confident attribution to OpenCode's synchronous bash tool was not established.
+**It could not keep a server alive, and the reason is worth stating exactly.** The first
+`python3 -m http.server 8000` died. The second, `--bind 127.0.0.1`, came up as its own
+session leader (`sid == pid`) serving both files at 200 — and died too, after at least 83
+seconds. Both were direct children of the OpenCode process (`ppid 49720`), and both went
+when their bash call ended.
+
+`sid == pid` detaches a process from a *controlling terminal*; it does nothing about a
+parent that kills its children by pid. What survives is a process **init has adopted**, which
+is what `setsid nohup … &` from a shell that then exits achieves. `preview`, started that
+way, was still serving after 43 minutes with both of the agent's attempts long gone. The
+agent reached for the first property and needed the second, and nothing in the loop told it
+the difference — the server answers 200 right up until the tool call returns.
+
+MEASURE[server-detach] is closed by this: the tool call's lifetime is the server's lifetime,
+and localhost-binding and session leadership are both irrelevant to it.
 
 **And the sketch still does not work.** Confirmed in a browser after the fix: no change,
 interaction still dead. There is a second bug, and it is a different species:
@@ -254,9 +263,11 @@ Recorded because each is a trap a future session will otherwise re-enter.
   it forty minutes later. The claim conflated two different bugs — one inferable from the
   source, one only visible at runtime — and asserted the model's limit at the wrong one. §7
   now separates them.
-- **Attributed the first dead server to OpenCode's synchronous bash tool** on a single
-  observation. The second server survives, so that account is at best incomplete; it is now
-  MEASURE[server-detach] rather than a finding.
+- **Attributed the first dead server to OpenCode's synchronous bash tool,** then retracted
+  it when the second server appeared to survive, then reinstated it when that one died too.
+  The original account was right; the retraction was made on 83 seconds of uptime. Waiting
+  for a process to *stay* up costs nothing and would have avoided both errors. The refined
+  version — session leadership is not adoption by init — is in §7.
 
 ## 10. Still open
 
