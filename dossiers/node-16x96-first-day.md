@@ -157,33 +157,54 @@ It also wrote `new p5.AudioIn()` at line 20 and `new p5.FFT()` at line 24, again
 deleted had.** A bigger model with more context produces a more elaborate version of the
 same failure as readily as a fix.
 
-It could not detect this by itself, and the reason is structural: the failure is a runtime
-error in a browser console. `curl` returns a clean 200; the page is syntactically fine. No
-amount of compute closes that loop — it needs either a rule in context (`AGENTS.md`) or an
-eye on the canvas (a render-and-look tool).
+**Then it found the bug, which this dossier first recorded as impossible.** At 16:23:53 it
+added the matching `p5.sound` addon tag to `index.html` — correct cdnjs path, same p5
+version as the core library — and left `sketch.js` untouched. It diagnosed a missing
+*library*, not broken code, and applied the minimal fix. It did this with no access to the
+browser console where the error lives; `curl` returns a clean 200 on that page. It reasoned
+from the symptom rather than observing it, which is the harder route.
 
-**Confirmed in a browser the same afternoon:** the page loads and nothing responds. The
-cascade is that `setup()` throws at line 20, so `fft` is never assigned, so `draw()` throws
-at line 36 on every frame. `createCanvas` runs before the throw, which is why it looks like
-a sketch rather than an error. Every visual parameter is driven by bass/mid/treble energies
-that never arrive. The fix is one line — the matching `p5.sound` addon for the p5 version
-already loaded, which returns HTTP 200 on cdnjs — not the rounds of debugging it appears to
-need.
+**It also recovered from its own tooling failure.** The first `python3 -m http.server 8000`
+died. The second, `python3 -m http.server 8000 --bind 127.0.0.1`, is its own session leader
+(`sid == pid`), cwd `~/sld-fall-2026`, and serves both files at 200. It moved from `0.0.0.0`
+to localhost-only unprompted. Whether the survival is down to the flag, to how the first
+call was terminated, or to a different invocation is **MEASURE[server-detach]** — the
+earlier confident attribution to OpenCode's synchronous bash tool was not established.
 
-**The agent tried to check its own work and the harness stopped it.** It requested
-`python3 -m http.server 8000` and got it. The process is now gone, and the reason is that
-OpenCode's bash tool is *synchronous*: it starts a command and waits for it to exit. A
-server never exits, so the call hung and the process died with it. The reasoning was right
-— serve it and look — and the tool shape defeated it. An agent cannot start a daemon from a
-foreground tool call; it needs `setsid nohup … &`, which is why `preview` and
-`sld-battery.sh` are built that way. Worth separating in any write-up: this is not a model
-failure.
+**And the sketch still does not work.** Confirmed in a browser after the fix: no change,
+interaction still dead. There is a second bug, and it is a different species:
+
+```
+21  audioInput.start();      ← inside setup(), no user gesture
+109 function mousePressed()  ← adds particles and force fields; never touches audio
+```
+
+Nothing calls `userStartAudio()` or resumes the AudioContext, and browsers keep it suspended
+until a gesture. So `fft.analyze()` returns a flat spectrum, `bass`/`mid`/`treble` are all 0,
+and `map(0, 0, 255, …)` pins hue to 0, saturation to 50, brightness to 50 — a constant
+background, every frame. Each audio-driven parameter is frozen at the bottom of its range.
+The sketch is not erroring any more; it is running correctly on silence.
+
+**The line this draws is the useful result.** Two bugs, and the model's reach differs
+sharply between them:
+
+| | missing library | audio without a gesture |
+|---|---|---|
+| evidence lives | in the source — a call with no matching `<script>` | in the running page — a suspended AudioContext |
+| findable by reading? | **yes, and it did** | no: the code is correct in isolation |
+| what would catch it | a rule in `AGENTS.md`, or reasoning | running it and looking |
+
+So the earlier claim here — that it could not close the loop — was too broad. It closed the
+loop on the bug that is *inferable from the artefact*. It remains blind to the one that only
+exists at runtime, and no amount of context or compute changes that; it needs an eye on the
+canvas. Both bugs are, as it happens, explicit rules in the p5 `AGENTS.md` written for the
+A/B in §10.
 
 **An accident worth keeping:** reaching the sketch over an SSH tunnel at
-`http://localhost:8080` is *why* a microphone sketch can work at all. `getUserMedia`
-requires a secure context and browsers grant that to localhost. Served from the node's
-public IP over plain HTTP, the mic would have been blocked and the debugging would have
-chased a second, unrelated ghost.
+`http://localhost:8080` is *why* a microphone sketch can work at all. `getUserMedia` requires
+a secure context and browsers grant that to localhost. Served from the node's public IP over
+plain HTTP the mic would have been blocked, and the debugging would have chased a second,
+unrelated ghost.
 
 Two operational notes from the same episode: the files it deleted were **untracked**, so
 `rm` had no undo. `git init` before pointing an agent with bash access at a directory is
@@ -229,6 +250,13 @@ Recorded because each is a trap a future session will otherwise re-enter.
   drawn from it ("compute-bound, not bandwidth-bound") was backwards.
 - **Claimed a per-request `keep_alive` was more robust than the service setting.** It is
   less robust, for the reason in §5.
+- **Wrote that the agent "could not detect" the missing-library bug.** It detected and fixed
+  it forty minutes later. The claim conflated two different bugs — one inferable from the
+  source, one only visible at runtime — and asserted the model's limit at the wrong one. §7
+  now separates them.
+- **Attributed the first dead server to OpenCode's synchronous bash tool** on a single
+  observation. The second server survives, so that account is at best incomplete; it is now
+  MEASURE[server-detach] rather than a finding.
 
 ## 10. Still open
 
