@@ -10,6 +10,7 @@ and the student guide is written from a run that worked.
 | File | Plan phase | What it is |
 |---|---|---|
 | `bench.py` | 2 | Benchmarks models on the node's Ollama and prints the results-table row. Standard library only. |
+| `sld-battery.sh` | 2 | Instructor-side counterpart: runs the whole ladder unattended on the demo node, dropping the page cache before each model and sampling memory beside it. Produced the 16 OCPU / 96 GB table in the plan's §6. |
 | `docker-compose.yml` | 3b, 3c | Open WebUI (the chat interface) and Caddy (HTTPS front door), both on the host network. |
 | `Caddyfile` | 3c | Two lines: your hostname, proxy to the UI. |
 | `.env.example` | 3c | Copy to `.env`; holds your `sslip.io` hostname and the signup switch. |

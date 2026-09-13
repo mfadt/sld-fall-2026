@@ -875,6 +875,12 @@ they are hypotheses. The table in §6 replaces them.
    word at 8B, 457 s at 14B; prompt-eval 15–18 tok/s at 8B and 8.8 at 14B — only
    2.4–3× generation, not the 3–5× guessed — and generation roughly halves once the
    context is full at every rung. Chat is practical to rung 3; agents and RAG are not.
+   *Re-measured on 16 OCPU / 96 GB, 2026-09-13:* the wall is lower and still a wall —
+   69.5 s to the first word at 8B, 56.8 s at the 30B MoE. Four times the cores lifted
+   prefill 3.3–3.8× but decode only 2.3–2.7×, because decode is bound by memory
+   bandwidth rather than arithmetic (§6). The ratio the hypothesis guessed at is now a
+   measured property of the machine, not of the model, and it is why the gap a GPU
+   would close is almost entirely prefill.
 2. **The 4B class is the daily driver.** Good enough to explain a Linux error, draft a
    README, summarize a PDF, or write a small function; fast enough that a student will
    actually wait for it. *Supported 2026-09-02:* reading-speed chat at 10.2 tok/s (§6);
@@ -892,6 +898,11 @@ they are hypotheses. The table in §6 replaces them.
    available, the UI flat at 735 MiB, no OOM, 16.1 tok/s on a short prompt after a 4 m 36 s
    cold load. The 4B and the 30B cannot both stay resident, so switching
    between them is a cold load each way.
+   *Settled on the resized node, 2026-09-13:* not a cautionary tale — the pick. At
+   16 OCPU / 96 GB the MoE generates at 33.5 tok/s, faster than **every** dense model
+   on the box including the 4B, because it touches only ~18% of its weights per token.
+   On the 4 OCPU free node the original finding stands unchanged: it fits with 4.4 GiB
+   spare and wants short prompts.
 4. **`Q4_0` beats `Q4_K_M` on Neoverse N1**, by a margin worth a sentence in the guide,
    because this chip has dot-product but not I8MM.
 5. **Ollama's wrapper costs ≈ 10% over bare llama.cpp**, which is not worth a
@@ -930,6 +941,77 @@ outcome, ten-user queue, one coding-tool edit, one MCP tool call, one image (**m
 2026-09-04**: `gemma4:e4b` described a 273 KB photo correctly in `ollama run` — cat, colour,
 eyes, the red strip behind it — in 76 s: 280 prompt tokens including the image at 18 tok/s,
 523 tokens of answer at 8.6 tok/s with thinking on; 10 GiB used by `free -h` while loaded).
+
+### The same battery on a resized node — 16 OCPU / 96 GB
+
+**This is not the free tier, and the table above is still the one that applies to your
+node.** On 2026-09-13 the demo node was resized in place (Plan B, T1.1) from 4 OCPU /
+24 GB to 16 OCPU / 96 GB on trial credit, and the whole ladder was re-measured with
+[`sld-battery.sh`](../examples/week11-self-hosted-ai/sld-battery.sh) — the same
+`bench.py`, the same three prompts, `--ctx 8192`, thinking off, one model resident at a
+time, and the page cache dropped before each model so that **Load** stays cold and
+comparable with the 2026-09-04 column above.
+
+| Model tag | Disk | RAM loaded | Prompt eval (tok/s) | Generation (tok/s) | TTFT, long prompt (s) | Load, cold (s) | Peak RAM | Load, warm (s) |
+|---|---|---|---|---|---|---|---|---|
+| `qwen3.5:0.8b` | 1.0 GB | 1.5 GB | 413.0 | 68.9 | 9.7 | 15.2 | 4.1 GiB | 3.6 |
+| `qwen3.5:4b` | 3.4 GB | 3.9 GB | 101.4 | 23.4 | 39.6 | 47.5 | 6.9 GiB | 6.4 |
+| `qwen2.5-coder:7b` | 4.7 GB | 5.5 GB | 67.3 | 19.2 | 59.9 | 65.7 | 7.5 GiB | 8.4 |
+| `qwen3:8b` | 5.2 GB | 6.7 GB | 57.8 | 17.3 | 69.5 | 73.7 | 8.6 GiB | 7.9 |
+| `qwen3.5:9b` | 6.6 GB | 6.3 GB | 61.2 | 14.2 | 65.6 | 91.4 | 9.5 GiB | 9.9 |
+| `gemma4:e4b` | 9.6 GB | 9.6 GB | 103.4 | 20.4 | 39.6 | 57.2 | 7.2 GiB | 8.2 |
+| `qwen3:14b` | 9.3 GB | 10.9 GB | 33.2 | 10.1 | 121.3 | 130.7 | 12.6 GiB | 13.4 |
+| `gemma4:26b` | 18.6 GB | ⚠ 1.4 GB | 76.5 | 21.5 | 53.6 | 263.6 | 22.2 GiB | 23.6 |
+| **`qwen3-coder:30b-a3b-q4_K_M`** | 18.6 GB | 19.6 GB | **70.7** | **33.5** | **56.8** | 262.0 | 20.6 GiB | 26.4 |
+
+Measured 2026-09-13, Ollama 0.34.0, nine models, no failures. **Peak RAM** is the highest
+`free -m` used figure from a sampler running every 15 s beside each model, which is why it
+exceeds **RAM loaded** — it includes the OS and the page cache. **Load, warm** is a second
+load of the same model straight out of page cache.
+
+#### What four times the cores actually bought
+
+| | 4 → 16 OCPU | parallel efficiency |
+|---|---|---|
+| Prompt eval (prefill) | **3.3–3.8×** | ≈ 90% |
+| Generation (decode) | **2.3–2.7×** | ≈ 65% |
+| Cold load from disk | **0.9× — slower** | n/a |
+
+Prefill is matrix-matrix work and rides the extra cores almost linearly. Decode is
+matrix-vector: it must read the weights once per token, so it runs into memory bandwidth
+rather than arithmetic. Multiply each dense model's generation rate by its resident size
+and they all land in a band of **89–116 GB/s regardless of which model it is** — and when
+bytes-per-second stops depending on the model, that number is the machine, not the model.
+That is the decode ceiling on this shape, and more cores will not move it. This is
+hypothesis 5's territory reached from the other direction, and it is the reason a GPU's
+value here is almost entirely in prefill.
+
+Cold load went *backwards* (227 s → 262 s for the 30B; ≈ 73–84 MB/s either way) because it
+is disk-bound, and sixteen cores cannot make a boot volume faster. What the extra 72 GB of
+RAM does buy is the **warm** reload — 26.4 s instead of 262 s, a 9.9× cut. Model switching
+stopped being expensive; first load did not.
+
+#### The MoE wins outright, and the arithmetic says why
+
+`qwen3-coder:30b-a3b-q4_K_M` generates at **33.5 tok/s** — 2.4× the best dense 8B-class
+model and 1.4× the 4B daily driver, while being 30B-class. Its implied bandwidth is
+657 GB/s, which this box cannot do. Run that backwards against the measured ~115 GB/s
+ceiling and it is touching about **3.4 GB of its 19.6 GB per token, roughly 18%** — the
+active-expert fraction plus the shared layers. It is not reading most of itself. That is
+hypothesis 3 confirmed in its strong form, and it is the most useful row in this table:
+30B-class answers, faster than the 4B, on a CPU.
+
+#### Caveats, in order of how much they matter
+
+- **16/96 is trial credit, not Always Free.** The allowance is 4 OCPU / 24 GB. The demo
+  tenancy's trial ends about 10/1, so this table describes a machine that stops existing
+  in this shape — see [`self-hosted-ai-kit-plan-b.md`](self-hosted-ai-kit-plan-b.md) §6.
+  Nothing in the student-facing guide should be re-written around these numbers.
+- `gemma4:26b`'s **RAM loaded** cell is wrong: Ollama's `/api/ps` reported 1.4 GB for a
+  model whose sampled peak was 22.2 GiB. Marked rather than silently corrected, because
+  the cell is what the API returned.
+- The 0.8B is the one soft comparison here. Its 2026-09-02 row was taken at `--ctx 4096`
+  and this one at 8192, so its 2.3× prefill ratio is not like-for-like. Every other row is.
 
 ## 7. Risks and known unknowns
 
