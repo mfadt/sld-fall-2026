@@ -42,6 +42,17 @@ esac
 
 OUT_FILE="${REPO_ROOT}/results/community/${USER_NAME}.md"
 
+# Checked here, not at write time: finding this out after a 30-minute benchmark
+# and losing the numbers would be the worst possible moment.
+if [ ! -f "${REPO_ROOT}/CONTRIBUTING.md" ] || [ ! -d "${REPO_ROOT}/examples/week11-self-hosted-ai" ]; then
+  printf '\n\033[31mStopped:\033[0m %s\n\n' "I cannot find your sld-fall-2026 clone from here.
+    I looked in: ${REPO_ROOT}
+    Run this script from inside your clone, like so:
+      cd ~/sld-fall-2026/examples/week11-self-hosted-ai
+      ./student-bench.sh ${USER_NAME}" >&2
+  exit 1
+fi
+
 # ---------------------------------------------------------------- preflight
 say "Step 1 of 4 — checking your node is ready"
 note "Nothing is measured yet; this only looks."
@@ -139,7 +150,7 @@ except Exception:
   [ -n "$parsed" ] && SHAPE_LINE="$parsed"
 fi
 
-mkdir -p "$(dirname "$OUT_FILE")"
+mkdir -p "$(dirname "$OUT_FILE")" || die "Could not create $(dirname "$OUT_FILE")"
 cat > "$OUT_FILE" <<TEMPLATE
 # Benchmark — @${USER_NAME}
 
@@ -177,6 +188,10 @@ $(cat "$ROWS")
 
 TODO — replace this line before opening your pull request.
 TEMPLATE
+
+[ -s "$OUT_FILE" ] || die "The benchmark ran but the results file could not be written to:
+    ${OUT_FILE}
+    Your raw numbers are still above — copy them into results/community/_template.md by hand."
 
 say "Done."
 note "Your results:  results/community/${USER_NAME}.md"
