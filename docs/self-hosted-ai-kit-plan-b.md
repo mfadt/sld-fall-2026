@@ -207,6 +207,69 @@ models (`ollama rm`), detach and delete the second volume, and read the bill.
   size again, **Cost Analysis** shows the month's A1 line flattening to zero for the
   days after the resize, and the Budget alert emails stop.
 
+### What the resize actually bought — measured 2026-09-13
+
+Until now the case for spending the credit was "a bigger machine is faster." That is true,
+and it is the least interesting third of it. The demo node was resized 4 OCPU / 24 GB →
+16 / 96 on 2026-09-13 and then run as a working coding node for an afternoon against a
+real task — *create a p5.js sketch to show off your skills*, driven through OpenCode. Three
+separate things changed. Only one is speed.
+
+**1. The model you can run changes class.** On 4/24 the coder pick was `gemma4:e4b` or
+`qwen2.5-coder:7b`. The 30B MoE technically *fit* in 24 GB — 18.8 GiB resident with 4.4 GiB
+spare — but only at an 8k context, with no web UI, and nothing else running. It fit the way
+a person fits in a car boot. At 96 GB it is a working model with room for a real KV cache,
+so the box now runs a **30B-class coder where it used to run a 4–7B**. That is a capability
+change with no relationship to tokens per second, and it is the one students will notice
+first.
+
+**2. The context window goes from "no room" to "room to work."** The service moved
+8,192 → 32,768. OpenCode's fixed overhead alone is 6,700–8,000 tokens before the student
+types anything. At 8k there was essentially nothing left after the agent's own system
+prompt — it could not hold a plan, a file it had read, and a running transcript at the same
+time, and `dossiers/node-harness.md` documents the resulting pathologies in detail. At 32k
+it can carry a plan across steps. Watched from outside, that is exactly what "the model is
+trying harder" looks like. **This is probably the bigger half of the upgrade**, and it is
+worth saying plainly because it is the half that looks like magic and is actually just
+memory.
+
+**3. Speed matters as patience economics, not capability.** Ten tool calls at six minutes
+each is not something anyone waits for, so on the free node a student would interrupt and
+never see multi-step behaviour at all. The model may well have been willing before; the
+machine never gave it the chance to show you. Speed here does not make the agent smarter,
+it makes the agent's existing ambition *affordable*.
+
+**What it costs.** From `examples/week11-self-hosted-ai/cost.py`, at list prices, with the
+4/24 free allowance already subtracted:
+
+| 16 OCPU / 96 GB | per month | the $300 credit lasts |
+|---|---|---|
+| always on, 24 h/day | $166.44 | ≈ 55 days |
+| 8 h/day | $55.48 | ≈ 164 days |
+| 4 h/day | $27.74 | ≈ 329 days |
+
+The 24 h/day row is the one to quote and the 4–8 h/day rows are the ones to *use*. A node
+that is stopped when nobody is working costs nothing while stopped, and a student who
+learns to stop it has learned the actual lesson of §6. The credit expires 30 days after
+signup regardless, so "329 days" means the rate, not the runway.
+
+**The honest caveat: effort is not quality.** In the same afternoon, the 30B agent found an
+existing broken sketch, deleted it with `rm`, and rebuilt it at 215 lines with two classes
+and a `windowResized()` — visibly more competent work. It also called `new p5.AudioIn()` and
+`new p5.FFT()` against an `index.html` that loads p5.js and **not** p5.sound, which is the
+identical bug the sketch it replaced had. A bigger model with more room produces a more
+elaborate version of the same failure just as readily as a fix. What fixed it was not more
+compute; it was telling the agent the rule, in an `AGENTS.md` next to the work. Budget for
+the machine, but do not expect the machine to buy correctness.
+
+**Two things to tell students, in this order.** Upgrading to Pay As You Go is what unlocks
+the credit, and the credit is what makes the 16/96 shape reachable at all — that is the
+resourcing argument, and after this measurement it is a real one rather than a hopeful one.
+But the reason it is worth the paperwork is not the benchmark column. It is that the bigger
+box is the first point at which the whole proposition — **self-hosted, self-sovereign,
+self-tuned** — stops being a compromise you tolerate for the principle and starts being a
+machine you would actually choose. That is the sentence this section exists to earn.
+
 ## 5. Track 2 — the GPU, step by step
 
 **T2.1 — Upgrade and request.** Account → **Upgrade** to Pay As You Go (the credit
