@@ -162,6 +162,29 @@ error in a browser console. `curl` returns a clean 200; the page is syntacticall
 amount of compute closes that loop — it needs either a rule in context (`AGENTS.md`) or an
 eye on the canvas (a render-and-look tool).
 
+**Confirmed in a browser the same afternoon:** the page loads and nothing responds. The
+cascade is that `setup()` throws at line 20, so `fft` is never assigned, so `draw()` throws
+at line 36 on every frame. `createCanvas` runs before the throw, which is why it looks like
+a sketch rather than an error. Every visual parameter is driven by bass/mid/treble energies
+that never arrive. The fix is one line — the matching `p5.sound` addon for the p5 version
+already loaded, which returns HTTP 200 on cdnjs — not the rounds of debugging it appears to
+need.
+
+**The agent tried to check its own work and the harness stopped it.** It requested
+`python3 -m http.server 8000` and got it. The process is now gone, and the reason is that
+OpenCode's bash tool is *synchronous*: it starts a command and waits for it to exit. A
+server never exits, so the call hung and the process died with it. The reasoning was right
+— serve it and look — and the tool shape defeated it. An agent cannot start a daemon from a
+foreground tool call; it needs `setsid nohup … &`, which is why `preview` and
+`sld-battery.sh` are built that way. Worth separating in any write-up: this is not a model
+failure.
+
+**An accident worth keeping:** reaching the sketch over an SSH tunnel at
+`http://localhost:8080` is *why* a microphone sketch can work at all. `getUserMedia`
+requires a secure context and browsers grant that to localhost. Served from the node's
+public IP over plain HTTP, the mic would have been blocked and the debugging would have
+chased a second, unrelated ghost.
+
 Two operational notes from the same episode: the files it deleted were **untracked**, so
 `rm` had no undo. `git init` before pointing an agent with bash access at a directory is
 the cheapest insurance available. And the agent's server, like Open WebUI on 3000, bound
@@ -216,5 +239,17 @@ Recorded because each is a trap a future session will otherwise re-enter.
   streaming and does nothing for KV-cache attention, so the ranking may narrow.
 - **MEASURE[decay-vs-contention]** — separate context decay from slot contention with a
   clean single-session run.
+- **MEASURE[visual-gate]** — `examples/week13-delegation/delegate.py` makes a test the
+  gate, on the finding that a free model endorsed 1 in 5 broken diffs *stably*. A p5.js
+  sketch has no test, which is exactly why §7 happened: nothing deterministic stood between
+  the model and "done". A headless browser that fails on any uncaught exception would be
+  that gate, and `--test './sketch-gate.sh'` would need no other change. The node has no
+  browser installed (no chromium, no firefox; `node` v20.20.2 under nvm only).
+- **MEASURE[executor-at-96gb]** — `node-delegation.md` recommends `qwen3.5:4b` as the
+  executor over the 30B because "at 3.4 GB it leaves room for the rest of your harness, and
+  it is *faster* than the 18 GB model on anything with a long file in it." That was measured
+  at 4/24, where room was scarce. At 96 GB "leaves room" is moot and the 30B decodes at 33.5
+  against the 4B's 23.4. `delegate.py`'s own default is already the 30B, so the code and the
+  dossier currently disagree. Re-measure before Week 13.
 - The 16/96 shape is trial credit, not Always Free. The tenancy's trial ends about 10/1.
   Everything here describes a machine that stops existing in this shape.
