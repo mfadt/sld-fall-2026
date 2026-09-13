@@ -257,7 +257,8 @@ signup regardless, so "329 days" means the rate, not the runway.
 existing broken sketch, deleted it with `rm`, and rebuilt it at 215 lines with two classes
 and a `windowResized()` — visibly more competent work. It also called `new p5.AudioIn()` and
 `new p5.FFT()` against an `index.html` that loads p5.js and **not** p5.sound, which is the
-identical bug the sketch it replaced had. A bigger model with more room produces a more
+identical bug the sketch it replaced had. Opened in a browser, the page loads and nothing
+responds at all. A bigger model with more room produces a more
 elaborate version of the same failure just as readily as a fix. What fixed it was not more
 compute; it was telling the agent the rule, in an `AGENTS.md` next to the work. Budget for
 the machine, but do not expect the machine to buy correctness.
