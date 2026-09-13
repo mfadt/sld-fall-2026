@@ -219,6 +219,8 @@ so that number *is* the first turn.
 
 Use **OpenCode**. The others work, and cost a longer wait once per session. Claude
 Code also needs configuration that `ollama launch` does not give it; step 2.4 has it.
+Hermes needs one line of its own if you point it at a model that does not do thinking,
+which the coder-named models do not; step 2.5.
 
 ### Step 2.1 — Warm the node
 
@@ -269,9 +271,10 @@ first turn costs about 30 minutes because it sends ~19,800 tokens before you typ
 the table at the top of Part 2 before you decide. If you still want it, it needs three
 things the other tools do not, and none of them is in the coder profile.
 
-**Why plain `claude` fails.** OpenCode and Hermes are configured by `ollama launch`, and
-the tunings in Part 1 are all they need. Claude Code is configured by *environment
-variables, per run*. `ollama launch claude` sets them for that one run and nothing else.
+**Why plain `claude` fails.** OpenCode is configured by `ollama launch`, and the tunings
+in Part 1 are all it needs; Hermes is configured there too and needs one line more of its
+own (step 2.5). Claude Code is configured by *environment variables, per run*.
+`ollama launch claude` sets them for that one run and nothing else.
 Run `claude --model gemma4:e4b` on its own and there is no `ANTHROPIC_BASE_URL`, so the
 request goes to Anthropic, which has no model by that name:
 
@@ -362,6 +365,55 @@ read again before answering, so the warm turns never get fast. Swap kept it aliv
 the day before it would have been killed (Step 1.3); it did not make it quick. If you
 want the 30B model, use it through Route B or C, where a turn carries a few hundred
 tokens instead of twenty thousand.
+
+### Step 2.5 — If you use Hermes: one line for a model that does not think
+
+Hermes is the middle row of the table at the top of Part 2, and `ollama launch` does
+wire it up. One thing it does not set is the *reasoning level*. If you have ever picked
+one in `hermes setup` or `hermes model`, it is written into `~/.hermes/config.yaml` as
+`agent.reasoning_effort`, and Hermes then sends it on every request. Ollama refuses it
+for any model that does not do thinking, and the turn dies before it starts:
+
+```
+HTTP 400: "qwen3-coder:30b-a3b-q4_K_M" does not support thinking
+```
+
+Waiting does not help; this one is not the slow first turn (fact 1), it is a refusal.
+
+**Which of your models this hits.** Ollama publishes the answer per model:
+
+```bash
+ollama show gemma4:e4b
+```
+
+Read the **Capabilities** block. `thinking` in that list means Hermes' setting is safe.
+No `thinking` means it is not. Measured on the demo node, 2026-09-13: `gemma4:e4b`,
+`gemma4:26b` and every `qwen3`/`qwen3.5` list `thinking`; **`qwen3-coder:30b-a3b-q4_K_M`,
+`qwen2.5-coder:7b` and `qwen2` do not** — which is to say, the coder-named models, the
+ones you would reach for here.
+
+**The fix is one block in `~/.hermes/config.yaml`**, naming each model that has no
+`thinking`:
+
+```yaml
+agent:
+  reasoning_effort: medium
+  reasoning_overrides:
+    "qwen3-coder:30b-a3b-q4_K_M": none
+    "qwen2.5-coder:7b": none
+```
+
+`reasoning_overrides` is per model and beats the `reasoning_effort` above it, so your
+thinking models go on thinking and the coder models stop being asked to. Write each name
+exactly as `ollama list` prints it, tag and all: `qwen3-coder` on its own matches nothing
+and fails silently, leaving you with the same 400. Then one throwaway turn:
+
+```bash
+ollama launch hermes -z "Reply with exactly the words: hello from the node"
+```
+
+**You know this worked when…** after the long first turn — Hermes sends ~12,600 tokens,
+so budget about 15 minutes — the reply is those exact words instead of the 400 above.
 
 ---
 
@@ -532,6 +584,7 @@ does not save the review.**
 | `There's an issue with the selected model (…)` from `claude` | it asked Anthropic for your node's model; no base URL was set | `source examples/coder-tools/claude-local.sh` (step 2.4), or `ollama launch claude` |
 | `"gemma4:e4b" isn't described by this version's model catalog` | Claude Code does not know the model and is guessing a 200k window | step 2.4: set `CLAUDE_CODE_MAX_CONTEXT_TOKENS` and the `behavesAs` row |
 | Claude Code answers with a tour of its tools instead of your question | its ~19,800-token prompt overflowed the 8,192 chat window | switch to the coder profile (Part 1); step 2.4 |
+| `HTTP 400: "<model>" does not support thinking` from Hermes | Hermes is sending a reasoning level to a model that has none | step 2.5: add a `reasoning_overrides` line for that model |
 
 Still stuck? Open a **Help request** issue with the exact text on your screen.
 
