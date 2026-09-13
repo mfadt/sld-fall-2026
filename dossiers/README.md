@@ -34,7 +34,7 @@ Student guide: [`docs/coding-on-your-node.md`](../docs/coding-on-your-node.md).
 | [`node-delegation.md`](node-delegation.md) | Can a paid model hand grunt work to the node, and trust what comes back? | 2026-09-09 | `examples/week13-delegation/` |
 | [`node-harness.md`](node-harness.md) | What is the node good for, measured: reading speed, overflow, the two service profiles, which model, where it stops | 2026-09-09 to 09-11 | `examples/week13-delegation/` |
 | [`node-delegation-in-anger.md`](node-delegation-in-anger.md) | One real task in a real repository, with a paid-model control | 2026-09-09 | `examples/week13-delegation/exp/in-anger/` |
-| [`node-coder-tools.md`](node-coder-tools.md) | Which of Ollama's eighteen launchable coder tools run here, and how each breaks | 2026-09-11 | `examples/coder-tools/` |
+| [`node-coder-tools.md`](node-coder-tools.md) | Which of Ollama's eighteen launchable coder tools run here, and how each breaks | 2026-09-11, §3.4 09-13 | `examples/coder-tools/` |
 | [`node-tuning-candidates.md`](node-tuning-candidates.md) | What the five dossiers have not tried yet: load timeout, boot-volume throughput, UI background tasks, embedder eviction, page-cache warming; hugepages closed | 2026-09-12 | — |
 
 Read them in that order; each one corrects something in the one before.
@@ -42,7 +42,7 @@ Read them in that order; each one corrects something in the one before.
 ## What is current
 
 The dossiers disagree with each other, because later ones re-measured earlier ones.
-This table says which statement stands as of 2026-09-11. When a guide and a dossier
+This table says which statement stands as of 2026-09-13. When a guide and a dossier
 disagree, the guide should match this table, and this table should match the newest
 measurement.
 
@@ -61,15 +61,17 @@ measurement.
 | The node was contended during measurement | delegation §6, harness §8, early drafts | It was dedicated; the timings are measurements | harness §8 |
 | `ollama ps` empty means the model unloaded | — | It may mean the model is *loading*; check `dmesg` for OOM kills | harness §2.1 |
 | Interleaving coder tools evicts their caches | coder-tools, early reading | It does not; 32 checkpoints are kept | coder-tools §4 |
+| The window is the per-tool setting that matters | coder-tools §1 | For Hermes it is not: `agent.reasoning_effort` on a model without `thinking` is an instant 400, whatever the window | coder-tools §3.4 |
+| A coder tool failing in the first second | — | Not a cold start. Check `ollama show <model>` for `thinking` against the client's reasoning setting | coder-tools §3.4 |
 | The free node saves money | delegation §5: 12–36× fewer paid tokens | About $0.19 per task at list price, and no difference in quality; what it saves is credits, headroom and dependence | in-anger §5 |
 
 ## Still open
 
-The `MEASURE[...]` markers across the five dossiers, as of 2026-09-11:
+The `MEASURE[...]` markers across the five dossiers, as of 2026-09-13:
 `confirm-prompt`, `concurrency`, `9b-agent`, `variance`, `real-negatives`, `whitespace`,
 `context-knob`, `knob-for-a-week`, `spec-bugs`, `static-gates`, `hermes-cache-survival`,
-`hermes-toolsets`, `upgrade-window`, `coder-tools-remaining`, `non-swa-model`,
-`tool-quality`. Grep for the name to find the question.
+`hermes-toolsets`, `thinking-400-floor`, `upgrade-window`, `coder-tools-remaining`,
+`non-swa-model`, `tool-quality`. Grep for the name to find the question.
 
 ## Promoting a finding into a guide
 
