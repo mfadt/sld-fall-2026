@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# node-code -- one word to start the daily-driver coding session on this node.
+#
+# The model is the one the 2026-09-13 battery made obvious (docs/self-hosted-ai-kit.md
+# §6): qwen3-coder:30b-a3b generates at 33.5 tok/s, faster than every dense model on
+# this box including the 4B, because it touches only ~18% of its weights per token.
+#
+# What it does: pays the cold load deliberately, before handing you an interactive
+# session, so the first turn is not a 260 s wait.
+#
+# What it does NOT do is pin the model, despite what an earlier version of this comment
+# claimed. keep_alive is per-request and the LAST request wins -- OpenCode omits the
+# field, so its very first call resets the timer to the service default. Real pinning is
+# OLLAMA_KEEP_ALIVE=-1 in the service drop-in, because that is the default applied to
+# requests that do not specify one. It needs sudo (available on this node) and survives
+# until the next ollama restart, which unattended-upgrades does overnight.
+#
+#   node-code            start a session in the current directory
+#   node-code -c         continue the last session
+#   node-code --status   say whether the model is warm, then exit
+#   node-code --warm     pin the model and exit (for a cron or a pre-class warm-up)
+#
+# NODE_CODE_MODEL overrides the model; NODE_CODE_HOST the server.
+
+set -uo pipefail
+
+MODEL="${NODE_CODE_MODEL:-qwen3-coder:30b-a3b-q4_K_M}"
+HOST="${NODE_CODE_HOST:-http://127.0.0.1:11434}"
+OPENCODE="${NODE_CODE_BIN:-$HOME/.opencode/bin/opencode}"
+
+die() { printf '\033[31mnode-code:\033[0m %s\n' "$*" >&2; exit 1; }
+say() { printf '\033[2mnode-code:\033[0m %s\n' "$*" >&2; }
+
+resident() {
+  curl -fsS --max-time 10 "$HOST/api/ps" 2>/dev/null \
+    | grep -qF "\"name\":\"$MODEL\""
+}
+
+pin() {
+  # An empty prompt loads the model and returns. keep_alive -1 holds it in RAM until
+  # something evicts it; the cold load off the boot volume is ~260 s and no amount of
+  # CPU shortens it, so this is the one wait worth paying deliberately.
+  curl -fsS -m 1800 "$HOST/api/generate" \
+    -d "{\"model\":\"${MODEL}\",\"keep_alive\":-1}" >/dev/null
+}
+
+curl -fsS --max-time 5 "$HOST/api/version" >/dev/null 2>&1 \
+  || die "ollama is not answering on $HOST -- try: systemctl status ollama"
+
+case "${1:-}" in
+  --status)
+    if resident; then say "$MODEL is warm"; else say "$MODEL is COLD (~260 s to load)"; fi
+    curl -fsS "$HOST/api/ps" | python3 -m json.tool 2>/dev/null | grep -E '"name"|expires' || true
+    exit 0 ;;
+esac
+
+if resident; then
+  say "$MODEL already warm"
+else
+  say "$MODEL is cold -- loading, about 260 s off the boot volume, once"
+  t0=$(date +%s)
+  pin || die "could not load $MODEL -- is it pulled? try: ollama pull $MODEL"
+  say "resident after $(( $(date +%s) - t0 ))s (warm; not pinned -- see the note above)"
+fi
+
+[ "${1:-}" = "--warm" ] && exit 0
+
+[ -x "$OPENCODE" ] || die "opencode not found at $OPENCODE"
+exec "$OPENCODE" -m "ollama/${MODEL}" "$@"
