@@ -4,3 +4,7 @@ dossiers/private/
 
 # Editor and OS droppings
 .DS_Store
+
+# Your own benchmark output stays local; only community submissions are tracked.
+results/*
+!results/community/
