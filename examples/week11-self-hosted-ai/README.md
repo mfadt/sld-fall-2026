@@ -10,6 +10,7 @@ and the student guide is written from a run that worked.
 | File | Plan phase | What it is |
 |---|---|---|
 | `bench.py` | 2 | Benchmarks models on the node's Ollama and prints the results-table row. Standard library only. |
+| `student-bench.sh` | 2 | Runs `bench.py` over rungs 1–3 on your own node and writes `results/community/<username>.md` for you to pull-request. Pins the model list and settings so every student's numbers are comparable. |
 | `docker-compose.yml` | 3b, 3c | Open WebUI (the chat interface) and Caddy (HTTPS front door), both on the host network. |
 | `Caddyfile` | 3c | Two lines: your hostname, proxy to the UI. |
 | `.env.example` | 3c | Copy to `.env`; holds your `sslip.io` hostname and the signup switch. |
