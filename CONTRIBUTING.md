@@ -206,6 +206,43 @@ Manager does this on macOS and Windows), or switch to SSH — see the wiki page 
 **Something else.** Open a **Help request** issue with the exact command you ran and
 the exact output — or paste both to your AI assistant first. Text, not screenshots.
 
+## Contributing a benchmark
+
+Adding your node's numbers to [`results/community/`](results/community/) is the same
+seven steps above, with the file written for you instead of by hand. It is also the
+first contribution most of you will make that is *research* rather than housekeeping:
+§6 of the self-hosted AI kit is one machine measured on one day, and fifteen of these
+files turn it into something you can actually draw a conclusion from.
+
+```bash
+git switch main && git pull
+git switch -c add-<your-username>-benchmark
+cd examples/week11-self-hosted-ai
+./student-bench.sh <your-github-username>
+```
+
+The script checks your node, downloads rungs 1–3 (about 11 GB), runs the benchmark, and
+writes `results/community/<your-username>.md`. Budget 25–40 minutes, nearly all of it
+waiting on the long prompt — that wait *is* the finding. Open the file when it finishes
+and replace the `TODO` at the bottom with two or three sentences on what you noticed.
+
+Then steps 4–7 as usual: `git add results/community/<your-username>.md`, commit with your
+`Co-Authored-By:` trailer, push, open the PR.
+
+*You know this worked when…* `git status` lists exactly one new file and nothing else.
+If it lists more, you have picked up your own local benchmark output — `git restore
+--staged` the extras and add only your one file.
+
+Three things that will get a benchmark PR sent back: a modified `bench.py` (your numbers
+stop being comparable with everyone else's), an edit to any file other than your own
+(that is how fifteen people end up in one merge conflict), and a hostname or IP address
+anywhere in the file (this repo is public). The reasons are spelled out in
+[`results/community/README.md`](results/community/README.md).
+
+Report what the machine actually printed, including runs that failed or came out slower
+than the published table. A number that contradicts §6 is worth more than one that
+agrees with it.
+
 ## Forks vs branches
 
 If you have write access (all enrolled students do), branching in this repo is
