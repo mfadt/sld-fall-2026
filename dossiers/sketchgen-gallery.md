@@ -155,6 +155,51 @@ DECIDE[audio-policy]: the fake device makes `responds(audio)` deterministic and 
 the path the §7 sketch broke, at the cost of testing against a signal the gallery viewer
 will not have. Recommended: fake device in the gate, and the entry says so.
 
+**3.5 Built, 2026-09-13/14.** Everything above 3.4 is the spec as written; this subsection
+is what the build found. All times UTC.
+
+The gate exists: `examples/week11-self-hosted-ai/sketch-gate/`, as `sketch_gate.py` (one
+sketch directory in, `report.json` / `gate.png` / `strip.png` / `console.log` out),
+`accept.sh` (the ACCEPT harness), six fixtures and `fixtures/expected.json` holding the
+answer each one is there to force. Its docstring, not this note, is authoritative on
+behaviour. A student-facing README sits beside it; this repo is where the gate lives, per
+§11, and the rest of the system does not.
+
+**MEASURE[gate-false-negatives] is closed, and by a fixture rather than by an argument.**
+`good-static-noloop` is correct, deliberately still, and calls `noLoop()` at the end of its
+first `draw()`. Reading `isLooping()` at load called it a looping sketch that had stopped
+advancing — a false negative on exactly the case §3.1 promised to protect. The gate now
+reads `isLooping()` at the **end** of the ~2 s idle window: declaring yourself static during
+your first frame is still declaring yourself static. `is_looping` is therefore a declaration
+and never fails a run on its own; when it is `false` the runner skips `frame_advancing` and
+can still exit 0. The fixture is the regression test for that.
+
+**Secure origin, and it is not a detail.** Under `file://` the page is an opaque origin,
+p5.sound cannot load its AudioWorklet and throws — so `bad-audio-no-gesture`, the §7 runtime
+bug, would have been reported as a console error rather than as a suspended AudioContext,
+and the gate would have misreported the one bug it exists to catch. The sketch directory is
+instead served from `http://sketch.localhost/` by a `page.route()` handler reading from
+disk: `*.localhost` is potentially trustworthy to chromium, the name is never resolved, and
+no socket is opened. This is the same property §7 got by accident through the SSH tunnel,
+made deliberate.
+
+**`frame_advancing` samples midpoint-to-end, not load-to-end.** `bad-console-error` throws at
+frame 11 and kills its own draw loop while `isLooping()` stays true. Compared against load,
+its `frameCount` has plainly advanced and the gate calls a dead sketch alive. The check is
+now `end > mid`: frameCount at frame 84 of the 120-frame window against frameCount at the
+end. `report.json["notes"]` carries both samples plus the value at load, so the evidence
+that goes back to REPAIR shows the loop dying rather than only asserting it.
+
+**MEASURE[playwright-arm64] narrowed to cold launch only.** Warm numbers, measured
+2026-09-14 02:12–02:28 UTC on the node: browser launch 0.056–0.059 s; page load 0.20–0.27 s,
+including the cdnjs fetch of p5 1.11.3; 1.05–1.6 s per sketch with no assertions; about 5 s
+with `responds(audio)`, which launches chromium twice to compare tone against silence;
+`accept.sh` 10.6–11.9 s over its nine gate runs. Taken first while an OpenCode session held
+all cores — so those are upper bounds — and again on an idle node at 02:24 UTC, with the
+same results; the gate is not CPU-bound at this size. Cold launch stays open: measuring it
+means dropping the page cache, which would evict a resident model out from under whoever is
+using the node.
+
 ## 4. Components
 
 | | what | why this and not something else |
@@ -375,10 +420,14 @@ Stopping after 1 and 2 already leaves the course better off than it is today.
 
 ## 11. Open questions
 
-- MEASURE[playwright-arm64] (cold launch only), MEASURE[parallel-at-96gb],
-  MEASURE[job-wall-time], MEASURE[cost-per-sketch], MEASURE[agent-human-correlation],
-  MEASURE[e4b-as-critic]. Closed by this revision: MEASURE[gate-false-negatives], by
-  `isLooping()` (§3.1).
+- MEASURE[playwright-arm64] — **cold launch only** as of 2026-09-14; the warm numbers are
+  measured in §3.5, and cold stays open because measuring it evicts someone's model.
+  MEASURE[parallel-at-96gb], MEASURE[job-wall-time], MEASURE[cost-per-sketch],
+  MEASURE[agent-human-correlation], MEASURE[e4b-as-critic].
+- **Closed:** MEASURE[gate-false-negatives]. Argued closed by this revision via
+  `isLooping()` (§3.1); actually closed 2026-09-14 by the `good-static-noloop` fixture and
+  the decision to read `isLooping()` at the end of the idle window rather than at load
+  (§3.5).
 - DECIDE[credential-model] — §6, and it gates everything the paid model touches
 - DECIDE[audio-policy] — §3, with a recommendation
 - DECIDE[publication-gate] — §9
