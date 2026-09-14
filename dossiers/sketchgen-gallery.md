@@ -162,7 +162,7 @@ will not have. Recommended: fake device in the gate, and the entry says so.
 | queue | SQLite, one table | stdlib, already on the node, survives restarts, trivially inspectable |
 | worker | systemd **user** service, one job at a time, slot-fenced (§1) | `Linger=yes`; an agent-spawned process dies; a queue that ignores other clients contaminates itself |
 | gate | Playwright + the chromium already in `~/.cache/ms-playwright`, invoked per attempt | §3 |
-| web UI | one Python process, SSE for the live transcript | stdlib `http.server` is enough for a tunnelled single-user UI; no framework is installed and none is needed |
+| web UI | one Python process, SSE for the live transcript, and a **console** as its landing page: node vitals the way `htop` shows them (per-core CPU, memory split into used and page cache, swap, disk, load), the resident model and who holds the slot, instant prefill and decode rates from Ollama's per-response timings, a token odometer (session and total, in and out kept apart), the production funnel as now / session / per day / total, and per-sketch averages | stdlib `http.server` is enough for a tunnelled single-user UI; no framework is installed and none is needed. The console reads `/proc`, `free`, `df`, `/api/ps` and the worker's own log, no sudo. It is where MEASURE[job-wall-time] and MEASURE[cost-per-sketch] become live numbers rather than a report |
 | gallery | generated static pages, **pushed to GitHub Pages** with a write-only deploy key | files on a 78%-full disk do not survive the node being shrunk on 10/1; a Pages site does. The deploy key is a credential on the node, but a scoped, write-only, revocable one — which is the useful contrast for §6 |
 | scheduler | systemd timer, or `crontab` | both present; no crontab exists today (checked) |
 
@@ -344,8 +344,8 @@ Each step is useful alone, which matters because the trial clock is running.
    with the gate as its test. Still no web UI; `sqlite3` on the command line is a fine
    interface. First numbers for MEASURE[job-wall-time] fall out of the log.
 3. **Gallery as generated static files, pushed to Pages.** Survives everything.
-4. **Web UI**: job creation, live transcript over SSE, progress, gallery view, the
-   `needs-laptop` queue.
+4. **Web UI**: the console (§4), job creation, live transcript over SSE, progress,
+   gallery view, the `needs-laptop` queue.
 5. **Paired judgment and lineage.** Last, because it is the research and it needs
    everything above to produce data worth having.
 
