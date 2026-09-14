@@ -10,7 +10,8 @@ from.  Writes gate.png, strip.png, console.log and report.json into --out.
                            [--out DIR] [--timeout S] [--json]
                            [--keep-browser-log]
 
-Two sampling decisions the fixtures forced, stated up front:
+Three sampling decisions the fixtures and the first repair run forced, stated
+up front:
 
   - is_looping is read at the END of the ~2 s idle window, not at load.
     Calling noLoop() at the end of the first draw() is a legitimate p5 idiom,
@@ -21,6 +22,12 @@ Two sampling decisions the fixtures forced, stated up front:
     end, and the check is end > mid.  Comparing against load instead would call
     a sketch that throws at frame 11 and kills its own draw loop "advancing".
     report.json["notes"] carries both samples.
+  - responds(audio) is a pixel-wise comparison against a silent reference run,
+    not a brightness magnitude.  Brightness measured how loud the sketch's
+    response was rather than whether it responded: a correctly repaired sketch
+    moved the mean by 1.0 on 0-255 while a sketch whose background is the mic
+    level moved it by 254.  The determinism below is what makes the strict
+    comparison sound -- the two runs differ only by audio.
 
 Exit codes follow the delegate.py convention used elsewhere in this repo:
     0  every failable check passed and every requested assertion passed
@@ -128,7 +135,15 @@ STRIP_AT = (0, 42, 84)     # 0 s, ~0.7 s, ~1.4 s
 PROBE_FRAMES = 30          # frames stepped after a synthesised gesture
 AUDIO_DWELL_STEPS = 30     # audio needs real time: 30 x (2 frames + 50 ms)
 AUDIO_DWELL_WAIT_MS = 50
-AUDIO_BRIGHTNESS_DELTA = 8.0
+# responds(audio) is decided by a pixel-wise comparison against a silent
+# reference run, not by a brightness magnitude.  Brightness measured how LOUD
+# the sketch's response was: the week 7 sketch, correctly fixed, moved the mean
+# by 1.0 on 0-255 and would have failed a threshold of 8, while a sketch whose
+# background is the mic level moves it by 254.  The determinism this runner
+# installs is what makes the strict comparison sound: with the seeds fixed and
+# the clock virtual, the tone run and the silent run differ only by audio.
+AUDIO_DIFF_MEAN = 1.0        # mean abs per-channel difference, 0-255
+AUDIO_DIFF_FRACTION = 0.02   # or this fraction of pixels changed at all
 VIEWPORT = {"width": 1280, "height": 900}
 
 # The sketch is served from a fake origin fulfilled entirely by a page.route()
@@ -337,6 +352,37 @@ INIT_JS = r"""
       const d0 = Math.abs(da[i] - db[i]);
       const d1 = Math.abs(da[i + 1] - db[i + 1]);
       const d2 = Math.abs(da[i + 2] - db[i + 2]);
+      sum += d0 + d1 + d2;
+      if (d0 || d1 || d2) changed++;
+    }
+    const px = n / 4;
+    return { mean: sum / (px * 3), changed: changed, total: px };
+  };
+  g.rgba = function (name) {
+    const A = g.snaps[name];
+    if (!A) return null;
+    const d = A.data;
+    let s = '';
+    const CH = 0x8000;                       // chunked: apply() has an arg limit
+    for (let i = 0; i < d.length; i += CH) {
+      s += String.fromCharCode.apply(null, d.subarray(i, Math.min(i + CH, d.length)));
+    }
+    return { w: A.width, h: A.height, b64: btoa(s) };
+  };
+  g.diffExternal = function (name, w, h, b64) {
+    const A = g.snaps[name];
+    if (!A) return null;
+    if (A.width !== w || A.height !== h) {
+      return { mismatch: true, aw: A.width, ah: A.height, bw: w, bh: h };
+    }
+    const bin = atob(b64);
+    const da = A.data, n = da.length;
+    if (bin.length !== n) return { mismatch: true, aw: n, ah: 0, bw: bin.length, bh: 0 };
+    let sum = 0, changed = 0;
+    for (let i = 0; i < n; i += 4) {
+      const d0 = Math.abs(da[i] - bin.charCodeAt(i));
+      const d1 = Math.abs(da[i + 1] - bin.charCodeAt(i + 1));
+      const d2 = Math.abs(da[i + 2] - bin.charCodeAt(i + 2));
       sum += d0 + d1 + d2;
       if (d0 || d1 || d2) changed++;
     }
@@ -673,7 +719,12 @@ def save_data_url(data_url, path):
 
 
 def silent_reference_run(pw, init_js, wav, timeout_ms, sketch_dir):
-    """Second launch, silent fake microphone, same script, returns brightness."""
+    """Second launch, silent fake microphone, same script.
+
+    Returns the canvas at the same point the tone run snaps it: the raw RGBA as
+    base64 plus its size and mean brightness.  The pixels are what decides
+    responds(audio); the brightness is kept for the human reading the detail.
+    """
     browser = context = None
     try:
         browser, context, page, _ = open_page(pw, init_js, wav, None, timeout_ms, sketch_dir)
@@ -683,7 +734,10 @@ def silent_reference_run(pw, init_js, wav, timeout_ms, sketch_dir):
         step(page, PROBE_FRAMES)
         audio_dwell(page)
         page.evaluate("() => window.__gate.snap('audio')")
-        return page.evaluate("() => window.__gate.brightness('audio')")
+        out = page.evaluate("() => window.__gate.rgba('audio')")
+        if out is not None:
+            out["brightness"] = page.evaluate("() => window.__gate.brightness('audio')")
+        return out
     finally:
         for obj in (context, browser):
             try:
@@ -873,7 +927,8 @@ def main(argv=None):
                 step(page, PROBE_FRAMES)
                 page.evaluate("() => window.__gate.snap('drag')")
 
-            tone_brightness = silent_brightness = None
+            tone_brightness = None
+            silent_ref = None
             if want_audio:
                 audio_dwell(page)
                 page.evaluate("() => window.__gate.snap('audio')")
@@ -881,14 +936,19 @@ def main(argv=None):
                 silent_wav = out_dir / "silence.wav"
                 write_wav(silent_wav, seconds=3.0, freq=None)
                 try:
-                    silent_brightness = silent_reference_run(
+                    silent_ref = silent_reference_run(
                         pw, init_js, silent_wav, timeout_ms, sketch_dir)
                 except Exception as e:
                     notes.append("silent reference run failed: %s" % e)
+                if silent_ref:
+                    notes.append("responds(audio) compares the tone run with the silent "
+                                 "reference run pixel by pixel; the two runs are identical "
+                                 "except for the microphone because the seeds and the clock "
+                                 "are fixed")
 
             for literal, kind, params in wanted:
                 assertions[literal] = evaluate_assertion(
-                    page, kind, params, state1, tone_brightness, silent_brightness)
+                    page, kind, params, state1, tone_brightness, silent_ref)
 
             # console cleanliness is judged over the whole run
             checks["console_clean"] = rec.clean
@@ -944,7 +1004,7 @@ def main(argv=None):
     return code
 
 
-def evaluate_assertion(page, kind, params, state, tone_brightness, silent_brightness):
+def evaluate_assertion(page, kind, params, state, tone_brightness, silent_ref):
     def diff(a, b):
         return page.evaluate("([a,b]) => window.__gate.diff(a,b)", [a, b])
 
@@ -975,15 +1035,30 @@ def evaluate_assertion(page, kind, params, state, tone_brightness, silent_bright
                           "%d of %d pixels changed" % (d["mean"], d["changed"], d["total"])}
 
     if kind == "responds(audio)":
-        if tone_brightness is None or silent_brightness is None:
+        if silent_ref is None or not silent_ref.get("b64"):
             return {"pass": False,
-                    "detail": "could not measure brightness under tone (%s) or silence (%s)"
-                              % (tone_brightness, silent_brightness)}
-        delta = abs(tone_brightness - silent_brightness)
-        return {"pass": delta >= AUDIO_BRIGHTNESS_DELTA,
-                "detail": "mean canvas brightness %.3f under 440 Hz vs %.3f under silence, "
-                          "delta %.3f (threshold %.1f on 0-255)"
-                          % (tone_brightness, silent_brightness, delta, AUDIO_BRIGHTNESS_DELTA)}
+                    "detail": "the silent reference run produced no canvas to compare with"}
+        d = page.evaluate("([n,w,h,b]) => window.__gate.diffExternal(n,w,h,b)",
+                          ["audio", silent_ref["w"], silent_ref["h"], silent_ref["b64"]])
+        if d is None:
+            return {"pass": False, "detail": "the tone run produced no canvas to compare"}
+        if d.get("mismatch"):
+            return {"pass": False,
+                    "detail": "canvas differs in size between the runs: %sx%s under the tone "
+                              "vs %sx%s under silence, so the comparison is meaningless"
+                              % (d.get("aw"), d.get("ah"), d.get("bw"), d.get("bh"))}
+        frac = (d["changed"] / d["total"]) if d["total"] else 0.0
+        ok = d["mean"] >= AUDIO_DIFF_MEAN or frac >= AUDIO_DIFF_FRACTION
+        sb = silent_ref.get("brightness")
+        return {"pass": ok,
+                "detail": "vs the silent reference run: mean abs pixel diff %.4f/255 "
+                          "(threshold %.1f), %d of %d pixels changed = %.2f%% (threshold "
+                          "%.0f%%); mean canvas brightness %.3f under 440 Hz vs %.3f "
+                          "under silence"
+                          % (d["mean"], AUDIO_DIFF_MEAN, d["changed"], d["total"],
+                             frac * 100.0, AUDIO_DIFF_FRACTION * 100.0,
+                             tone_brightness if tone_brightness is not None else float("nan"),
+                             sb if sb is not None else float("nan"))}
 
     if kind == "uses(webgl)":
         w = state.get("webgl")
