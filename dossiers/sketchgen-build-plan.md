@@ -381,3 +381,52 @@ systemd unit or crontab. Any apt install. The first real model call in each of 1
 2.2, 2.5, 5.2. Any smoke test, demo, or check that is not a packet's named ACCEPT.
 Running the web server as anything but `--once-for-test`. Anything that would put a
 paid-model credential on the node, which this plan never does.
+
+## 12. Status, 2026-09-14: built through phase 5, one entry live
+
+Written at the end of the build day, for the record. Everything below happened between
+2026-09-13 ~22:30 and 2026-09-14 ~07:00 EDT (02:30–11:00 UTC), one orchestrating session
+handing packets to Opus agents, with the instructor merging.
+
+**What exists.** Phase 1 in this repo (`examples/week11-self-hosted-ai/sketch-gate/`,
+PR #58). Phases 2–5 in `profcarroll/sketchgen`: schema and state machine (#1), single-shot
+executor (#2), planner (#3), systemd unit and keys (#4), publisher (#5), worker (#6),
+gallery write path (#7), console collector (#8), gallery generator (#9), operator web UI
+(#10), live transcript (#11), publisher fixes (#12, #13), tagline and `publish-index`
+(#14), the rejections rename (#15), pairs and Bradley–Terry (#16), lineage (#17), blinded
+agent judges (#18). 308 tests at the top of the stack, green on the laptop's 3.14 and the
+node's 3.12. The gallery is public at `https://profcarroll.github.io/sketchgen-gallery/`
+with entry 1 on it.
+
+**What ran for real.** Packet 1.3: the 30B fixed the §7 audio sketch behind the gate as
+`delegate.py --test` in one attempt, 238 s (spec §3.6). Packet 2.2: one brief, two
+executors — the 30B passed the gate in 68 s, the 4B emitted a Vue component with no fence
+(spec §8.0). The first end-to-end job on the installed worker: queued → held in 1 m 45 s
+(planner 42 s including its model swap, executor 61 s, gate 1.4 s), rules file drawn at
+random to `control`. The first real publish: two integration bugs surfaced and were fixed
+before the push (#13), then entry commit + index commit, Pages built on the first try.
+
+**Deployed on the node.** `~/sketchgen/app` is a clone over a read-only deploy key;
+`~/sketchgen/gallery` a clone over a write-only one, committing under a GitHub no-reply
+identity; `~/sketchgen/.venv` with Playwright reusing the cached chromium; the real DB and
+jobs directory; the `sketchgen-worker` user unit enabled in daemon mode, fenced and
+pausable from the operator UI.
+
+**Lessons the plan should carry.** (1) §0's control rule, from packet 1.3. (2) A packet
+that says "the contract below" must contain the contract: packet 4.2's did not, the agent
+invented key paths, and the combined suite caught it — the orchestrator's error, fixed by
+resuming the agent with the real contract. (3) Parallel packets that each add a CLI
+subcommand collide in one file; the discovery hook in `sketchgen/cli/` (added on #6) ended
+that. (4) A PR can be merged before its later commits arrive; #12 was, and three commits had
+to be re-opened as #13 — check the merge commit's parent, not the PR's commit list.
+(5) The first real run of anything finds what stubs cannot: the generator refusing to
+render a held entry that the publisher must render before the push; the publisher
+copying the wrong directory; a static site with no way to update its own index. Each was
+a one-commit fix once seen, and none was visible in 300 green tests.
+
+**Still ASK-FIRST, in the order that makes each observable.** The Cloudflare Worker, its
+D1 database and the GitHub OAuth App for the write path, then the pull token on the node
+and `sketchgen sync`; the first real local judge run (`MEASURE[e4b-as-critic]`) and the
+critic's first real run; wiring judging and syncing into the worker's schedule; and one
+small cleanup, choosing one home for `reject()` (the publisher's leaves the job row in
+`held`; the UI's transitions both).
