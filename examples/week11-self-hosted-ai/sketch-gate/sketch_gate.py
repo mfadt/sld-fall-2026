@@ -10,6 +10,18 @@ from.  Writes gate.png, strip.png, console.log and report.json into --out.
                            [--out DIR] [--timeout S] [--json]
                            [--keep-browser-log]
 
+Two sampling decisions the fixtures forced, stated up front:
+
+  - is_looping is read at the END of the ~2 s idle window, not at load.
+    Calling noLoop() at the end of the first draw() is a legitimate p5 idiom,
+    and a sketch that declares itself static during its first frame is still
+    declaring itself static.
+  - frame_advancing means "still advancing in the second half of the idle
+    window": frameCount is sampled partway through the window and again at the
+    end, and the check is end > mid.  Comparing against load instead would call
+    a sketch that throws at frame 11 and kills its own draw loop "advancing".
+    report.json["notes"] carries both samples.
+
 Exit codes follow the delegate.py convention used elsewhere in this repo:
     0  every failable check passed and every requested assertion passed
     1  console_clean, frame_advancing, sound_lib_ok or audio_context_running
@@ -780,7 +792,6 @@ def main(argv=None):
                 notes.append("randomSeed/noiseSeed were NOT installed before setup(); "
                              "p5 was not detected, so this run is not seed-deterministic")
             frame0 = state0.get("frameCount")
-            checks["is_looping"] = state0.get("isLooping")
 
             step(page, PRIME_FRAMES)
             page.evaluate("() => window.__gate.snap('t0')")
@@ -790,21 +801,36 @@ def main(argv=None):
             page.evaluate("() => window.__gate.snap('t07')")
             step(page, STRIP_AT[2] - STRIP_AT[1])
             page.evaluate("() => window.__gate.snap('t14')")
+            state_mid = page.evaluate("() => window.__gate.state()")
+            frame_mid = state_mid.get("frameCount")
             step(page, IDLE_FRAMES - STRIP_AT[2])
             page.evaluate("() => window.__gate.snap('t20')")
 
             state1 = page.evaluate("() => window.__gate.state()")
-            frame1 = state1.get("frameCount")
+            frame_end = state1.get("frameCount")
+
+            # is_looping is read at the END of the idle window, not at load.
+            # noLoop() at the end of the first draw() is a legitimate p5 idiom,
+            # and a declaration made during the first frame still counts.
+            checks["is_looping"] = state1.get("isLooping")
 
             if checks["is_looping"] is False:
                 checks["frame_advancing"] = None
                 notes.append("frame_advancing skipped: the sketch calls noLoop(), so it "
                              "declares itself static (spec 3.1, closes MEASURE[gate-false-negatives])")
-            elif frame0 is None or frame1 is None:
+            elif frame_mid is None or frame_end is None:
                 checks["frame_advancing"] = None
                 notes.append("frame_advancing unknown: frameCount was not readable")
             else:
-                checks["frame_advancing"] = frame1 > frame0
+                # "Still advancing in the second half of the idle window", not
+                # "advanced at all since load".  A sketch that throws at frame 11
+                # kills its own draw loop, and frameCount 0 -> 11 would otherwise
+                # read as advancing.
+                checks["frame_advancing"] = frame_end > frame_mid
+                notes.append("frame_advancing compares frameCount at frame %d of the "
+                             "%d-frame idle window (%s) with the end of it (%s); at load "
+                             "it was %s"
+                             % (STRIP_AT[2], IDLE_FRAMES, frame_mid, frame_end, frame0))
 
             gate_png = out_dir / "gate.png"
             if not save_data_url(page.evaluate("() => window.__gate.png()"), gate_png):
