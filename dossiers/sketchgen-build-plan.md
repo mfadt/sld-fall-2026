@@ -29,6 +29,14 @@ same rule applies one level up: every packet here has an ACCEPT written before a
 sees it, and the orchestrator is the one who runs it. A packet without an ACCEPT is not
 ready to hand out.
 
+**Added 2026-09-14, from packet 1.3 (spec §3.6): an ACCEPT that asserts something about
+a model's output must come with a control that passes it before any model is asked.**
+The first 1.3 run failed a correct fix on the orchestrator's own threshold and spent the
+whole budget on it; `delegate.py`'s closing line, "a contradiction between them is
+indistinguishable from a hard task", is the reason. A control costs a minute and is the
+only thing in the loop that can tell a wrong test from a hard task. Packets 2.2, 2.5, 5.1
+and 5.2 below inherit this rule: their ACCEPTs name a control first.
+
 **Where agents run.** Agents work in the laptop session, editing a git checkout and
 reaching the node over `ssh sld-cloud`. Code that runs on the node is deployed by `git
 pull` into `~/sketchgen/app` or `scp` into `~/sketchgen/`; nothing is edited in place on
