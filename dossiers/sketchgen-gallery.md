@@ -160,16 +160,24 @@ will not have. Recommended: fake device in the gate, and the entry says so.
 | | what | why this and not something else |
 |---|---|---|
 | queue | SQLite, one table | stdlib, already on the node, survives restarts, trivially inspectable |
-| worker | systemd **user** service, one job at a time, slot-fenced (§1) | `Linger=yes`; an agent-spawned process dies; a queue that ignores other clients contaminates itself |
+| worker | systemd **user** service, one job at a time, slot-fenced (§1), with a **pause / resume switch** held in the DB: *pause* finishes the attempt in flight and releases the slot, *stop now* aborts it and re-queues the job, and *paused* survives a worker restart | `Linger=yes`; an agent-spawned process dies; a queue that ignores other clients contaminates itself; and the operator needs one control, on every screen, to de-contend the node or do maintenance without touching systemd |
 | gate | Playwright + the chromium already in `~/.cache/ms-playwright`, invoked per attempt | §3 |
 | web UI | one Python process, SSE for the live transcript, and a **console** as its landing page: node vitals the way `htop` shows them (per-core CPU, memory split into used and page cache, swap, disk, load), the resident model and who holds the slot, instant prefill and decode rates from Ollama's per-response timings, a token odometer (session and total, in and out kept apart), the production funnel as now / session / per day / total, and per-sketch averages | stdlib `http.server` is enough for a tunnelled single-user UI; no framework is installed and none is needed. The console reads `/proc`, `free`, `df`, `/api/ps` and the worker's own log, no sudo. It is where MEASURE[job-wall-time] and MEASURE[cost-per-sketch] become live numbers rather than a report |
 | gallery | generated static pages, **pushed to GitHub Pages** with a write-only deploy key | files on a 78%-full disk do not survive the node being shrunk on 10/1; a Pages site does. The deploy key is a credential on the node, but a scoped, write-only, revocable one — which is the useful contrast for §6 |
+| gallery write path | a small hosted endpoint the static site posts to and the worker pulls from: compare votes, likes, view counts; identity by GitHub sign-in, username only | a Pages site cannot write, and the node must not listen publicly (below). The first draft promised compare votes without saying where they go; this row is that answer. DECIDE[gallery-backend] |
 | scheduler | systemd timer, or `crontab` | both present; no crontab exists today (checked) |
 
 Reached over the existing SSH tunnel (`preview` already does this on 8080), bound to
 `127.0.0.1`. **Nothing about this system should listen on `0.0.0.0`** — the node's security
 list permits only 22 today, and that is one rule away from not being true. Open WebUI on
 3000 and the agent's own server both bound `0.0.0.0`; do not copy them.
+
+DECIDE[gallery-backend]: the write path for votes, likes and views. Recommended: a free-tier
+edge worker with a key-value or small SQL store, fronted by GitHub OAuth so the only
+identity it ever holds is a username; the worker on the node pulls from it over HTTPS on
+its own schedule, so nothing on the node listens. The alternative that needs no new
+service is GitHub itself — reactions on a per-entry discussion as likes — which gives up
+view counts and makes compare votes awkward. Either way the node stays closed.
 
 At 96 GB the executor and the local vision reviewer can both stay resident
 (`OLLAMA_MAX_LOADED_MODELS=2`, first-day §5: 20.6 + 9.6 GiB), which removes a model swap
@@ -215,6 +223,12 @@ Design consequences:
   laptop path (§6).
 - MEASURE[agent-human-correlation]: the first real question this system can answer, and
   with pairs it is a number.
+- **Views and likes are engagement, not judgment.** Every gallery view carries a view
+  count and a like button with its count, for humans. They are never shown to an agent
+  judge, never folded into either Bradley–Terry score, and a like requires the GitHub
+  sign-in so the identity stored is a username and nothing else. They are kept because
+  a gallery without them is not one anyone visits, and because "liked but lost its
+  pairs" is a third signal worth having.
 
 ## 6. Credentials — the hardest problem, and it is not technical
 
@@ -369,6 +383,7 @@ Stopping after 1 and 2 already leaves the course better off than it is today.
 - DECIDE[audio-policy] — §3, with a recommendation
 - DECIDE[publication-gate] — §9
 - DECIDE[lineage-depth] — §8.1
+- DECIDE[gallery-backend] — §4; the compare page cannot exist without it
 - Where it lives: the gate in this repo (§10 step 1); the rest is a substantial piece of
   software and `CLAUDE.md` is clear that project code does not belong in the class repo.
   Its own repo, linked from `projects/`, with the Pages site as its gallery.
