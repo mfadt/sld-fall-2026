@@ -33,6 +33,12 @@ sessions**, not measured on 09-11. One thing survives as a genuine result: that 
 09-04 table's 14B row (8.8 / 3.7 / 456.6), eight days apart on the same shape. A free
 reproducibility check, obtained by accident.
 
+**Correction, 2026-09-13:** the results file carries *no* inherited table. Its body is the
+raw `results/` capture and nothing else — verified by rebuilding it from the five log files
+and diffing — and the only table in it is `bench.py`'s own header plus that one 14B row.
+The 09-02 / 09-04 table the row is compared against is `docs/self-hosted-ai-kit.md` §6.
+The comparison stands; the claim about where the older table lives was wrong.
+
 All three scripts also re-install Ollama and overwrite the service drop-in, which would
 have reset `OLLAMA_CONTEXT_LENGTH` to 8192 — undoing the tuning in `node-harness.md`.
 Replaced by `examples/week11-self-hosted-ai/sld-battery.sh`, which touches neither the
