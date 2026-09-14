@@ -1,10 +1,20 @@
 # sketchgen — a gallery that generates itself
 
-**Design note · PSAM 5600 B, Fall 2026 · written 2026-09-13**
+**Design note · PSAM 5600 B, Fall 2026 · written 2026-09-13, revised 2026-09-13**
 
 <!--
 STATUS: SPEC. Nothing here has been built. Every number is either carried from
-dossiers/node-16x96-first-day.md (measured) or marked MEASURE[...] (not).
+dossiers/node-16x96-first-day.md (measured), checked on the node on 2026-09-13
+(marked "checked"), or marked MEASURE[...] (not).
+
+Revision 1, same day: after review. The gate is now written per job by the planner
+rather than fixed; execution is single-shot rather than an agent loop, which changes
+the throughput arithmetic by an order of magnitude; the like counts became paired
+comparisons under blind conditions; the worker fences the inference slot against
+interactive sessions; publication moved to GitHub Pages. The original reasoning is
+kept where it still holds. "nodemax" in the first draft is the demo node, `sld-cloud`,
+at its 16 OCPU / 96 GB trial shape; the name is dropped because the shape is
+temporary and a name for it would outlive it.
 
 Conventions:
   MEASURE[...]  a number we will not guess.
@@ -12,11 +22,12 @@ Conventions:
                 instructor's, not the implementer's.
 -->
 
-A web UI on nodemax that takes a creative prompt, delegates the work to the local model,
-gates the result on whether it actually runs, publishes it to a gallery with its own
-provenance attached, and does this unattended on a schedule. Two like counts per entry —
-one from humans, one from agents — because the gap between them is the most interesting
-thing the system can produce.
+A web UI on the demo node that takes a creative prompt, delegates the work to the local
+model, gates the result on assertions the planner wrote before the work started, publishes
+it to a gallery with its own provenance attached, and does this unattended on a schedule.
+Every entry is judged twice, by humans and by agents, on the same question, under blind
+conditions, because the gap between the two judgments is the most interesting thing the
+system can produce.
 
 This note is about what the measurements from 2026-09-13 permit. Three of them constrain
 the design more than any preference does.
@@ -25,15 +36,18 @@ the design more than any preference does.
 
 **One inference slot.** `OLLAMA_NUM_PARALLEL=1`. Two concurrent sessions do not queue
 politely — decode collapsed to 3.67–4.22 tok/s against 33.5 idle, roughly 9× for both
-parties (`node-16x96-first-day.md` §6). **Every job must serialise.** A job queue is not an
-architectural nicety here, it is the only way the thing works at all.
+parties (`node-16x96-first-day.md` §6). **Every job must serialise**, and the queue only
+serialises its own jobs: on the evening this was revised, an interactive OpenCode session
+held the slot for over an hour. A worker that starts anyway gets the 9× collapse and
+records contaminated timings. So the worker must **fence the slot** the way `p5-bench.sh`
+already does — refuse to claim it while any other client is alive, and back off.
 MEASURE[parallel-at-96gb]: whether `NUM_PARALLEL=2` is now affordable — a 20 GB model plus
 two 32k KV caches — and what it does to per-job latency.
 
 **An agent cannot hold a daemon.** Both of the agent's attempts to run a web server for its
 own testing died with the bash call that started them, session leadership and localhost
 binding notwithstanding (§7). The worker must be a **systemd user service**, not something a
-model spawns. `Linger=yes` is already set on this node, so a user service survives logout.
+model spawns. `Linger=yes` is set on this node (checked), so a user service survives logout.
 
 **Two species of bug, and only one is reachable by reading.** The 30B found a missing
 `<script>` tag by reasoning about the source, with no console access. It did not find
@@ -44,105 +58,163 @@ must observe the running page, not the source**, or it inherits exactly this bli
 **The test is the gate, and model review is a footnote.** `node-delegation.md` measured a
 free model endorsing 1 in 5 broken diffs and doing so *stably* — agreeing with itself five
 times out of five. `delegate.py` is built on that finding and requires a human-written
-`--test`. A generative sketch has no such test, which is the hole this system has to fill.
+`--test`, written *before* the free model starts. A generative sketch has no such test. The
+first draft of this note filled the hole with a fixed, generic gate; that gate would have
+passed the §7 sketch (§3). The fix is to apply the delegation finding as written: **the
+planner writes the test.**
+
+**The browser is already on the node.** A Playwright chromium build (`chromium-1234` and
+`chromium_headless_shell-1234`, 980 MB together, in `~/.cache/ms-playwright`) has been there
+since 2026-09-11 00:16 UTC, and `headless_shell --dump-dom` renders a page on `aarch64`
+(checked 2026-09-13; the Vulkan probe error it prints is noise). The first-day dossier's
+"no browser installed" looked in `$PATH`, not in that cache. Only the Playwright driver
+package is missing. MEASURE[playwright-arm64] narrows to cold-launch time per job.
 
 ## 2. The pipeline, one job
 
 ```
 prompt
   │
-  ├─ PLAN      paid model: brief, constraints, success criteria     (laptop or node — §6)
+  ├─ PLAN      paid model, or local reviewer when unattended (§6):
+  │              brief + a short list of ASSERTIONS the sketch must pass   (§3)
   │
-  ├─ EXECUTE   nodemax writes sketch.js / index.html                (qwen3-coder:30b-a3b)
+  ├─ EXECUTE   single-shot: one prompt in, one sketch.js / index.html out
+  │              (qwen3-coder:30b-a3b; not an agent session — §8)
   │
-  ├─ GATE      headless browser, deterministic, no model involved   (§3)
-  │              ├── console errors / uncaught exceptions  → fail
-  │              ├── canvas never changes between frames   → fail
-  │              └── screenshot + short capture            → artefact
+  ├─ GATE      headless browser runs the planner's assertions; no model     (§3)
+  │              └── fails carry runtime evidence as text: console log,
+  │                  AudioContext state, frameCount, which assertion, why
   │
-  ├─ REPAIR    gate output fed back to nodemax, bounded retries
+  ├─ REPAIR    evidence fed back to the executor, bounded retries
   │              (paid model enters only after N local attempts fail)
   │
-  ├─ REVIEW    paid model reads the screenshot: is this what was asked for?
+  ├─ REVIEW    local vision model, and the paid model when the laptop is up:
+  │              blind, paired, same question humans get                   (§5)
   │
-  └─ PUBLISH   gallery entry + provenance metadata                  (§5)
+  └─ PUBLISH   static entry + provenance metadata, pushed to Pages          (§4, §7)
 ```
 
 Failures are entries too, marked as such. A gallery that only shows successes is not a
 record of anything; §7 of the first-day dossier exists because a failure was kept.
 
+Every job records which **rules file** the executor was given (§9), so the gallery doubles
+as the A/B rig that `MEASURE[agents-md-ab]` has been waiting on.
+
 ## 3. The gate is the whole design
 
-Everything else is plumbing. Playwright, headless chromium, one page load per attempt:
+Everything else is plumbing. Playwright, headless chromium, one page load per attempt.
 
-1. **Console and exception capture.** Any uncaught exception or `console.error` fails the
-   job. This catches the missing-library class — the bug the model *can* also find, so the
-   gate mostly agrees with it here.
-2. **Liveness by frame differencing.** Screenshot the canvas, wait ~2 s, screenshot again.
-   **Identical frames fail the job.** This is the check that matters, and it comes straight
-   from today: the AudioContext bug throws *nothing*. A console-error gate alone passes a
-   sketch that renders a constant background forever. Frame-diff catches "running correctly
-   on silence" and nothing else in this pipeline does.
-3. **Interaction probe.** Synthesise a click and a drag, then frame-diff again. The sketch
-   under test had working `mousePressed`/`mouseDragged` behind a dead draw loop; a gate that
-   only watches the idle canvas cannot tell those apart.
-4. **Artefacts.** One PNG for the gallery, one short capture for the entry, the console log
-   for the record.
+**The first draft's gate was too weak in a specific way.** It checked console errors,
+frame-differenced the idle canvas, then synthesised a click and frame-differenced again.
+Run that against the §7 sketch: after the click, `mousePressed` adds particles and the
+canvas moves, so the gate passes — with the audio path still dead. It verified "runs and
+moves", not "does what the brief said". A generic gate cannot know what the brief said.
 
-MEASURE[playwright-arm64]: chromium on `aarch64` under Playwright, install size against the
-32 GB free, and cold-launch time per job.
-MEASURE[gate-false-negatives]: a deliberately static-but-correct sketch will fail (2) — how
-often is that a real design, and does it need an opt-out flag in the brief?
+So the gate has two layers:
 
-**Audio is the awkward case.** A mic-driven sketch in headless chromium has no microphone.
-Playwright can supply a fake device (`--use-fake-device-for-media-stream`) with a WAV, which
-makes the gate deterministic *and* exercises the audio path — but it means the gate is
-testing against a signal the gallery viewer will not have.
-DECIDE[audio-policy]: fake-device in the gate, or disallow mic sketches in unattended jobs.
+**3.1 Fixed checks, every job.**
+1. Any uncaught exception or `console.error` fails the job. This is the missing-library
+   class, the bug the model *can* also find, so the gate mostly agrees with it here.
+2. Runtime state read through `page.evaluate`, which p5 exposes for free:
+   - `frameCount` must advance unless `isLooping()` is false. A sketch that calls
+     `noLoop()` is declaring itself static, and the gate believes it. **This closes
+     MEASURE[gate-false-negatives]**: a static-but-correct sketch says so in its own API.
+   - If the source references `p5.AudioIn`, `p5.FFT` or `p5.Oscillator`, `p5.sound` must be
+     loaded and `getAudioContext().state` must not be `suspended` after the interaction
+     probe. This is the §7 bug, detected directly, in one line.
+3. Determinism. The gate calls `randomSeed(1)` and `noiseSeed(1)` before `setup()` and
+   freezes `Date.now`, so two runs of the same sketch give the same PNG. Without this the
+   reviewer compares noise, and a `random()` background passes any frame-diff while broken.
+
+**3.2 Assertions from the planner, per job.** The brief comes with a short list drawn
+from a small fixed vocabulary, and the runner executes them:
+
+| assertion | what the runner does |
+|---|---|
+| `motion(idle)` | frame-diff across ~2 s; identical frames fail |
+| `responds(click)`, `responds(drag)` | synthesise the gesture, frame-diff again |
+| `responds(audio)` | fake audio device (`--use-fake-device-for-media-stream`) with a WAV; mean canvas brightness under a 440 Hz tone must differ from silence |
+| `uses(webgl)`, `size(w,h)` | read the renderer and canvas dimensions |
+| `no_motion` | the planner's opt-out for deliberately still work |
+
+The vocabulary is deliberately small so the planner cannot write an assertion the runner
+does not implement, and so every assertion is deterministic. New words are added by
+editing the runner, never by the planner.
+
+**3.3 Evidence, not verdicts, go back to REPAIR.** `qwen3-coder` has no vision and cannot
+read a screenshot. It can read a console log, the name of the failed assertion, the
+AudioContext state and a `frameCount` pair. That is the eye on the canvas it lacked in §7,
+in the only form it can use.
+
+**3.4 Artefacts.** One PNG for the gallery, one strip of four frames for the entry in place
+of a video (disk, §9), the console log and the assertion results for the record.
+
+MEASURE[playwright-arm64]: cold launch of `headless_shell` per attempt, now that install
+size is known.
+DECIDE[audio-policy]: the fake device makes `responds(audio)` deterministic and exercises
+the path the §7 sketch broke, at the cost of testing against a signal the gallery viewer
+will not have. Recommended: fake device in the gate, and the entry says so.
 
 ## 4. Components
 
 | | what | why this and not something else |
 |---|---|---|
 | queue | SQLite, one table | stdlib, already on the node, survives restarts, trivially inspectable |
-| worker | systemd **user** service, one job at a time | `Linger=yes`; and §1 — an agent-spawned process dies |
-| gate | Playwright + chromium, invoked per attempt | §3 |
+| worker | systemd **user** service, one job at a time, slot-fenced (§1) | `Linger=yes`; an agent-spawned process dies; a queue that ignores other clients contaminates itself |
+| gate | Playwright + the chromium already in `~/.cache/ms-playwright`, invoked per attempt | §3 |
 | web UI | one Python process, SSE for the live transcript | stdlib `http.server` is enough for a tunnelled single-user UI; no framework is installed and none is needed |
-| gallery | generated static pages + the SQLite row | a gallery that is files survives the node being shrunk on 10/1 |
-| scheduler | systemd timer, or `crontab` | both present |
+| gallery | generated static pages, **pushed to GitHub Pages** with a write-only deploy key | files on a 78%-full disk do not survive the node being shrunk on 10/1; a Pages site does. The deploy key is a credential on the node, but a scoped, write-only, revocable one — which is the useful contrast for §6 |
+| scheduler | systemd timer, or `crontab` | both present; no crontab exists today (checked) |
 
 Reached over the existing SSH tunnel (`preview` already does this on 8080), bound to
 `127.0.0.1`. **Nothing about this system should listen on `0.0.0.0`** — the node's security
 list permits only 22 today, and that is one rule away from not being true. Open WebUI on
 3000 and the agent's own server both bound `0.0.0.0`; do not copy them.
 
-## 5. The two like counts — the actual research idea
+At 96 GB the executor and the local vision reviewer can both stay resident
+(`OLLAMA_MAX_LOADED_MODELS=2`, first-day §5: 20.6 + 9.6 GiB), which removes a model swap
+from every review. At 4/24 they cannot, and the review costs a cold load. Write the
+4/24 behaviour down now (§9).
+
+## 5. Two judgments, one question — the actual research idea
 
 This is the part worth building the rest to get to.
 
-A human like is a human like. An **agent like** is a structured review produced by a model
-reading a harness: the screenshot, the brief, the source, the gate report. It returns a
-verdict and a critique against fixed criteria.
+The first draft had a human like count and an agent like count. Two problems, both fatal
+to the comparison:
 
-The temptation is to treat agent likes as a quality signal. **The measurements say do not.**
-A free model endorsed 1 in 5 broken diffs, stably. Whatever the agent like-count measures,
-it is not correctness, and probably not taste.
+- **They judged different artefacts.** Humans saw the running sketch; the agent saw a PNG
+  and the source. The divergence would have been partly modality, not judgment.
+- **A like is one noisy bit**, and a course gallery has tens of voters. Two columns of
+  small integers do not make a dataset.
 
-So invert it: **the divergence is the dataset.** Sketches humans like and agents do not,
-and the reverse, are a direct read on where machine judgment and human judgment part company
-on generative visual work — which is close to the thing this course is actually about. Record
-which model produced each agent verdict, because "agents" is not one opinion; a 30B coder and
-a vision model will disagree, and that disagreement is more data.
+So: **paired comparison.** Show two entries side by side, same seed, same frame strip;
+ask *which is closer to its brief?* and *which would you rather look at?* Humans and
+agents get the identical page and the identical two questions. A Bradley–Terry fit over
+the pairs gives each entry a score per judge population, and the *disagreement* between
+the populations is the measurement. Far more information per click than a like, and the
+two populations are finally answering the same question.
+
+The temptation is to treat agent verdicts as a quality signal. **The measurements say do
+not.** A free model endorsed 1 in 5 broken diffs, stably. Whatever the agent population
+measures, it is not correctness, and probably not taste. The divergence is the dataset.
 
 Design consequences:
-- Agent verdicts are **never** hidden from humans, and never aggregated into one score with
-  them. Two columns, always separate.
-- Every agent verdict stores its model id, prompt version, and the artefacts it saw. A
-  verdict without provenance is unusable a month later.
-- MEASURE[agent-human-correlation]: the first real question this system can answer.
-- The reviewing agent needs to *see*. `qwen3-coder` has no vision; `gemma4:e4b` is on the box
-  and described a photo correctly in 76 s (`self-hosted-ai-kit.md` §6). That is the local
-  reviewer. MEASURE[e4b-as-critic].
+- **Blind the agent.** It never sees the human score, the producing model, the submitter,
+  or the rules file. Models prefer their own output, so the producing model is recorded
+  as a variable and self-preference is expected, not discovered.
+- **Blind the human too, until they vote.** Agent verdicts are shown after the human's
+  choice, never before — compatible with "never hidden", incompatible with anchoring.
+- Two populations, two scores, never one aggregate. Every agent verdict stores its model
+  id, prompt version, and the artefacts it saw; a verdict without provenance is unusable
+  a month later. "Agents" is not one opinion — a coder model, a vision model and a paid
+  model will disagree, and that disagreement is more data.
+- The reviewing agent needs to *see*. `qwen3-coder` has no vision; `gemma4:e4b` is on the
+  box and described a photo correctly in 76 s (`self-hosted-ai-kit.md` §6). That is the
+  local reviewer. MEASURE[e4b-as-critic]. The paid model is the second agent judge, on the
+  laptop path (§6).
+- MEASURE[agent-human-correlation]: the first real question this system can answer, and
+  with pairs it is a number.
 
 ## 6. Credentials — the hardest problem, and it is not technical
 
@@ -164,14 +236,18 @@ a considered risk. **As a student instruction it needs a much harder look**, and
 no-personal-data rule in `CLAUDE.md` is the nearest existing norm to lean on.
 
 **B. Paid model stays on the laptop.** The node hosts queue, worker, gate and gallery. The
-laptop's existing Claude Code session polls the queue and claims the plan/review steps. **No
-key ever reaches the node.** Unattended still works for everything local — nodemax can
-generate, gate, repair and publish all night — and jobs needing paid judgment simply wait in
-a `needs-review` state until the laptop reconnects.
+laptop's existing Claude Code session claims the plan/review steps when it is up. **No key
+ever reaches the node.** Unattended still works for everything local: the local reviewer
+(§5) writes briefs and assertions well enough to keep the drip going, and jobs the operator
+marked *paid plan* or *paid review* wait in a `needs-laptop` state until it reconnects.
 
-**B is the better default**, and it costs less than it appears: the gate is deterministic and
-does not need a paid model, so the overnight pipeline is unaffected. Only *review* blocks,
-and review is the footnote (§1). A is the opt-in for someone who has read what it means.
+**B is the better default**, and it costs less than it appears: the gate is deterministic
+and does not need a paid model, so the overnight pipeline is unaffected. What the paid
+model adds is a second agent judge and a better planner, and both are upgrades to a
+pipeline that already runs without them. A is the opt-in for someone who has read what it
+means. The Pages deploy key (§4) is the worked example of what a credential on the node
+*can* reasonably be: scoped to one repo, write-only, revocable in one click, and worth
+nothing to anyone who takes it.
 
 ## 7. Metadata and attribution
 
@@ -179,74 +255,112 @@ Course policy (`ATTRIBUTION.md`) already requires naming the specific model that
 co-authored work. This system can do it automatically and completely, which is a better
 argument for it than the gallery is.
 
-Every entry carries: the prompt; planner / executor / reviewer model ids and versions; retry
-count and what each gate run said; prompt-eval and generation token counts, wall time, and
-the node shape it ran on (`VM.Standard.A1.Flex 16/96` — which will not be true after ~10/1);
-gate verdicts including the liveness result; and the submitting **GitHub username only**.
+Every entry carries: the prompt; planner / executor / reviewer model ids and versions; the
+rules file (§9); the assertions and what each attempt's gate run said; retry count;
+prompt-eval and generation token counts, wall time, and the node shape it ran on
+(`VM.Standard.A1.Flex 16/96` — which will not be true after ~10/1); the seed; the
+**lineage** (§8.1); and the submitting **GitHub username only**.
 
 No emails, no real names, no IP or `sslip.io` hostnames — the repo's no-personal-data rule
 applies to a public gallery at least as strongly as it does to the repo.
 
 MEASURE[cost-per-sketch]: tokens and wall time per published entry, which turns
 `cost.py`'s hourly rate into a per-artwork figure. That number is the whole Plan B argument
-made concrete, and no one has it yet.
+made concrete, and no one has it yet. At 4/24 the dollar figure is zero and the wall time
+is the number; report both shapes.
 
 ## 8. What "unattended" can actually mean here
 
-Arithmetic from §1, and it is sobering.
+The first draft's arithmetic assumed an OpenCode-style agent loop — a growing transcript
+re-sent every turn, 127–177 s of prefill per turn, an hour to a broken sketch — and got
+20–60 jobs a day. That was the wrong execution model, and the first-day dossier's own §5
+says why: the agent loop is a different machine from the benchmark.
 
-One agent turn on an 8k-token prompt costs 127–177 s of prefill before a token is generated.
-The live sketch session ran over an hour across many turns and still shipped a broken sketch.
-With a gate and bounded repair, a realistic job is **MEASURE[job-wall-time]**, plausibly
-20–60 minutes.
+A sketch is one file. **Execute it single-shot.** One prompt of roughly 2k tokens in, one
+`sketch.js` of roughly 3k tokens out, at the measured 70.7 tok/s prefill and 33.5 tok/s
+decode, is about two minutes per attempt on the 30B. A repair turn adds the evidence and
+runs again; it does not re-send a transcript. With a gate launch and bounded repair,
+MEASURE[job-wall-time] is plausibly **5–10 minutes**, and the ceiling is **hundreds of
+jobs a day**, not tens. The queue stops being the scarce resource; the *prompts* are.
 
-Serialised on one slot, that is **roughly 20–60 sketches a day at the absolute ceiling**, and
-fewer in practice. That is not a limitation to design around — it is a perfectly good
-gallery. But it means:
+That changes what the scheduler is for:
 
-- the scheduler is a slow drip, not a farm;
-- a job list should be *curated*, since the queue is the scarce resource;
-- and anything claiming "generate a thousand sketches" is not describing this machine.
+- it is still a drip, because one slot is one slot, but a steady one;
+- the job list needs a source, not just curation — §8.1;
+- and the same-day number at 4/24 is roughly a third of this, from the measured 4→16
+  scaling, not zero. Shrinking is boring by construction.
+
+### 8.1 Where the prompts come from, and why the title is now true
+
+Two sources, both recorded in the lineage:
+
+1. **Students**, through the UI, GitHub username only. The queue becomes a class
+   participation surface and the gallery a class record.
+2. **The gallery itself.** The reviewer's critique of an entry becomes the prompt for its
+   child: *the same brief, and this time the motion should respond to the bass rather than
+   the treble.* Each entry stores its parent. The provenance graph — which prompt begat
+   which, through which model, past which gate — is the most interesting view the gallery
+   has, and it is what "generates itself" means. Without it the first draft's title was a
+   claim about a queue.
+
+DECIDE[lineage-depth]: how many generations a self-prompted line may run unattended
+before a human has to touch it. Recommended: three, then it waits.
 
 ## 9. Risks
 
 - **The shape is temporary.** 16/96 is trial credit; the tenancy's trial ends about 10/1.
-  A system whose throughput assumes 16 cores needs a documented behaviour at 4/24 — probably
-  "queue depth grows, nothing breaks." Build it so shrinking is boring.
+  Documented behaviour at 4/24: throughput drops to about a third (§8), the vision reviewer
+  costs a cold load per review (§4), and queue depth grows. Nothing breaks. Build it so
+  shrinking is boring, and test it at 4/24 *before* 10/1 by setting the model list and
+  `MAX_LOADED_MODELS` to the small shape for a night.
 - **Unattended publication.** A pipeline that publishes without a human in the loop will
-  eventually publish something unintended. The gate checks that a sketch *runs*, not what it
-  depicts. DECIDE[publication-gate]: auto-publish with takedown, or hold in a review queue.
-  For a course gallery with the instructor's name on it, the second.
-- **Disk.** Screenshots and captures accumulate against 32 GB free with 72 GB already in
-  models. Retention policy from day one, not after it fills.
-- **The gate becomes the aesthetic.** If "the canvas must change every 2 s" is the bar, the
-  system will produce sketches that move. That is a real selection pressure on the gallery and
-  should be written down, not discovered later.
+  eventually publish something unintended. The gate checks that a sketch *passes its
+  assertions*, not what it depicts. DECIDE[publication-gate]: auto-publish with takedown,
+  or hold in a review queue. For a course gallery with the instructor's name on it, the
+  second. Self-prompted lineages (§8.1) make this decision more urgent, not less.
+- **Disk.** Chromium already took 1 GB of the 32 GB free, with 72 GB in models. Frame
+  strips instead of video, a retention policy from day one, and the canonical copy of every
+  artefact lives in the Pages repo, not on the node.
+- **The gate becomes the aesthetic.** If `motion(idle)` is the bar, the system will produce
+  sketches that move. The first draft said write it down; the revision says **measure it**:
+  a fraction of jobs run under a control gate and a control rules file, every entry records
+  which it had, and the gallery's own pairs (§5) score the difference. That is
+  `MEASURE[agents-md-ab]` at scale, with the gate as the scoring function, and it is the
+  reason to record the rules file in every entry.
+- **Self-preference.** Agent judges favouring their own model's output is a documented
+  effect, not a hypothesis. It is a variable in §5's design, and a result if it shows up.
 
 ## 10. Build order
 
 Each step is useful alone, which matters because the trial clock is running.
 
-1. **The gate, standalone.** `sketch-gate.sh <dir>` → exit code + PNG + console log. Useful
-   immediately: it would have caught both of today's bugs, and it makes `delegate.py --test`
-   work for sketches with no other change.
-2. **Queue + worker as a systemd user service**, driving the existing `delegate.py` with the
-   gate as its test. Still no web UI; `sqlite3` on the command line is a fine interface.
-3. **Gallery as generated static files**, published by the worker. Survives everything.
-4. **Web UI**: job creation, live transcript over SSE, progress, gallery view.
-5. **Agent reviews and the second like count.** Last, because it is the research and it needs
+1. **The gate, standalone.** `sketch-gate.py <dir> [assertions]` → exit code + PNG + strip +
+   console log + assertion report. The fixed checks alone would have caught both of the §7
+   bugs, and `delegate.py --test './sketch-gate.py .'` works with no other change. The
+   browser is already installed. **This step belongs in this repo**, under
+   `examples/week11-self-hosted-ai/` or beside `delegate.py`, because it makes an existing
+   course tool work for sketches; everything after it does not.
+2. **Queue + slot-fenced worker as a systemd user service**, driving single-shot execution
+   with the gate as its test. Still no web UI; `sqlite3` on the command line is a fine
+   interface. First numbers for MEASURE[job-wall-time] fall out of the log.
+3. **Gallery as generated static files, pushed to Pages.** Survives everything.
+4. **Web UI**: job creation, live transcript over SSE, progress, gallery view, the
+   `needs-laptop` queue.
+5. **Paired judgment and lineage.** Last, because it is the research and it needs
    everything above to produce data worth having.
 
 Stopping after 1 and 2 already leaves the course better off than it is today.
 
 ## 11. Open questions
 
-- MEASURE[playwright-arm64], MEASURE[gate-false-negatives], MEASURE[parallel-at-96gb],
+- MEASURE[playwright-arm64] (cold launch only), MEASURE[parallel-at-96gb],
   MEASURE[job-wall-time], MEASURE[cost-per-sketch], MEASURE[agent-human-correlation],
-  MEASURE[e4b-as-critic]
-- DECIDE[credential-model] — §6, and it gates everything unattended
-- DECIDE[audio-policy] — §3
+  MEASURE[e4b-as-critic]. Closed by this revision: MEASURE[gate-false-negatives], by
+  `isLooping()` (§3.1).
+- DECIDE[credential-model] — §6, and it gates everything the paid model touches
+- DECIDE[audio-policy] — §3, with a recommendation
 - DECIDE[publication-gate] — §9
-- Does this live in the course repo, the instructor's repo, or a student's? It is a
-  substantial piece of software and `CLAUDE.md` is clear that project code does not belong in
-  the class repo. Probably its own repo, linked from `projects/`.
+- DECIDE[lineage-depth] — §8.1
+- Where it lives: the gate in this repo (§10 step 1); the rest is a substantial piece of
+  software and `CLAUDE.md` is clear that project code does not belong in the class repo.
+  Its own repo, linked from `projects/`, with the Pages site as its gallery.
