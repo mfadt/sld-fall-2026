@@ -347,6 +347,23 @@ also the only design that survives browsers blocking third-party cookies. A thir
 one: Pages caches assets for ten minutes, so a script change needs a hard reload until the
 templates version their asset URLs.
 
+**The critic's first real run, and its template's bug.** Asked for one sentence on
+entry 2, a silent grid of breathing squares, `gemma4:e4b` wrote *"The flash should happen
+when the sound reaches the lowest frequency"*: well-formed, 13 tokens, five seconds, and
+about a sound the sketch does not have. The cause was the template, not the model: its
+example sentence was this document's own §8.1 line, *"the motion should answer the bass
+rather than the treble"*, and a small model echoed the example rather than the work.
+`critic-v2` replaces the example with a shape-with-blanks and forbids introducing an
+input or medium the sketch does not use; re-run on the same entry it wrote *"the same
+grid, and this time the pulse colors are randomized upon impact"*. Two lessons: an example
+in a prompt is a bias, and the smaller the model the more literally it is copied; and the
+lineage pipeline did exactly what §8.1 says even with the bad critique — job 3 was
+spawned as generation 1 of entry 2 with the critique and its author on the record, which
+is how the bad sentence became visible in the first place. The critic and judge commands
+also need the worker's fence: a critique run while the worker held the slot took minutes
+instead of seconds. MEASURE[critic-quality]: how often `critic-v2`'s sentence is about
+something the sketch actually has, over the first fifty entries.
+
 ## 6. Credentials — the hardest problem, and it is not technical
 
 "The user connects their paid model account" and "the work runs unattended" are in direct
@@ -526,6 +543,7 @@ Stopping after 1 and 2 already leaves the course better off than it is today.
 ## 11. Open questions
 
 - MEASURE[audio-residual] — §3.6
+- MEASURE[critic-quality] — §5.1
 - MEASURE[playwright-arm64] — **cold launch only** as of 2026-09-14; the warm numbers are
   measured in §3.5, and cold stays open because measuring it evicts someone's model.
   MEASURE[parallel-at-96gb], MEASURE[job-wall-time], MEASURE[cost-per-sketch],
