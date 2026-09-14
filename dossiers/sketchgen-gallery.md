@@ -399,6 +399,39 @@ That changes what the scheduler is for:
 - and the same-day number at 4/24 is roughly a third of this, from the measured 4→16
   scaling, not zero. Shrinking is boring by construction.
 
+### 8.0 Measured, 2026-09-14: one brief, two executors (packet 2.2)
+
+Single-shot, as §8 specifies, on the node at 16/96 with the slot fenced (no OpenCode
+session; the 30B warm, the 4B cold). Brief: *a field of sixty circles, each drifting on its
+own noise path over a dark ground, one warm hue; a click scatters them from the cursor and
+they drift back.* Assertions `motion(idle)`, `responds(click)`. Rules file `treatment`,
+seed 1, `num_ctx` 8192, thinking off. Times UTC.
+
+| | `qwen3-coder:30b-a3b-q4_K_M` | `qwen3.5:4b` |
+|---|---|---|
+| start | 03:34:52 | 03:36:01 |
+| prompt / completion tokens | 1,066 / 628 | 1,095 / 1,522 |
+| prefill / decode tok/s | 94.8 / 25.4 | 108.6 / 21.0 |
+| wall | 67.9 s | 130.9 s |
+| output | a `js` block, 65 lines, and a statement | no fence at all: a Vue single-file component (`<template>`, `<script>`, `<style>`), `Math.random`, no statement |
+| executor | ok | exit 1, raw response kept |
+| gate | **exit 0, both assertions pass** | refused: nothing to gate |
+
+One sample each, so this is a data point and not a verdict, but it is a clean one. The 30B
+did the job in under seventy seconds and its statement is exactly the kind of text §7 wants
+kept verbatim. The 4B ignored the output contract entirely and took twice as long doing it.
+`node-delegation.md`'s recommendation of the 4B as executor was made at 4/24 for an agent
+loop that reads files; single-shot generation of a whole sketch under a strict contract is a
+different task, and on this shape the 30B is the executor. The comparison is
+`MEASURE[executor-at-96gb]`'s first real point; the second should be a brief with an audio
+assertion, where the treatment rules file has the most to say.
+
+Two further notes. The 30B's decode here is 25.4 tok/s against 33.5 in `bench.py`: the
+prompt is a 1k-token rules-plus-brief and the context is 8,192, so this is the number to
+plan with, not the benchmark's. And the executor exited 1 on the 4B's response with the raw
+text saved rather than crashing, which is the parser control from packet 2.2 paying for
+itself on the first real call.
+
 ### 8.1 Where the prompts come from, and why the title is now true
 
 Two sources, both recorded in the lineage:
