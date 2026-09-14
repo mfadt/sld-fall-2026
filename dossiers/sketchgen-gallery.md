@@ -255,8 +255,16 @@ Course policy (`ATTRIBUTION.md`) already requires naming the specific model that
 co-authored work. This system can do it automatically and completely, which is a better
 argument for it than the gallery is.
 
-Every entry carries: the prompt; planner / executor / reviewer model ids and versions; the
-rules file (§9); the assertions and what each attempt's gate run said; retry count;
+Every entry carries: the prompt and the planner's expanded brief; the **executor's own
+statement**, captured from the same response as the code and shown unedited under its
+model id (`qwen3-coder` explains what it built whether or not it is asked; keep it, label
+it as a claim rather than a finding, and note when the gate contradicted it — both judge
+populations see it, or neither does); the **source**, which is the entry's directory in
+the gallery repository, public by construction because Pages serves it, linked as the
+repository path for history and diffs and as the raw `sketch.js` for a fallback that
+cannot disagree with it, since it is the file the entry's frame loads; every attempt's
+source, so a repair turn is a diff; planner / executor / reviewer model ids and versions;
+the rules file (§9); the assertions and what each attempt's gate run said; retry count;
 prompt-eval and generation token counts, wall time, and the node shape it ran on
 (`VM.Standard.A1.Flex 16/96` — which will not be true after ~10/1); the seed; the
 **lineage** (§8.1); and the submitting **GitHub username only**.
