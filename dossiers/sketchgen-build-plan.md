@@ -144,6 +144,7 @@ sketchgen/
 | licence on entries | CC BY 4.0, attribution line generated from provenance | 3.1 |
 | web UI port | 8081 on 127.0.0.1 (8080 is `preview`) | 4.2 |
 | DECIDE[lineage-depth] | 3, then waits for a person | 5.3 |
+| DECIDE[gallery-backend] | free-tier edge worker + store behind GitHub OAuth, username only; node pulls, never listens | 3.3 |
 | who the paid judge is | the laptop's Claude Code session, claiming pairs over ssh | 5.2 |
 
 ## 5. Work breakdown — the packets
@@ -229,10 +230,13 @@ reported. *Size:* medium.
 **2.3 Worker.** *Goal:* the loop — claim the oldest queued job, fence the slot, plan
 (2.5), execute (2.2), gate (phase 1), repair up to N with the evidence text from spec
 §3.3, move to `held` or `failed`, record everything. `--once` runs one job and exits.
-Backs off when fenced. *ACCEPT:* with executor and gate stubbed, `worker --once` on a
+Backs off when fenced. Honours a `control` row in the DB: `pause` finishes the attempt
+in flight then releases the slot, `stop` aborts it and re-queues the job, `resume`
+clears it; the state survives a worker restart. *ACCEPT:* with executor and gate stubbed, `worker --once` on a
 queued job walks queued → executing → gating → repairing → gating → held in the DB and
 writes one attempt row per gate run; with the fence tripped (a fake `opencode` process
-name), it exits 3 and touches nothing. *Do not:* create the systemd unit. *Size:* medium.
+name), it exits 3 and touches nothing; with `control=pause` set mid-run it finishes the
+attempt and stops, and with `stop` the job is queued again with no attempt row lost. *Do not:* create the systemd unit. *Size:* medium.
 
 **2.4 systemd user unit and timer.** ASK-FIRST to install; writing the files is not.
 *Deliverable:* `systemd/sketchgen-worker.service` (Type=simple, runs `worker`, restarts
@@ -264,6 +268,16 @@ held → published only on push success. *ACCEPT:* dry-run mode shows the commit
 make; after approval, one entry appears on the Pages URL and the DB row records the
 commit hash the site shows.
 
+**3.3 Gallery write path.** ASK-FIRST to create the service; writing it is not.
+*Goal:* the one place the static site can write: compare votes, likes, view beacons,
+behind GitHub OAuth that stores the username and nothing else. *Deliverable:* a small
+edge worker (per DECIDE[gallery-backend]) with three endpoints and a pull endpoint the
+node's worker reads on its schedule; `sync.py` on the node that pulls into the DB.
+*ACCEPT:* a vote, a like and a view posted with a test identity appear in the node DB
+after one `sync.py` run; the stored identity is a username string only (a unit test
+greps the schema and a sample row for `@` and for anything that is not the username);
+the node opens no listening port (`ss -ltn` unchanged).
+
 ### Phase 4 — web UI, on 127.0.0.1:8081
 
 **4.1 Console collector.** *Deliverable:* `console.py` returning one JSON document from
@@ -274,9 +288,12 @@ field on the wireframe's Console screen has a source key in the JSON.
 
 **4.2 Server and pages.** *Deliverable:* `web.py` on `ThreadingHTTPServer`, bound
 127.0.0.1, routes for console, queue, new job (POST creates a queued row), job detail,
-held (publish/reject buttons call 3.2 / update state). No framework, no JS build.
+held (publish/reject buttons call 3.2 / update state), and the **pause / stop now /
+resume** control on every page's header, writing the `control` row 2.3 reads. No
+framework, no JS build.
 *ACCEPT:* starts under `--once-for-test` on a random port, `curl` each route 200, POST
-creates a job, and it exits; running it as a service is ASK-FIRST.
+creates a job, POST to the control route flips the DB row and the header shows the new
+state on every page, and it exits; running it as a service is ASK-FIRST.
 
 **4.3 Live transcript.** *Deliverable:* an SSE endpoint tailing the job's log;
 the job page renders it. *ACCEPT:* `curl -N` shows events appended as a test writer
@@ -309,7 +326,8 @@ root in a stub run; the fourth is created held; the page shows all four.
   schema in one paragraph both packets receive. 1.3 waits on both and on a free slot.
   1.4 last.
 - Phase 2: 2.1 first, alone. Then **2.2, 2.4, 2.5 together**. 2.3 after 2.2 and 2.5.
-- Phases 3 and 4 in parallel after phase 2; within 4, 4.1 and 4.2 together, 4.3 after.
+- Phases 3 and 4 in parallel after phase 2; within 3, 3.3 is independent of 3.1 and
+  3.2; within 4, 4.1 and 4.2 together, 4.3 after.
 - Phase 5 last, 5.1 before 5.2 and 5.3.
 
 Never two packets that both need the slot at once, and never any packet that needs the
@@ -323,7 +341,7 @@ and `ollama ps` before handing out 1.3, 2.2-real, 2.5-real, 5.2-real.
 | 1 | runs the gate on `~/sketches/091326` and on `good-static-noloop`; runs `good-motion` twice | 1 and the AudioContext line; 0; identical PNG hashes |
 | 2 | `worker --once` against a stubbed executor on the node, then reads the DB | every state transition has a row and a UTC time; no process left behind (`pgrep -f sketchgen` empty) |
 | 3 | opens the Pages URL for one held→published entry | the page's commit hash equals the DB's; `sketch.js` link serves the same bytes as the iframe |
-| 4 | `curl` the console JSON while the slot is busy and while it is free | the fence field flips; no listener on 0.0.0.0 (`ss -ltn`) |
+| 4 | `curl` the console JSON while the slot is busy and while it is free; flip the control to pause during a stubbed job | the fence field flips; the job finishes its attempt and the worker stops; no listener on 0.0.0.0 (`ss -ltn`) |
 | 5 | votes on five pairs, then reads the agent column | agent verdicts appeared only after both answers; judge prompt contains no human score |
 
 ## 8. Measurements the build produces
@@ -349,7 +367,8 @@ fewer cores.
 
 ## 10. The ASK-FIRST list, in one place
 
-Creating either repository. Generating the deploy key. Installing or starting any
+Creating either repository. Generating the deploy key. Creating the gallery write
+service (3.3) or its OAuth app. Installing or starting any
 systemd unit or crontab. Any apt install. The first real model call in each of 1.3,
 2.2, 2.5, 5.2. Any smoke test, demo, or check that is not a packet's named ACCEPT.
 Running the web server as anything but `--once-for-test`. Anything that would put a
