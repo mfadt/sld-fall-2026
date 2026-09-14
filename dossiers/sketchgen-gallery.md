@@ -495,6 +495,20 @@ Two sources, both recorded in the lineage:
 DECIDE[lineage-depth]: how many generations a self-prompted line may run unattended
 before a human has to touch it. Recommended: three, then it waits.
 
+**Decided 2026-09-14 (day two).** A line grows from a *held* entry too, not only from a
+published or kept one; only a rejected entry is closed. The instructor's reason: asking
+for a revision is how a person finds out whether a held parent is worth publishing, a
+primary use of the gate rather than an edge case. The child holds at the gate like any
+other. Also decided: a child that died (its job failed or was rejected) frees its parent
+for one more critique per critic version; before this, one dead child blocked a parent
+for good (entries 2, 10, 14, 35). Measured the same day: the critic reads the prompt,
+the brief, the executor's statement and the assertions, never the pixels, and six of the
+instructor's nine rejections were the sketch drifting from what was asked (dossiers/
+sketchgen-day-two.md §4). A sighted critic (critic-v3, the strip attached as the judge
+already does) is built to the tests and parked; when it lands, the re-critique of every
+published entry under the new version is a burst to hold back with
+`SKETCHGEN_IDLE_CRITIQUE=0` until wanted.
+
 ## 9. Risks
 
 - **The shape is temporary.** 16/96 is trial credit; the tenancy's trial ends about 10/1.
@@ -507,6 +521,15 @@ before a human has to touch it. Recommended: three, then it waits.
   assertions*, not what it depicts. DECIDE[publication-gate]: auto-publish with takedown,
   or hold in a review queue. For a course gallery with the instructor's name on it, the
   second. Self-prompted lineages (§8.1) make this decision more urgent, not less.
+  **Decided 2026-09-14 (day two):** the hold applies to kept rejections as well. The
+  worker marks a rejection `failed-kept` the moment the gate gives up; it reaches the
+  rejections page only when a person publishes it, and the Held page is where that
+  happens. Two functions had read the state instead of the publish timestamp and put
+  unpublished rejections on the site as cards with 404s behind them (PR #33). The
+  timestamp, set by a successful push and nothing else, is what "public" means. A kept
+  rejection can also be judged on the compare page against a random published entry when
+  a person starts from it (PR #42); the balanced pairs offered to the agent stay
+  published-only.
 - **Disk.** Chromium already took 1 GB of the 32 GB free, with 72 GB in models. Frame
   strips instead of video, a retention policy from day one, and the canonical copy of every
   artefact lives in the Pages repo, not on the node.
