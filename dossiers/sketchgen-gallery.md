@@ -317,6 +317,36 @@ Design consequences:
   a gallery without them is not one anyone visits, and because "liked but lost its
   pairs" is a third signal worth having.
 
+### 5.1 Measured, 2026-09-14: the first agent verdict, and the first real repair
+
+**The repair loop, in anger.** Job 2 (a breathing grid of squares, rules file drawn to
+`control`) failed its first attempt on the fixed console check: the 30B had referenced
+`mouseX` before p5 initialised it, a runtime error the source alone does not show. The gate's
+evidence went back as text — the failed check by name, the one console line, the
+frame-count reading — and the second attempt passed in 35 s with 1,302 tokens in and 674
+out. Two attempts, 1 m 45 s planner-to-held; entry 2 published with its own commit and the
+index re-rendered behind it. Spec §3.3 as written, observed once.
+
+**The first agent verdict.** With two published entries the local judge had a pair.
+`gemma4:e4b`, given both strips as images and both briefs and nothing else (the blind
+list is enforced in code before the prompt is sent), answered *brief: tie, look: A* on
+entries 1 and 2, recorded with `judge-v1`, its model id and the artefact hash of what it
+saw, 63 s end to end including the model swap from the 30B, slot fenced. That is
+`MEASURE[e4b-as-critic]`'s first row; it says nothing yet, because no human has answered
+the same pair — `agreement` reports n = 0, as it should. The compare page now offers the
+pair; the first human answers make n = 1.
+
+**The write path, closed.** The first real like — by the instructor, on entry 1, through a
+GitHub sign-in — reached the Worker's database and was pulled into the node's by the
+five-minute sync. Two things it took to get there, both invisible to 300 green tests:
+Cloudflare's browser integrity check refuses Python's default user agent (error 1010), so
+the sync client names itself; and a `SameSite=Lax` cookie set on the Worker's domain is
+never sent by a `fetch` from the gallery's domain, so the session now travels as a bearer
+token handed over in the URL fragment and kept in the gallery origin's storage, which is
+also the only design that survives browsers blocking third-party cookies. A third, smaller
+one: Pages caches assets for ten minutes, so a script change needs a hard reload until the
+templates version their asset URLs.
+
 ## 6. Credentials — the hardest problem, and it is not technical
 
 "The user connects their paid model account" and "the work runs unattended" are in direct
