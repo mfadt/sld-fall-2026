@@ -317,6 +317,53 @@ Design consequences:
   a gallery without them is not one anyone visits, and because "liked but lost its
   pairs" is a third signal worth having.
 
+### 5.1 Measured, 2026-09-14: the first agent verdict, and the first real repair
+
+**The repair loop, in anger.** Job 2 (a breathing grid of squares, rules file drawn to
+`control`) failed its first attempt on the fixed console check: the 30B had referenced
+`mouseX` before p5 initialised it, a runtime error the source alone does not show. The gate's
+evidence went back as text — the failed check by name, the one console line, the
+frame-count reading — and the second attempt passed in 35 s with 1,302 tokens in and 674
+out. Two attempts, 1 m 45 s planner-to-held; entry 2 published with its own commit and the
+index re-rendered behind it. Spec §3.3 as written, observed once.
+
+**The first agent verdict.** With two published entries the local judge had a pair.
+`gemma4:e4b`, given both strips as images and both briefs and nothing else (the blind
+list is enforced in code before the prompt is sent), answered *brief: tie, look: A* on
+entries 1 and 2, recorded with `judge-v1`, its model id and the artefact hash of what it
+saw, 63 s end to end including the model swap from the 30B, slot fenced. That is
+`MEASURE[e4b-as-critic]`'s first row; it says nothing yet, because no human has answered
+the same pair — `agreement` reports n = 0, as it should. The compare page now offers the
+pair; the first human answers make n = 1.
+
+**The write path, closed.** The first real like — by the instructor, on entry 1, through a
+GitHub sign-in — reached the Worker's database and was pulled into the node's by the
+five-minute sync. Two things it took to get there, both invisible to 300 green tests:
+Cloudflare's browser integrity check refuses Python's default user agent (error 1010), so
+the sync client names itself; and a `SameSite=Lax` cookie set on the Worker's domain is
+never sent by a `fetch` from the gallery's domain, so the session now travels as a bearer
+token handed over in the URL fragment and kept in the gallery origin's storage, which is
+also the only design that survives browsers blocking third-party cookies. A third, smaller
+one: Pages caches assets for ten minutes, so a script change needs a hard reload until the
+templates version their asset URLs.
+
+**The critic's first real run, and its template's bug.** Asked for one sentence on
+entry 2, a silent grid of breathing squares, `gemma4:e4b` wrote *"The flash should happen
+when the sound reaches the lowest frequency"*: well-formed, 13 tokens, five seconds, and
+about a sound the sketch does not have. The cause was the template, not the model: its
+example sentence was this document's own §8.1 line, *"the motion should answer the bass
+rather than the treble"*, and a small model echoed the example rather than the work.
+`critic-v2` replaces the example with a shape-with-blanks and forbids introducing an
+input or medium the sketch does not use; re-run on the same entry it wrote *"the same
+grid, and this time the pulse colors are randomized upon impact"*. Two lessons: an example
+in a prompt is a bias, and the smaller the model the more literally it is copied; and the
+lineage pipeline did exactly what §8.1 says even with the bad critique — job 3 was
+spawned as generation 1 of entry 2 with the critique and its author on the record, which
+is how the bad sentence became visible in the first place. The critic and judge commands
+also need the worker's fence: a critique run while the worker held the slot took minutes
+instead of seconds. MEASURE[critic-quality]: how often `critic-v2`'s sentence is about
+something the sketch actually has, over the first fifty entries.
+
 ## 6. Credentials — the hardest problem, and it is not technical
 
 "The user connects their paid model account" and "the work runs unattended" are in direct
@@ -496,6 +543,7 @@ Stopping after 1 and 2 already leaves the course better off than it is today.
 ## 11. Open questions
 
 - MEASURE[audio-residual] — §3.6
+- MEASURE[critic-quality] — §5.1
 - MEASURE[playwright-arm64] — **cold launch only** as of 2026-09-14; the warm numbers are
   measured in §3.5, and cold stays open because measuring it evicts someone's model.
   MEASURE[parallel-at-96gb], MEASURE[job-wall-time], MEASURE[cost-per-sketch],
