@@ -15,3 +15,4 @@ showcase is
 |---|---|---|
 | [@profcarroll](https://github.com/profcarroll) | [freracer](https://github.com/profcarroll/freracer) | Nokia N900 |
 | [@RachelH1213](https://github.com/RachelH1213) | Untitled Raspberry Pi 5 Project | Raspberry Pi 5 (4GB RAM) |
+| [@milindanand13](https://github.com/milindanand13) | [AI-Assisted Memory Camera](milindanand13.md) | Nokia N900 |
