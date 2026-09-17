@@ -2,7 +2,7 @@
 
 One file per student, named for your GitHub username: `results/community/<username>.md`.
 
-`docs/self-hosted-ai-kit.md` §6 is a single machine measured on a handful of days. It is
+`dossiers/self-hosted-ai-kit.md` §6 is a single machine measured on a handful of days. It is
 one sample. These files make it a distribution — the same three prompts, run on every
 node in the class, so we can say what a small Linux device *actually* does rather than
 what one of them did once.
@@ -45,5 +45,5 @@ in §6 was measured on one node in one tenancy and has no special authority over
 
 ## What happens to these
 
-They get aggregated into `docs/self-hosted-ai-kit.md` §6 as a range rather than a single
+They get aggregated into `dossiers/self-hosted-ai-kit.md` §6 as a range rather than a single
 figure, with the spread and the sample size named. Your username stays on your file.

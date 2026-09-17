@@ -15,14 +15,14 @@ occurrences); nothing else in the captured output is altered.
 > either raw capture from that run or a table carried over from the 2026-09-02 and
 > 2026-09-04 sessions. The one genuine result here is the `qwen3:14b` row, which
 > agrees with the 09-04 measurement within noise — an accidental reproducibility
-> check. For measured numbers on this hardware, use `docs/self-hosted-ai-kit.md` §6.
+> check. For measured numbers on this hardware, use `dossiers/self-hosted-ai-kit.md` §6.
 >
 > **Correction, 2026-09-13:** there is no inherited table in this file. Rebuilt from the
 > five raw `results/` files (`baseline.txt`, `setup.log`, `ollama.log`, `models.log`,
 > `benchmark_raw.md`) with the hostname redacted, the body below diffs clean against
 > them: everything is raw capture from the 09-11 run. The only table is the empty header
 > `bench.py` prints plus its one `qwen3:14b` row; the 09-02 / 09-04 table that row is
-> compared against lives in `docs/self-hosted-ai-kit.md` §6, not here. Two more things
+> compared against lives in `dossiers/self-hosted-ai-kit.md` §6, not here. Two more things
 > that look like corruption and are not: the pull block repeats three times because
 > `models.log` was appended to (`>>`) across three invocations of the script, with the
 > models already on disk (hence 0.25 s per pull); the benchmark block appears twice

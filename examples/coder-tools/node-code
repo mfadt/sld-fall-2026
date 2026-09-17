@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # node-code -- one word to start the daily-driver coding session on this node.
 #
-# The model is the one the 2026-09-13 battery made obvious (docs/self-hosted-ai-kit.md
+# The model is the one the 2026-09-13 battery made obvious (dossiers/self-hosted-ai-kit.md
 # §6): qwen3-coder:30b-a3b generates at 33.5 tok/s, faster than every dense model on
 # this box including the 4B, because it touches only ~18% of its weights per token.
 #
