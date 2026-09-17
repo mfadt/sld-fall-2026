@@ -39,6 +39,13 @@ Student guide: [`docs/coding-on-your-node.md`](../docs/coding-on-your-node.md).
 
 Read them in that order; each one corrects something in the one before.
 
+## The course-feedback dossier
+
+[`week4-pulse-survey.md`](week4-pulse-survey.md) is the baseline student survey
+(2026-09-16, n = 15): the instrument verbatim, aggregate counts, readings with the
+instructor's corrections, what was done, and the `MEASURE[...]` questions the Week 7, 10
+and 13 re-runs should answer. Read it before writing or revising anything in `docs/`.
+
 ## What is current
 
 The dossiers disagree with each other, because later ones re-measured earlier ones.
