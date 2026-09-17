@@ -17,7 +17,7 @@ KIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(git -C "$KIT_DIR" rev-parse --show-toplevel 2>/dev/null)"
 [ -n "$REPO_ROOT" ] || REPO_ROOT="$(cd "$KIT_DIR/../.." && pwd)"
 
-# Rungs 1–3 of docs/self-hosted-ai-kit.md §4, one family so the ladder is clean.
+# Rungs 1–3 of dossiers/self-hosted-ai-kit.md §4, one family so the ladder is clean.
 # ~11 GB on disk. Rungs 4–5 are deliberately absent: they need a bigger box than yours.
 MODELS_DEFAULT="qwen3.5:0.8b qwen3.5:4b qwen3.5:9b"
 read -r -a MODEL_LIST <<< "${MODELS:-$MODELS_DEFAULT}"
@@ -58,7 +58,7 @@ say "Step 1 of 4 — checking your node is ready"
 note "Nothing is measured yet; this only looks."
 
 command -v python3 >/dev/null || die "python3 is not installed. Try: sudo apt install -y python3"
-command -v ollama  >/dev/null || die "ollama is not installed. See docs/self-hosted-ai-kit.md Phase 1."
+command -v ollama  >/dev/null || die "ollama is not installed. See docs/self-hosted-ai-kit.md Part 1."
 
 if ! python3 -c "import urllib.request,sys; urllib.request.urlopen('${HOST_URL}/api/version',timeout=5)" 2>/dev/null; then
   die "Ollama is not answering on ${HOST_URL}.
@@ -183,7 +183,7 @@ $(cat "$ROWS")
      Which rung would you actually use day to day, and why?
      How long did the long prompt feel — did you wait, or go and do something else?
      Did anything fail, run out of memory, or behave differently from the guide?
-     A result that contradicts docs/self-hosted-ai-kit.md §6 is the most valuable
+     A result that contradicts dossiers/self-hosted-ai-kit.md §6 is the most valuable
      kind. Say so plainly; do not round it towards the published table. -->
 
 TODO — replace this line before opening your pull request.

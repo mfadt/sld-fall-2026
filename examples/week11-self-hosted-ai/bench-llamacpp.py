@@ -2,7 +2,7 @@
 """bench.py, but against a llama-server instead of Ollama.
 
 Same three prompts, same 300-token cap, same thinking-off default, same markdown row as
-docs/self-hosted-ai-kit.md §6, so a row from this script sits next to a row from bench.py.
+dossiers/self-hosted-ai-kit.md §6, so a row from this script sits next to a row from bench.py.
 Numbers come from llama-server's own `timings` block in the /v1/chat/completions response
 (prompt_ms / predicted_ms), so nothing here is estimated.
 

@@ -2,6 +2,12 @@
 
 **Week 11 preparation · PSAM 5600 B, Fall 2026**
 
+> **Moved 2026-09-17 from `docs/self-hosted-ai-kit.md`.** This is the development record:
+> the plan, the measurements, and the corrections, with section numbers unchanged so that
+> every `§` reference elsewhere still lands. The student guide written from it now lives at
+> [`docs/self-hosted-ai-kit.md`](../docs/self-hosted-ai-kit.md). The Week 4 survey (10 of
+> 15: "understandable but too dense") is why the two were separated.
+
 <!--
 STATUS: PLAN, not yet a guide. This document proposes an experiment to run on the demo
 node (`profcarroll`) before Week 11, so the Week 11 student guide is written from a
@@ -1005,7 +1011,7 @@ hypothesis 3 confirmed in its strong form, and it is the most useful row in this
 
 - **16/96 is trial credit, not Always Free.** The allowance is 4 OCPU / 24 GB. The demo
   tenancy's trial ends about 10/1, so this table describes a machine that stops existing
-  in this shape — see [`self-hosted-ai-kit-plan-b.md`](self-hosted-ai-kit-plan-b.md) §6.
+  in this shape — see [`self-hosted-ai-kit-plan-b.md`](../docs/self-hosted-ai-kit-plan-b.md) §6.
   Nothing in the student-facing guide should be re-written around these numbers.
 - `gemma4:26b`'s **RAM loaded** cell is wrong: Ollama's `/api/ps` reported 1.4 GB for a
   model whose sampled peak was 22.2 GiB. Marked rather than silently corrected, because
