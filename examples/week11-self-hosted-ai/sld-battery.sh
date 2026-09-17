@@ -27,7 +27,7 @@ CTX="${CTX:-8192}"
 PER_MODEL_TIMEOUT="${PER_MODEL_TIMEOUT:-5400}"
 HOST_URL="${HOST_URL:-http://127.0.0.1:11434}"
 
-# Rungs 1-5 of docs/self-hosted-ai-kit.md §4, smallest first, all already on disk.
+# Rungs 1-5 of dossiers/self-hosted-ai-kit.md §4, smallest first, all already on disk.
 # gemma4:26b and the 30B MoE close the loose end flagged in docs/edge0-streaming-moe-protocol.md.
 DEFAULT_MODELS="qwen3.5:0.8b qwen3.5:4b qwen2.5-coder:7b qwen3:8b qwen3.5:9b gemma4:e4b qwen3:14b gemma4:26b qwen3-coder:30b-a3b-q4_K_M"
 read -r -a MODEL_LIST <<< "${MODELS:-$DEFAULT_MODELS}"
@@ -136,7 +136,7 @@ REPORT="${OUT_DIR}/sld-battery-${STAMP}.md"
   echo
   echo "Run $(date -Is) by \`sld-battery.sh\`, ctx ${CTX}, thinking off, one model resident at a time."
   echo "Page cache dropped before each model, so \`Load\` is cold and comparable with the 2026-09-04"
-  echo "numbers in \`docs/self-hosted-ai-kit.md\` §6; \`warm load\` is the same load out of page cache."
+  echo "numbers in \`dossiers/self-hosted-ai-kit.md\` §6; \`warm load\` is the same load out of page cache."
   echo
   cat "${OUT_DIR}/baseline.md"
   echo

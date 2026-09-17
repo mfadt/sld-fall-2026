@@ -45,5 +45,5 @@ Two or three sentences in your own words. Some questions worth answering:
 - How long did the long prompt feel — did you wait, or go and do something else?
 - Did anything fail, run out of memory, or behave differently from the guide?
 
-A result that contradicts `docs/self-hosted-ai-kit.md` §6 is the most valuable kind.
+A result that contradicts `dossiers/self-hosted-ai-kit.md` §6 is the most valuable kind.
 Say so plainly; do not round it towards the published table.

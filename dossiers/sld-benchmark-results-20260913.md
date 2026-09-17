@@ -10,14 +10,14 @@ nothing else is altered. The report was written by the script, not by hand.
 
 This is the measured counterpart to sld-benchmark-results-20260911.md, the 09-11
 artefact whose script never benchmarked more than one model. The rows here are the
-source of docs/self-hosted-ai-kit.md §6 "The same battery on a resized node" and of
+source of dossiers/self-hosted-ai-kit.md §6 "The same battery on a resized node" and of
 node-16x96-first-day.md §3, which also carry the analysis (what scales, the decode
 ceiling, why the MoE wins). Numbers are not repeated in prose there beyond what is here.
 
 Known misreport, recorded not corrected: `gemma4:26b`'s RAM loaded of 1.4 GB is what
 Ollama's /api/ps returned for a model that peaked at 22.2 GiB (first-day §3).
 
-Not the free tier. The 4 OCPU / 24 GB table in docs/self-hosted-ai-kit.md §6 is still
+Not the free tier. The 4 OCPU / 24 GB table in dossiers/self-hosted-ai-kit.md §6 is still
 the one that applies to a student's node.
 -->
 
@@ -25,7 +25,7 @@ the one that applies to a student's node.
 
 Run 2026-09-13T14:22:31+00:00 by `sld-battery.sh`, ctx 8192, thinking off, one model resident at a time.
 Page cache dropped before each model, so `Load` is cold and comparable with the 2026-09-04
-numbers in `docs/self-hosted-ai-kit.md` §6; `warm load` is the same load out of page cache.
+numbers in `dossiers/self-hosted-ai-kit.md` §6; `warm load` is the same load out of page cache.
 
 ### Baseline — 2026-09-13T13:49:52+00:00
 ```

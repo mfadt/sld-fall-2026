@@ -4,7 +4,7 @@
 
 <!--
 STATUS: PLAN, not yet a guide. Third of three: Plan A is the free Oracle node as built
-(docs/self-hosted-ai-kit.md); Plan B spends Oracle's trial credit
+(dossiers/self-hosted-ai-kit.md); Plan B spends Oracle's trial credit
 (docs/self-hosted-ai-kit-plan-b.md); this plan uses no Oracle at all.
 
 Same conventions: MEASURE[...] marks a number the hardware or the console must supply.
