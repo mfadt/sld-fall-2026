@@ -39,6 +39,17 @@ Student guide: [`docs/coding-on-your-node.md`](../docs/coding-on-your-node.md).
 
 Read them in that order; each one corrects something in the one before.
 
+## The self-hosted kit dossier
+
+Student guide: [`docs/self-hosted-ai-kit.md`](../docs/self-hosted-ai-kit.md).
+
+[`self-hosted-ai-kit.md`](self-hosted-ai-kit.md) is Plan A: what one student can run on
+the free 4 OCPU / 24 GB node, the model ladder, the results tables (§6), and the three-step
+front door. It lived in `docs/` until 2026-09-17, when the Week 4 survey (10 of 15 called
+the guides "understandable but too dense") made the case for separating the record from
+the procedure. Section numbers are unchanged; other files cite them. Its runbook and Plans
+B and C are still in `docs/` and are the same genre.
+
 ## The course-feedback dossier
 
 [`week4-pulse-survey.md`](week4-pulse-survey.md) is the baseline student survey

@@ -6,7 +6,7 @@
 STATUS: DRAFT. Prices are from Oracle's published list as of 2026-09; numbers marked
 MEASURE[...] need verification on the demo node or in the console before this becomes
 a student-facing guide. See the companion plans:
-  docs/self-hosted-ai-kit.md          (Plan A — the free node)
+  dossiers/self-hosted-ai-kit.md          (Plan A — the free node)
   docs/self-hosted-ai-kit-plan-b.md   (Plan B — the $300 credit on a bigger bench)
 
 This guide works with ANY of those setups. The AI services run on Oracle's

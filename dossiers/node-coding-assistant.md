@@ -25,7 +25,7 @@
 <!--
 STATUS: findings from a demo-node run on 2026-09-07/08, not yet a student guide.
 The kit is examples/week12-node-agent/. Written in the same spirit as
-../docs/self-hosted-ai-kit.md: numbers the node gave us, not numbers from a forum.
+self-hosted-ai-kit.md: numbers the node gave us, not numbers from a forum.
 
 Facts still to establish are marked MEASURE[...] and must be closed or documented as
 unknowns before any of this is rewritten as student-facing steps.
@@ -160,7 +160,7 @@ so. Four fixes, in order of what they were worth:
 
 Not one of those is a better model. Three are harness design and one is a paragraph of
 prose. **The node did not get faster; the work got smaller.** That is the same argument
-`../docs/self-hosted-ai-kit.md` makes about model choice, one level up.
+`self-hosted-ai-kit.md` makes about model choice, one level up.
 
 ## 5. Honest limits
 

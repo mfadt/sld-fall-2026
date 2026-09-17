@@ -58,6 +58,9 @@ right now:
   kit](docs/self-hosted-ai-kit.md) runs an open model on the free cloud node you build
   in Week 3. It is the Week 11 workshop, but the guide exists today and the node is the
   same machine.
+- **Oracle turned you away, or you want more than one free machine?** [*Free cloud,
+  company by company*](docs/free-cloud-options.md): what Azure, GitHub, Cloudflare, Google
+  and AWS each give away, which need a card, and what each is good for.
 - **License scholarships** exist through the DT program director. Ask the instructor.
 
 ## House rules

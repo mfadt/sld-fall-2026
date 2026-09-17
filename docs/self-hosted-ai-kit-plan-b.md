@@ -3,7 +3,7 @@
 **Week 11 preparation, alternate path · PSAM 5600 B, Fall 2026**
 
 <!--
-STATUS: PLAN, not yet a guide. Companion to docs/self-hosted-ai-kit.md (Plan A, the
+STATUS: PLAN, not yet a guide. Companion to dossiers/self-hosted-ai-kit.md (Plan A, the
 free node as built). Same conventions: MEASURE[...] marks a number the node or the
 console must supply; nothing marked MEASURE goes into a student guide as fact.
 

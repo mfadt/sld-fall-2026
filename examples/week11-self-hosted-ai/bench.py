@@ -13,7 +13,7 @@ response, so nothing here is estimated. Three fixed prompts per model:
   code   — write a small function                                (what students will ask)
   long   — read ~4,000 tokens of text and summarize it           (prompt-eval rate, TTFT)
 
-The markdown row matches the results table in docs/self-hosted-ai-kit.md §6.
+The markdown row matches the results table in dossiers/self-hosted-ai-kit.md §6.
 Raw JSON for every call is appended to results/bench.jsonl for the record.
 
 Thinking is OFF by default. On the demo node, qwen3.5:0.8b spent 2,766 tokens deliberating

@@ -1,7 +1,7 @@
 # Self-hosted AI kit — the web front door for an Ollama server on the free Ampere node.
 #
 # EXPERIMENTAL: being proven on the demo node before Week 11. See
-# docs/self-hosted-ai-kit.md for the plan this belongs to.
+# dossiers/self-hosted-ai-kit.md for the plan this belongs to.
 #
 # Two containers, both on the HOST network so that:
 #   - they can reach Ollama, which stays bound to 127.0.0.1:11434 (never public);
