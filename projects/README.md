@@ -19,3 +19,4 @@ showcase is
 | [@keiiwia](https://github.com/keiiwia) | Untitled IN-PROGRESS Raspberry Pi 4 Project | Raspberry Pi 4 (4GB RAM) |
 | [@milindanand13](https://github.com/milindanand13) | [AI-Assisted Memory Camera](milindanand13.md) | Nokia N900 |
 | [@profcarroll](https://github.com/profcarroll) | [sketchgen](https://github.com/profcarroll/sketchgen) | Ampere 16 OCPU/96GB |
+| [@santiago-beef](https://github.com/santiago-beef) | PSP/Nokia Hacking | Sony PSP-3001 / Nokia N900 |
