@@ -22,3 +22,4 @@ showcase is
 | [@santiago-beef](https://github.com/santiago-beef) | PSP/Nokia Hacking | Sony PSP-3001 / Nokia N95 |
 | [@Grossi-thisisforyou](https://github.com/Grossi-thisisforyou) | [Five Dimensions](Grossi-thisisforyou.md) | Raspberry Pi 5 + Nokia N900 |
 | [@there-fore](https://github.com/there-fore) | [TBD](there-fore.md) | Nokia N810 |
+| [@floracao111](https://github.com/floracao111) | Untitled TrimUI Brick Pro Project | TrimUI Brick Pro |
