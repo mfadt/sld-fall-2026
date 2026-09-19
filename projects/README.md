@@ -20,3 +20,4 @@ showcase is
 | [@milindanand13](https://github.com/milindanand13) | [AI-Assisted Memory Camera](milindanand13.md) | Nokia N900 |
 | [@profcarroll](https://github.com/profcarroll) | [sketchgen](https://github.com/profcarroll/sketchgen) | Ampere 16 OCPU/96GB |
 | [@Grossi-thisisforyou](https://github.com/Grossi-thisisforyou) | [Five Dimensions](Grossi-thisisforyou.md) | Raspberry Pi 5 + Nokia N900 |
+| [@there-fore](https://github.com/there-fore) | [TBD](there-fore.md) | Nokia N810 |
