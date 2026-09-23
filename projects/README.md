@@ -23,4 +23,4 @@ showcase is
 | [@Grossi-thisisforyou](https://github.com/Grossi-thisisforyou) | [Five Dimensions](Grossi-thisisforyou.md) | Raspberry Pi 5 + Nokia N900 |
 | [@there-fore](https://github.com/there-fore) | [TBD](there-fore.md) | Nokia N810 |
 | [@floracao111](https://github.com/floracao111) | Untitled TrimUI Brick Pro Project | TrimUI Brick Pro |
-| [@nadyasuwarno](https://github.com/nadyasuwarno) | [Untitled N80] (https://github.com/nadyasuwarno/Linux-LLMs) | Nokia N80 |
+| [@nadyasuwarno](https://github.com/nadyasuwarno) | [Untitled_N80](nadyasuwarno.md) | Nokia N80 |
