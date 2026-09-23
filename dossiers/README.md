@@ -83,6 +83,15 @@ measurement.
 | A coder tool failing in the first second | — | Not a cold start. Check `ollama show <model>` for `thinking` against the client's reasoning setting | coder-tools §3.4 |
 | The free node saves money | delegation §5: 12–36× fewer paid tokens | About $0.19 per task at list price, and no difference in quality; what it saves is credits, headroom and dependence | in-anger §5 |
 
+## The D12 lab cluster dossier
+
+[`d12-lab-cluster.md`](d12-lab-cluster.md) is the inventory and planning document for
+repurposing idle departmental GPU workstations in the D12 lab as self-hosted AI
+infrastructure for the course. One machine measured (Ryzen 9800X3D, RTX 5070 Ti, ~100
+tok/s); five or more pending physical inspection. Replaces Plan B Track 2 (the Oracle
+GPU that could not be obtained). All MEASURE markers are open pending the full
+inventory.
+
 ## Still open
 
 The `MEASURE[...]` markers across the five dossiers, as of 2026-09-13:
