@@ -3,8 +3,9 @@
 **Instructor research note · PSAM 5600 B, Fall 2026 · written 2026-09-23**
 
 <!--
-STATUS: INVENTORY PENDING. One machine powered up and measured; five or more to
-inspect. Conventions same as other dossiers: MEASURE[...] marks something the
+STATUS: INVENTORY PENDING. Two machines powered up and measured (box 2,
+`d12-node-flux`, on 2026-09-23 — §2a; both boxes and the rented A10 on one bench,
+2026-09-24 — §2b); four or more to inspect. Conventions same as other dossiers: MEASURE[...] marks something the
 hardware must answer, and nothing marked MEASURE goes into a guide.
 
 This dossier is a planning and measurement document for what may become the course's
@@ -44,14 +45,128 @@ models (CPU-only, Ampere Altra). The Oracle A10 GPU (which we cannot obtain — 
 was estimated at 40–60 tok/s for the 30B-A3B coder model. This machine exceeds the
 A10 estimate, for free, in a room the instructor can walk to.
 
+**2026-09-23, later:** `bench.py` run against this box over the Tailnet (from
+`d12-node-flux`, `--host http://100.107.156.77:11434`), `gemma4:e4b` only, ctx 8192,
+thinking off: **168.3 tok/s generation, 8,913 tok/s prompt eval, 0.5 s TTFT on the
+~4,000-token prompt**, Ollama 0.34.3. Only that model was run because it was already
+resident with a live keep-alive (someone was using it); loading any other would have
+evicted it. So MEASURE[d12-model-100toks] is half-answered: the box does far better than
+100 tok/s on the course's chat model; which model and settings produced the original
+~100 figure is still open. Single run, possibly lightly contended.
+
+## 2a. Second machine: `d12-node-flux` (box 2)
+
+Probed 2026-09-23 from the machine itself. **Not identical to box 1: same CPU, RAM and
+VRAM, one GPU tier up.** Closes MEASURE[d12-box-2].
+
+| Component | `d12-node-flux` | vs. box 1 |
+|---|---|---|
+| CPU | AMD Ryzen 7 9800X3D, 8C/16T, 96 MB L3, 5.27 GHz max | same |
+| RAM | 64 GB (59 Gi reported), 8 GiB swap; DIMM layout not captured | same |
+| GPU | **NVIDIA GeForce RTX 5080**, 16 GB (16,303 MiB), 360 W cap, Blackwell sm_120, PCIe 5.0 x16 | **5070 Ti** in box 1 |
+| iGPU | AMD Radeon (Granite Ridge), unused | not recorded |
+| Board | MSI MAG X870 Tomahawk WiFi (MS-7E51), firmware 1.A30 | not recorded |
+| Disk | 2 TB Crucial P3 NVMe: ~815 GB Windows (NTFS), 1 TB Ubuntu ext4 | not recorded |
+| OS | Ubuntu 26.04.1 LTS, kernel 7.0.0-34, NVIDIA driver 595.91.07 / CUDA 13.2 | MEASURE[d12-os-version] still open |
+| Network | Realtek 5GbE (wired, campus DHCP), Wi-Fi 7 (unused); Tailscale `100.95.113.72`, 1–6 ms to box 1 | |
+| Login user | `d12-node-flux` (in `sudo`) | `dave` on box 1 |
+
+Both cards have 16 GB, so **the same models fit on both boxes**; the 5080 is just faster.
+The campus address is a routable public IP and is deliberately not recorded here.
+
+**Set up on 2026-09-23:** `openssh-server` (socket-activated: `ssh.service` reads
+`inactive` while `ssh.socket` listens on :22 — not a fault), Ollama 0.34.3 (official
+installer, systemd service), Tailscale joined to the instructor's Tailnet. SSH still
+accepts passwords from the campus network; key-only is not yet configured.
+
+**The box dual-boots, and Windows was first.** Firmware boot order was Windows Boot
+Manager, then Ubuntu, with a 1-second menu, so any reboot came back in Windows and off
+the Tailnet. Fixed with `efibootmgr -o 0002,0000` (Ubuntu first; Windows kept, reachable
+from the F11 boot menu). **Check this on every D12 box** — box 1 may have the same trap.
+
+**Measured** with `examples/week11-self-hosted-ai/bench.py`, ctx 8192, thinking off,
+one model resident at a time, box otherwise idle:
+
+| Model tag | Disk | Loaded (VRAM) | Prompt eval (tok/s) | Generation (tok/s) | TTFT, long prompt (s) | Load (s) | GPU draw |
+|---|---|---|---|---|---|---|---|
+| `qwen3.5:4b` | 3.4 GB | 3.3 GB (all GPU) | 9,955 | 196.7 | 0.4 | 2.6 | 244 W |
+| `gemma4:e4b` | 9.6 GB | 3.4 GB (all GPU) | 10,986 | 181.8 | 0.4 | 22.3 | 234 W |
+| `gpt-oss:20b` | 13.8 GB | 12.7 GB (all GPU) | 11,338 | 185.8 | 0.3 | 15.2 | 253 W |
+| `gemma3:12b` | 8.1 GB | 8.3 GB (all GPU) | 1,036 | 99.5 | 4.0 | 4.7 | 279 W |
+| `qwen3-coder:30b` | 18.6 GB | 19.6 GB (15.0 on GPU, rest CPU) | 2,182 | 112.3 | 1.8 | 3.8 | 139 W |
+
+GPU draw is one `nvidia-smi` sample taken just after each model's run, not an average.
+Load times are first loads from disk (`gemma4:e4b`'s 22 s was the very first load after
+install). `nomic-embed-text` is also pulled, not benchmarked.
+
+Readings, one run each:
+
+- **Box 2 vs. box 1 on the same model:** `gemma4:e4b` 181.8 vs. 168.3 tok/s generation
+  (+8%), 10,986 vs. 8,913 tok/s prompt eval (+23%). The generation gap is about the
+  memory-bandwidth gap between the cards (960 vs. 896 GB/s, +7%, vendor figures); the
+  prompt-eval gap is compute. Box 1's run may have been lightly contended.
+- **`gpt-oss:20b` is the largest model that sits entirely in 16 GB**, and runs as fast as
+  the 4B models (it is MoE). It is the strongest thing either box serves at full speed.
+- **`qwen3-coder:30b` does not fit**: 4.6 GB spills to system RAM, the GPU idles at half
+  power waiting on the CPU, and it still does 112 tok/s — about 5–20× the OCI node.
+  Usable, but at ctx 8192 only; a larger window spills more.
+- `gemma3:12b` is dense and the slowest per parameter here; nothing recommends it over
+  `gemma4:e4b` or `gpt-oss:20b` on this hardware.
+- The two short-prompt prompt-eval figures of 6–7 tok/s (`gemma4:e4b`, `gemma3:12b`) are
+  first-call artefacts on a 26-token prompt and are omitted from the table.
+
+## 2b. Three GPU nodes, one bench (2026-09-24)
+
+A second instrument, not the same as §2a's: `sketchgen bench` (profcarroll/sketchgen,
+`bench_version` 1, prompt set `7550528ecb6f`). It cold-loads each model at the context
+the sketch pipeline uses (16,384 for the executor, 8,192 for the planner), sends fixed
+prompts of about 1k, 5k and 15k tokens, 512 out, three runs each, and reports the
+median from Ollama's own counters and where the model landed. Same model digests on
+every node (`qwen3-coder:30b` `06c1097efce0`, `gemma4:e4b` `c6eb396dbd59`), Ollama
+0.34.3, generator paused. Box 1 on 2026-09-23; box 2 on 2026-09-24 02:34Z, right after
+it was set up with sketchgen's `install.sh`; the A10 is the rented OCI node `sld-gpu`
+(below and §4).
+
+Decode, tok/s (prefill in brackets):
+
+| Model | Case (prompt tok) | Box 1, 5070 Ti | Box 2, 5080 | `sld-gpu`, A10 24 GB |
+|---|---|---|---|---|
+| `qwen3-coder:30b` | short (1,226) | 102 (1,388) | 99.1 (1,406) | 124 (2,312) |
+| | rules (4,984) | 93.0 (1,749) | 92.3 (1,786) | 114 (2,512) |
+| | source (15,029) | 87.4 (1,754) | 86.2 (1,810) | 92.6 (2,208) |
+| | share on GPU | 75% | 74% | 100% |
+| `gemma4:e4b` | short (1,273) | 165 (8,527) | 178 (10,131) | 94.1 (4,241) |
+| | rules (5,177) | 161 (9,242) | 173 (11,037) | 91.5 (4,556) |
+| | share on GPU | 100% | 100% | 100% |
+
+Readings:
+
+- **The faster card buys nothing on the executor.** A quarter of `qwen3-coder:30b`
+  sits in system RAM on both boxes, the CPU half sets the pace, and the two boxes have
+  the same CPU: box 2 is within 3% of box 1, in both directions. §2a's 112 tok/s on
+  box 2 was at ctx 8,192, which spills less.
+- **Where the model fits, the 5080 shows**: `gemma4:e4b` decodes 7–8% faster than box 1
+  and prefills about 19% faster, the same split §2a found with `bench.py`.
+- **Whole residency is worth about 20% on the executor**: the A10 has less memory
+  bandwidth than either card (600 GB/s) but holds all 20 GB, and decodes 124 against
+  about 100. On a model that fits both, the lab cards are nearly twice the A10.
+- So for this workload a box is sized by **VRAM, not by the card's tier**: a third
+  16 GB box adds throughput, a faster 16 GB card does not.
+- The load column read 0.0 s on both boxes (the models were already resident, so
+  these were not true cold loads) and 40.4 / 24.5 s on the A10; load times are not
+  compared here.
+
+This settles which model the "about 100 tok/s" in §2 was: `qwen3-coder:30b` Q4_K_M at
+ctx 16,384 (102, short prompt). See §8, item 2.
+
 ## 3. Remaining inventory
 
-The lab contains **at least five more machines** to inspect. Based on the instructor's
+The lab contained **at least five more machines** to inspect beyond box 1; box 2 is done (§2a). Based on the instructor's
 knowledge of the hardware:
 
 | Machine | Expected spec | Status |
 |---|---|---|
-| Box 2 | Probably identical to box 1 (9800X3D, RTX 5070 Ti) | MEASURE[d12-box-2] |
+| Box 2 | Probably identical to box 1 (9800X3D, RTX 5070 Ti) | Measured 2026-09-23: `d12-node-flux`, RTX 5080 — not identical (§2a) |
 | Boxes 3–4 | Larger — possibly dual GPUs | MEASURE[d12-box-3], MEASURE[d12-box-4] |
 | Boxes 5–6 | Unknown, expected at this level or better | MEASURE[d12-box-5], MEASURE[d12-box-6] |
 
@@ -60,6 +175,12 @@ the OS and Tailscale, and run the standard benchmark. This requires physical pre
 in the lab.
 
 ## 4. Why this replaces the Oracle GPU track
+
+*Correction, 2026-09-24:* the A10 was obtained after all. OCI approved one
+`VM.GPU.A10.1` in the week this was written, and it ran as `sld-gpu` from 2026-09-23
+(sketchgen `docs/plans/a10-benchmark.md`); §2b has its numbers beside the two boxes.
+The argument below still holds on cost: the A10 is $2.00/hour against the trial
+credit, and the boxes are free.
 
 Plan B Track 2 proposed spending trial credit on an Oracle A10 GPU instance
 (`VM.GPU.A10.1`, $2.00/hour) for speed comparisons and vLLM concurrency testing. That
@@ -151,6 +272,9 @@ is the truth.
 1. MEASURE[d12-full-inventory]: power up all boxes, record CPU/RAM/GPU for each.
 2. MEASURE[d12-model-100toks]: run `bench.py` on box 1 with the same model and
    parameters as the OCI benchmarks, for a clean comparison table.
+   *2026-09-24: half closed.* The model and settings are known (§2b): `qwen3-coder:30b`
+   Q4_K_M at ctx 16,384, 102 tok/s on `sketchgen bench`. The `bench.py` run matched
+   to the OCI tables is still open.
 3. MEASURE[d12-dual-gpu]: do boxes 3–4 have dual GPUs? If so, what cards, how much
    VRAM each, and can Ollama use both (it can, via layer splitting)?
 4. MEASURE[d12-campus-ip]: stable campus IP for each box, reachable from campus WiFi.
