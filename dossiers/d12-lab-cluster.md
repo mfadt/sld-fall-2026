@@ -3,9 +3,9 @@
 **Instructor research note · PSAM 5600 B, Fall 2026 · written 2026-09-23**
 
 <!--
-STATUS: INVENTORY PENDING. Two machines powered up and measured (box 2,
+STATUS: INVENTORY PENDING. Three machines powered up and measured (box 2,
 `d12-node-flux`, on 2026-09-23 — §2a; both boxes and the rented A10 on one bench,
-2026-09-24 — §2b); four or more to inspect. Conventions same as other dossiers: MEASURE[...] marks something the
+2026-09-24 — §2b; `d12-node-mosiac` on 2026-09-23 — §2c); more to inspect. Conventions same as other dossiers: MEASURE[...] marks something the
 hardware must answer, and nothing marked MEASURE goes into a guide.
 
 This dossier is a planning and measurement document for what may become the course's
@@ -159,14 +159,77 @@ Readings:
 This settles which model the "about 100 tok/s" in §2 was: `qwen3-coder:30b` Q4_K_M at
 ctx 16,384 (102, short prompt). See §8, item 2.
 
+## 2c. Third machine: `d12-node-mosiac`
+
+Probed and pre-installed 2026-09-23 by Claude Code running on the box itself. A
+smaller, older machine than box 1 — roughly half of it on every axis that matters for
+inference.
+
+| Component | Spec |
+|---|---|
+| CPU | AMD Ryzen 5 3600, 6 cores / 12 threads (Zen 2; AVX2/FMA/F16C, no AVX-512) |
+| RAM | 32 GB (30 Gi reported), 8 Gi swap |
+| GPU | NVIDIA GeForce RTX 2070 SUPER, **8 GB VRAM** (8,192 MiB), compute 7.5, driver 595.91.07 / CUDA 13.2 |
+| Storage | `/` on a 3 TB **spinning** HDD (Hitachi HUA5C3030); a 1 TB SSD (Crucial MX500) holds NTFS + EFI partitions — a Windows install, likely dual-boot. Left untouched. |
+| OS | Ubuntu 26.04.1 LTS, kernel 7.0.0-34-generic |
+| Network | Wired, DHCP, campus address (routable, not RFC1918; deliberately not recorded here, as for box 2) |
+| Tailscale | Not installed |
+| SSH server | Not installed |
+| Local user | `d12-node-mosiac`, in `sudo` group but no passwordless sudo |
+
+**Ollama install.** Without root, Ollama 0.34.3 went in user-space: the release tarball
+extracted to `~/.local/ollama`, run as a `systemd --user` unit
+(`~/.config/systemd/user/ollama.service`) with linger enabled so it starts at boot with
+no one logged in. Bound to `127.0.0.1:11434` only — the campus address is routable, so
+exposure waits for a Phase 1 decision. Unit environment: `OLLAMA_FLASH_ATTENTION=1`,
+`OLLAMA_KV_CACHE_TYPE=q8_0`, `OLLAMA_MAX_LOADED_MODELS=1`, `OLLAMA_KEEP_ALIVE=30m`
+(long keep-alive because cold loads come off the HDD). Ollama detected CUDA (cuda_v13
+libs), 7.2 GiB VRAM available, and chose a 4,096-token default context.
+
+**Models pulled** — the course's standard small lineup; everything fits fully on the GPU:
+
+| Model | Loaded size | Decode (warm) | Prompt eval (warm) | Placement |
+|---|---|---|---|---|
+| `qwen3.5:0.8b` | 1.1 GB | 147–160 tok/s | 1,711 tok/s | 100% GPU |
+| `qwen3.5:4b` | 3.1 GB | 86 tok/s | 493 tok/s | 100% GPU |
+| `gemma4:e4b` | 3.2 GB | 83 tok/s | 887 tok/s | 100% GPU |
+| `qwen2.5-coder:7b` | 4.6 GB | 76 tok/s | 3,346 tok/s | 100% GPU |
+| `qwen3.5:9b` | 5.4 GB | 58 tok/s | 718 tok/s | 100% GPU |
+| `nomic-embed-text` | 274 MB on disk | not measured | — | — |
+
+Method: `/api/generate`, `num_predict=300`, `temperature=0`, `think=false`, one short
+prompt, 4,096 context, one run cold then one warm. **Not `bench.py`** — these numbers
+are not yet comparable row-for-row with the OCI tables. MEASURE[d12-mosiac-bench]: run
+`bench.py` with the OCI parameters.
+
+Not pulled: `qwen3:14b`, `gemma4:26b`, `qwen3-coder:30b-a3b`. None fits in 8 GB VRAM;
+all would split onto the Zen 2 CPU. MEASURE[d12-mosiac-30b-offload]: if the coder is
+wanted here anyway, measure `qwen3-coder:30b-a3b` with partial offload (32 GB RAM is
+tight for it).
+
+**Cold loads are the weak spot.** Reloading `qwen3.5:9b` after its pages left the
+cache took 50 s (~130 MB/s, consistent with the HDD). The first-ever load of each
+Qwen3.5 model took 65–93 s, which includes one-time startup cost; `qwen3.5:0.8b`
+reloaded in 3.2 s once cached. Moving the model store to the SSD would fix this but
+means reclaiming the Windows disk — MEASURE[d12-mosiac-ssd]: is the Windows install
+needed by anyone?
+
+**Blocked on sudo** (needs someone at the box or with the password): Tailscale,
+`openssh-server`, and a DHCP reservation for MEASURE[d12-campus-ip].
+
+**Where it fits.** Not a 30B box. A good small-model / modality station — the 4B–9B
+chat models, the 7B coder, embeddings, or a Whisper node — which is the "by modality"
+strategy in §5.
+
 ## 3. Remaining inventory
 
-The lab contained **at least five more machines** to inspect beyond box 1; box 2 is done (§2a). Based on the instructor's
+The lab contained **at least five more machines** to inspect beyond box 1; box 2 (§2a) and `d12-node-mosiac` (§2c) are done. Based on the instructor's
 knowledge of the hardware:
 
 | Machine | Expected spec | Status |
 |---|---|---|
 | Box 2 | Probably identical to box 1 (9800X3D, RTX 5070 Ti) | Measured 2026-09-23: `d12-node-flux`, RTX 5080 — not identical (§2a) |
+| `d12-node-mosiac` | — | **Measured 2026-09-23** (§2c): Ryzen 5 3600, 32 GB, RTX 2070 SUPER 8 GB. Smaller than boxes 1–2; which expected slot it filled is unrecorded |
 | Boxes 3–4 | Larger — possibly dual GPUs | MEASURE[d12-box-3], MEASURE[d12-box-4] |
 | Boxes 5–6 | Unknown, expected at this level or better | MEASURE[d12-box-5], MEASURE[d12-box-6] |
 
