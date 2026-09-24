@@ -4,7 +4,8 @@
 
 <!--
 STATUS: INVENTORY PENDING. Two machines powered up and measured (box 2,
-`d12-node-flux`, on 2026-09-23 — §2a); four or more to inspect. Conventions same as other dossiers: MEASURE[...] marks something the
+`d12-node-flux`, on 2026-09-23 — §2a; both boxes and the rented A10 on one bench,
+2026-09-24 — §2b); four or more to inspect. Conventions same as other dossiers: MEASURE[...] marks something the
 hardware must answer, and nothing marked MEASURE goes into a guide.
 
 This dossier is a planning and measurement document for what may become the course's
@@ -114,6 +115,50 @@ Readings, one run each:
 - The two short-prompt prompt-eval figures of 6–7 tok/s (`gemma4:e4b`, `gemma3:12b`) are
   first-call artefacts on a 26-token prompt and are omitted from the table.
 
+## 2b. Three GPU nodes, one bench (2026-09-24)
+
+A second instrument, not the same as §2a's: `sketchgen bench` (profcarroll/sketchgen,
+`bench_version` 1, prompt set `7550528ecb6f`). It cold-loads each model at the context
+the sketch pipeline uses (16,384 for the executor, 8,192 for the planner), sends fixed
+prompts of about 1k, 5k and 15k tokens, 512 out, three runs each, and reports the
+median from Ollama's own counters and where the model landed. Same model digests on
+every node (`qwen3-coder:30b` `06c1097efce0`, `gemma4:e4b` `c6eb396dbd59`), Ollama
+0.34.3, generator paused. Box 1 on 2026-09-23; box 2 on 2026-09-24 02:34Z, right after
+it was set up with sketchgen's `install.sh`; the A10 is the rented OCI node `sld-gpu`
+(below and §4).
+
+Decode, tok/s (prefill in brackets):
+
+| Model | Case (prompt tok) | Box 1, 5070 Ti | Box 2, 5080 | `sld-gpu`, A10 24 GB |
+|---|---|---|---|---|
+| `qwen3-coder:30b` | short (1,226) | 102 (1,388) | 99.1 (1,406) | 124 (2,312) |
+| | rules (4,984) | 93.0 (1,749) | 92.3 (1,786) | 114 (2,512) |
+| | source (15,029) | 87.4 (1,754) | 86.2 (1,810) | 92.6 (2,208) |
+| | share on GPU | 75% | 74% | 100% |
+| `gemma4:e4b` | short (1,273) | 165 (8,527) | 178 (10,131) | 94.1 (4,241) |
+| | rules (5,177) | 161 (9,242) | 173 (11,037) | 91.5 (4,556) |
+| | share on GPU | 100% | 100% | 100% |
+
+Readings:
+
+- **The faster card buys nothing on the executor.** A quarter of `qwen3-coder:30b`
+  sits in system RAM on both boxes, the CPU half sets the pace, and the two boxes have
+  the same CPU: box 2 is within 3% of box 1, in both directions. §2a's 112 tok/s on
+  box 2 was at ctx 8,192, which spills less.
+- **Where the model fits, the 5080 shows**: `gemma4:e4b` decodes 7–8% faster than box 1
+  and prefills about 19% faster, the same split §2a found with `bench.py`.
+- **Whole residency is worth about 20% on the executor**: the A10 has less memory
+  bandwidth than either card (600 GB/s) but holds all 20 GB, and decodes 124 against
+  about 100. On a model that fits both, the lab cards are nearly twice the A10.
+- So for this workload a box is sized by **VRAM, not by the card's tier**: a third
+  16 GB box adds throughput, a faster 16 GB card does not.
+- The load column read 0.0 s on both boxes (the models were already resident, so
+  these were not true cold loads) and 40.4 / 24.5 s on the A10; load times are not
+  compared here.
+
+This settles which model the "about 100 tok/s" in §2 was: `qwen3-coder:30b` Q4_K_M at
+ctx 16,384 (102, short prompt). See §8, item 2.
+
 ## 3. Remaining inventory
 
 The lab contained **at least five more machines** to inspect beyond box 1; box 2 is done (§2a). Based on the instructor's
@@ -130,6 +175,12 @@ the OS and Tailscale, and run the standard benchmark. This requires physical pre
 in the lab.
 
 ## 4. Why this replaces the Oracle GPU track
+
+*Correction, 2026-09-24:* the A10 was obtained after all. OCI approved one
+`VM.GPU.A10.1` in the week this was written, and it ran as `sld-gpu` from 2026-09-23
+(sketchgen `docs/plans/a10-benchmark.md`); §2b has its numbers beside the two boxes.
+The argument below still holds on cost: the A10 is $2.00/hour against the trial
+credit, and the boxes are free.
 
 Plan B Track 2 proposed spending trial credit on an Oracle A10 GPU instance
 (`VM.GPU.A10.1`, $2.00/hour) for speed comparisons and vLLM concurrency testing. That
@@ -221,6 +272,9 @@ is the truth.
 1. MEASURE[d12-full-inventory]: power up all boxes, record CPU/RAM/GPU for each.
 2. MEASURE[d12-model-100toks]: run `bench.py` on box 1 with the same model and
    parameters as the OCI benchmarks, for a clean comparison table.
+   *2026-09-24: half closed.* The model and settings are known (§2b): `qwen3-coder:30b`
+   Q4_K_M at ctx 16,384, 102 tok/s on `sketchgen bench`. The `bench.py` run matched
+   to the OCI tables is still open.
 3. MEASURE[d12-dual-gpu]: do boxes 3–4 have dual GPUs? If so, what cards, how much
    VRAM each, and can Ollama use both (it can, via layer splitting)?
 4. MEASURE[d12-campus-ip]: stable campus IP for each box, reachable from campus WiFi.
