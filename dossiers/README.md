@@ -87,10 +87,11 @@ measurement.
 
 [`d12-lab-cluster.md`](d12-lab-cluster.md) is the inventory and planning document for
 repurposing idle departmental GPU workstations in the D12 lab as self-hosted AI
-infrastructure for the course. One machine measured (Ryzen 9800X3D, RTX 5070 Ti, ~100
-tok/s); five or more pending physical inspection. Replaces Plan B Track 2 (the Oracle
-GPU that could not be obtained). All MEASURE markers are open pending the full
-inventory.
+infrastructure for the course. Two machines measured: box 1 `d12-node-profcarroll`
+(Ryzen 9800X3D, RTX 5070 Ti, 168 tok/s on `gemma4:e4b`) and box 2 `d12-node-flux` (same
+CPU and RAM, RTX 5080, 182 tok/s on the same model; §2a); four or more pending physical
+inspection. Replaces Plan B Track 2 (the Oracle GPU that could not be obtained).
+`d12-box-2` is closed; the other MEASURE markers are open pending the full inventory.
 
 ## Still open
 
