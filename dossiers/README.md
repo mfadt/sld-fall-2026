@@ -56,6 +56,8 @@ B and C are still in `docs/` and are the same genre.
 (2026-09-16, n = 15): the instrument verbatim, aggregate counts, readings with the
 instructor's corrections, what was done, and the `MEASURE[...]` questions the Week 7, 10
 and 13 re-runs should answer. Read it before writing or revising anything in `docs/`.
+The second run (2026-09-30, Week 6, n = 15) is in the same file as a second results
+column, with the changes to the instrument in §1.1 and its readings in §3.1.
 
 ## What is current
 
