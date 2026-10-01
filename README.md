@@ -16,6 +16,8 @@ releases. Everything you see here is a convention worth copying into your own re
 - **[docs/](docs/)** — step-by-step guides (start with [*Setting up a Free Oracle
   Cloud Node*](docs/oracle-ampere-node.md), your Week 3 homework; once it runs a
   model, [*Coding with the model on your free node*](docs/coding-on-your-node.md)).
+  Have a device and haven't built on it yet? [*Your first build on a
+  device*](docs/first-build-on-a-device.md) is thirty minutes, with a three-minute video.
   The guides live here as ordinary files on purpose — every change to them goes
   through a pull request, like everything else. The repo's [wiki](../../wiki) is
   available too.
