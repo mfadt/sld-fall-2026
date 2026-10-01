@@ -100,6 +100,15 @@ and whole residency on the A10 is worth about 20%. `d12-box-2` is closed;
 `d12-model-100toks` is half closed; the other MEASURE markers are open pending the
 full inventory.
 
+## The first-build dossier
+
+[`first-build-video.md`](first-build-video.md) is the production record behind
+[*Your first build on a device*](../docs/first-build-on-a-device.md) and its three-minute
+video: the script and shot list, what was validated against an emulated Raspberry Pi 3B
+and what the emulator hides, and the record of the recorded take (§9), including each
+place it departs from the plan. The guide is **beta** until a student runs it on a real
+device (`MEASURE[student-run]`).
+
 ## Still open
 
 The `MEASURE[...]` markers across the five dossiers, as of 2026-09-13:
