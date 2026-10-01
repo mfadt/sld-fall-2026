@@ -1,6 +1,6 @@
 # krēCHer
 
-- **GitHub**: [@pofhoD-hicby3-sycqub](https://github.com/pofhoD-hicby3-sycqub)
+- **GitHub**: [@mawakeita](https://github.com/mawakeita)
 - **Repo**: private for now; public with the `sldllm-f26` topic by the Week 7 proposal (Oct 7)
 - **Device**: Raspberry Pi 5 (8GB) + SunFounder Fusion HAT+, in the head of a six-legged
   (hexapod) body driven by a Pimoroni Servo 2040
