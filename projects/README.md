@@ -15,7 +15,7 @@ showcase is
 |---|---|---|
 | [@profcarroll](https://github.com/profcarroll) | [freracer](https://github.com/profcarroll/freracer) | Nokia N900 |
 | [@profcarroll](https://github.com/profcarroll) | [fremarble](https://github.com/profcarroll/fremarble) | Nokia N900 |
-| [@RachelH1213](https://github.com/RachelH1213) | Lost in Translation | Raspberry Pi 5 (4GB RAM) |
+| [@RachelH1213](https://github.com/RachelH1213) | [Pocket Quest](https://github.com/RachelH1213/pocket-quest) | Raspberry Pi 5 (4GB RAM) |
 | [@keiiwia](https://github.com/keiiwia) | Untitled IN-PROGRESS Raspberry Pi 4 Project | Raspberry Pi 4 (4GB RAM) |
 | [@milindanand13](https://github.com/milindanand13) | [AI-Assisted Memory Camera](milindanand13.md) | Nokia N900 |
 | [@profcarroll](https://github.com/profcarroll) | [sketchgen](https://github.com/profcarroll/sketchgen) | Ampere 16 OCPU/96GB |
