@@ -6,7 +6,7 @@
 STATUS: PROTOCOL, not results. Written on the Asahi side on 2026-09-12; the run
 happens after rebooting into macOS. Nothing here has been executed.
 
-Conventions, same as docs/self-hosted-ai-kit.md:
+Conventions, same as dossiers/self-hosted-ai-kit.md:
   MEASURE[...] — a number we will not guess; the machine tells us.
   CHECK[...]   — a claim written without the hardware in front of us; confirm on
                  first run before it goes anywhere near a student guide.

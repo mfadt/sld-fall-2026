@@ -1,11 +1,11 @@
 # Week 11 — self-hosted AI kit (experimental)
 
-**Status: being proven on the demo node.** This folder is the kit described in
-[`docs/self-hosted-ai-kit.md`](../../docs/self-hosted-ai-kit.md) (Plan A), with
+**Start with the guide:** [`docs/self-hosted-ai-kit.md`](../../docs/self-hosted-ai-kit.md)
+walks you through using this folder, step by step. The plan and measurements behind it are
+in [`dossiers/self-hosted-ai-kit.md`](../../dossiers/self-hosted-ai-kit.md) (Plan A; the
+"Plan phase" column below refers to it), with
 [Plan B](../../docs/self-hosted-ai-kit-plan-b.md) spending Oracle's trial credit and
-[Plan C](../../docs/self-hosted-ai-kit-plan-c.md) using no Oracle at all; read Plan A first.
-It becomes the Week 11 example once the numbers in the plan's results table are measured
-and the student guide is written from a run that worked.
+[Plan C](../../docs/self-hosted-ai-kit-plan-c.md) using no Oracle at all.
 
 | File | Plan phase | What it is |
 |---|---|---|

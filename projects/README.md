@@ -14,5 +14,14 @@ showcase is
 | Student (GitHub) | Project | Device |
 |---|---|---|
 | [@profcarroll](https://github.com/profcarroll) | [freracer](https://github.com/profcarroll/freracer) | Nokia N900 |
-| [@RachelH1213](https://github.com/RachelH1213) | Untitled Raspberry Pi 5 Project | Raspberry Pi 5 (4GB RAM) |
+| [@profcarroll](https://github.com/profcarroll) | [fremarble](https://github.com/profcarroll/fremarble) | Nokia N900 |
+| [@RachelH1213](https://github.com/RachelH1213) | [Pocket Quest](https://github.com/RachelH1213/pocket-quest) | Raspberry Pi 5 (4GB RAM) |
 | [@keiiwia](https://github.com/keiiwia) | Untitled IN-PROGRESS Raspberry Pi 4 Project | Raspberry Pi 4 (4GB RAM) |
+| [@milindanand13](https://github.com/milindanand13) | [AI-Assisted Memory Camera](milindanand13.md) | Nokia N900 |
+| [@profcarroll](https://github.com/profcarroll) | [sketchgen](https://github.com/profcarroll/sketchgen) | Ampere 16 OCPU/96GB |
+| [@santiago-beef](https://github.com/santiago-beef) | PSP/Nokia Hacking | Sony PSP-3001 / Nokia N95 |
+| [@Grossi-thisisforyou](https://github.com/Grossi-thisisforyou) | [Five Dimensions](Grossi-thisisforyou.md) | Raspberry Pi 5 + Nokia N900 |
+| [@there-fore](https://github.com/there-fore) | [TBD](there-fore.md) | Nokia N810 |
+| [@floracao111](https://github.com/floracao111) | Untitled TrimUI Brick Pro Project | TrimUI Brick Pro |
+| [@mawakeita](https://github.com/mawakeita) | [krēCHer](mawakeita.md) | Raspberry Pi 5 (8GB RAM) |
+| [@nadyasuwarno](https://github.com/nadyasuwarno) | [Untitled_N80](nadyasuwarno.md) | Nokia N80 |

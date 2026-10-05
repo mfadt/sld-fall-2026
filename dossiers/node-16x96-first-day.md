@@ -3,7 +3,7 @@
 **Instructor research note · PSAM 5600 B, Fall 2026 · written 2026-09-13**
 
 <!--
-Conventions, as in docs/self-hosted-ai-kit.md:
+Conventions, as in dossiers/self-hosted-ai-kit.md:
   MEASURE[...]  a number we will not guess; the machine tells us.
   CONTAMINATED  a number taken while something else held the inference slot. Recorded
                 because deleting it would hide how it was got, not trusted.
@@ -36,7 +36,7 @@ reproducibility check, obtained by accident.
 **Correction, 2026-09-13:** the results file carries *no* inherited table. Its body is the
 raw `results/` capture and nothing else — verified by rebuilding it from the five log files
 and diffing — and the only table in it is `bench.py`'s own header plus that one 14B row.
-The 09-02 / 09-04 table the row is compared against is `docs/self-hosted-ai-kit.md` §6.
+The 09-02 / 09-04 table the row is compared against is `dossiers/self-hosted-ai-kit.md` §6.
 The comparison stands; the claim about where the older table lives was wrong.
 
 All three scripts also re-install Ollama and overwrite the service drop-in, which would

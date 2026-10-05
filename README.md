@@ -16,6 +16,8 @@ releases. Everything you see here is a convention worth copying into your own re
 - **[docs/](docs/)** — step-by-step guides (start with [*Setting up a Free Oracle
   Cloud Node*](docs/oracle-ampere-node.md), your Week 3 homework; once it runs a
   model, [*Coding with the model on your free node*](docs/coding-on-your-node.md)).
+  Have a device and haven't built on it yet? [*Your first build on a
+  device*](docs/first-build-on-a-device.md) is thirty minutes, with a three-minute video.
   The guides live here as ordinary files on purpose — every change to them goes
   through a pull request, like everything else. The repo's [wiki](../../wiki) is
   available too.
@@ -58,6 +60,9 @@ right now:
   kit](docs/self-hosted-ai-kit.md) runs an open model on the free cloud node you build
   in Week 3. It is the Week 11 workshop, but the guide exists today and the node is the
   same machine.
+- **Oracle turned you away, or you want more than one free machine?** [*Free cloud,
+  company by company*](docs/free-cloud-options.md): what Azure, GitHub, Cloudflare, Google
+  and AWS each give away, which need a card, and what each is good for.
 - **License scholarships** exist through the DT program director. Ask the instructor.
 
 ## House rules

@@ -1,6 +1,6 @@
 # Plan A, first session — the runbook for `profcarroll`
 
-**Week 11 preparation · PSAM 5600 B, Fall 2026 · companion to `docs/self-hosted-ai-kit.md` §9**
+**Week 11 preparation · PSAM 5600 B, Fall 2026 · companion to `dossiers/self-hosted-ai-kit.md` §9**
 
 <!--
 STATUS: RUNBOOK for three evenings on the demo node. The first covers Plan A's Phase 0 and
@@ -607,7 +607,7 @@ that prompt; `bench.py` now defaults to `--ctx 8192` and flags a full window.
 
 ### 9 — Record, then stop
 
-Paste the two rows into `docs/self-hosted-ai-kit.md` §6, replacing the empty rows for
+Paste the two rows into `dossiers/self-hosted-ai-kit.md` §6, replacing the empty rows for
 `qwen3.5:0.8b` and `qwen3.5:4b`, and fill the verdict column in your own words: *instant*
 or *usable*, and for what. Add the two `MEASURE` values from steps 1 and 4 to §1 (the
 idle-footprint line) and the CPU flags line. Commit the four screenshots to
@@ -907,7 +907,7 @@ IMG=$(base64 -w0 ~/test.jpg); curl -s http://localhost:11434/api/chat -d "{\"mod
 
 ### 14 — Record, then stop
 
-Paste the new rows into `docs/self-hosted-ai-kit.md` §6 and write the verdicts; fold
+Paste the new rows into `dossiers/self-hosted-ai-kit.md` §6 and write the verdicts; fold
 the memory table above into §1's budget paragraph; mark hypotheses 1 and 3 in §5; fix the
 vision model's size in the ladder and record the image result in §6's last line. Commit
 and push to this branch. No new frames tonight — the `htop` pair from step 8 is the
