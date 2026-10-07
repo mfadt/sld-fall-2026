@@ -1,7 +1,7 @@
 # SDLLMProject
 
 - **GitHub**: [@Kaviya16140](https://github.com/Kaviya16140)
-- **Repo**: not yet created
+- **Repo**: [DinoGame](https://github.com/Kaviya16140/DinoGame)
 - **Device**: Raspberry pi
 - **Model(s)**: Qwen 3.5 4B (self-hosted on Oracle Cloud via Ollama)
 - **Status**: concept
