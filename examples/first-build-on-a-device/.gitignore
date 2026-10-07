@@ -1,0 +1,13 @@
+# Python leftovers
+__pycache__/
+*.pyc
+
+# macOS and Windows folder clutter
+.DS_Store
+Thumbs.db
+
+# Claude Code's per-laptop permission choices
+.claude/settings.local.json
+
+# Secrets never go in a repo
+.env
