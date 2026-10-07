@@ -25,3 +25,4 @@ showcase is
 | [@floracao111](https://github.com/floracao111) | [Stretch a Sketch](https://github.com/floracao111/trimui-brick-project) | TrimUI Brick Pro |
 | [@mawakeita](https://github.com/mawakeita) | [krēCHer](mawakeita.md) | Raspberry Pi 5 (8GB RAM) |
 | [@nadyasuwarno](https://github.com/nadyasuwarno) | [Untitled_N80](nadyasuwarno.md) | Nokia N80 |
+| [@hahha32](https://github.com/hahha32) | [Echolight](hahha32.md) | Raspberry Pi 4 Model B 2BG |
