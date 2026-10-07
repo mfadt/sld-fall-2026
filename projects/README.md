@@ -25,3 +25,4 @@ showcase is
 | [@floracao111](https://github.com/floracao111) | Untitled TrimUI Brick Pro Project | TrimUI Brick Pro |
 | [@pofhoD-hicby3-sycqub](https://github.com/pofhoD-hicby3-sycqub) | [krēCHer](pofhoD-hicby3-sycqub.md) | Raspberry Pi 5 (8GB RAM) |
 | [@nadyasuwarno](https://github.com/nadyasuwarno) | [Untitled_N80](nadyasuwarno.md) | Nokia N80 |
+| [@yeeeruiy7724-cmyk](https://github.com/yeeeruiy7724-cmyk) | [GoF2 Pocket](yeeeruiy7724-cmyk.md) | Raspberry Pi 5 (16GB RAM) |
