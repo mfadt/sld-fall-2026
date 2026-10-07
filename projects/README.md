@@ -25,3 +25,4 @@ showcase is
 | [@floracao111](https://github.com/floracao111) | [Stretch a Sketch](https://github.com/floracao111/trimui-brick-project) | TrimUI Brick Pro |
 | [@mawakeita](https://github.com/mawakeita) | [krēCHer](mawakeita.md) | Raspberry Pi 5 (8GB RAM) |
 | [@nadyasuwarno](https://github.com/nadyasuwarno) | [Untitled_N80](nadyasuwarno.md) | Nokia N80 |
+| [@jins822-debug](https://github.com/jins822-debug) | AI Fortune-Telling System | Raspberry Pi 5 (16GB) |
