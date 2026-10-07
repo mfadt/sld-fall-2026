@@ -1,4 +1,4 @@
-pocket astrologer
+# pocket astrologer
 
 - **GitHub**: [@juk740-glitch](https://github.com/juk740-glitch)
 - **Repo**: https://github.com/juk740-glitch/pocket-astro
