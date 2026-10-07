@@ -21,6 +21,7 @@ showcase is
 | [@profcarroll](https://github.com/profcarroll) | [sketchgen](https://github.com/profcarroll/sketchgen) | Ampere 16 OCPU/96GB |
 | [@santiago-beef](https://github.com/santiago-beef) | [PSP Hacking](santiago-beef.md) | Sony PSP-3001|
 | [@Grossi-thisisforyou](https://github.com/Grossi-thisisforyou) | [Five Dimensions](Grossi-thisisforyou.md) | Raspberry Pi 5 + Nokia N900 |
+| [@Grossi-thisisforyou](https://github.com/Grossi-thisisforyou) | [Read the Room](Grossi-thisisforyou-read-the-room.md) | Laptop + Isadora |
 | [@there-fore](https://github.com/there-fore) | [TBD](there-fore.md) | Nokia N810 |
 | [@floracao111](https://github.com/floracao111) | [Stretch a Sketch](https://github.com/floracao111/trimui-brick-project) | TrimUI Brick Pro |
 | [@mawakeita](https://github.com/mawakeita) | [krēCHer](mawakeita.md) | Raspberry Pi 5 (8GB RAM) |
