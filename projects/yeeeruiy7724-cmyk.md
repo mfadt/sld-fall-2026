@@ -1,4 +1,5 @@
 GoF2 Pocket
+Creator: Valentine Ye
 * GitHub: @yeeeruiy7724-cmyk
 * Repo: https://github.com/yeeeruiy7724-cmyk/gof2-pocket
 * Device: Raspberry Pi 5 (8 GB) + display + controller, 3D-printed shell
