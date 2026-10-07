@@ -28,3 +28,4 @@ showcase is
 | [@jins822-debug](https://github.com/jins822-debug) | AI Fortune-Telling System | Raspberry Pi 5 (16GB) |
 | [@juk740-glitch](https://github.com/juk740-glitch) | [pocket astro](juk740-glitch.md) | Nokia N810 |
 | [@hahha32](https://github.com/hahha32) | [Echolight](hahha32.md) | Raspberry Pi 4 Model B 2BG |
+| [@yeeeruiy7724-cmyk](https://github.com/yeeeruiy7724-cmyk) | [GoF2 Pocket](yeeeruiy7724-cmyk.md) | Raspberry Pi 5 (16GB RAM) |
