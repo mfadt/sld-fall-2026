@@ -21,7 +21,7 @@ showcase is
 | [@profcarroll](https://github.com/profcarroll) | [sketchgen](https://github.com/profcarroll/sketchgen) | Ampere 16 OCPU/96GB |
 | [@santiago-beef](https://github.com/santiago-beef) | [PSP Hacking](santiago-beef.md) | Sony PSP-3001|
 | [@Grossi-thisisforyou](https://github.com/Grossi-thisisforyou) | [Five Dimensions](Grossi-thisisforyou.md) | Raspberry Pi 5 + Nokia N900 |
-| [@Grossi-thisisforyou](https://github.com/Grossi-thisisforyou) | [Read the Room](Grossi-thisisforyou-read-the-room.md) | Laptop + Isadora |
+| [@Grossi-thisisforyou](https://github.com/Grossi-thisisforyou) | [Read the Room](https://github.com/Grossi-thisisforyou/read_the_room) | Laptop + Isadora |
 | [@there-fore](https://github.com/there-fore) | [TBD](there-fore.md) | Nokia N810 |
 | [@floracao111](https://github.com/floracao111) | [Stretch a Sketch](https://github.com/floracao111/trimui-brick-project) | TrimUI Brick Pro |
 | [@mawakeita](https://github.com/mawakeita) | [krēCHer](mawakeita.md) | Raspberry Pi 5 (8GB RAM) |
@@ -30,3 +30,4 @@ showcase is
 | [@juk740-glitch](https://github.com/juk740-glitch) | [pocket astro](juk740-glitch.md) | Nokia N810 |
 | [@hahha32](https://github.com/hahha32) | [Echolight](hahha32.md) | Raspberry Pi 4 Model B 2BG |
 | [@yeeeruiy7724-cmyk](https://github.com/yeeeruiy7724-cmyk) | [GoF2 Pocket](yeeeruiy7724-cmyk.md) | Raspberry Pi 5 (16GB RAM) |
+| [@Kaviya16140](https://github.com/Kaviya16140) | [Dino Game](https://github.com/Kaviya16140/DinoGame) | Raspberry Pi 3 Model B+ |
