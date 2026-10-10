@@ -2,8 +2,15 @@
 
 **Instructor research note · PSAM 5600 B, Fall 2026 · written 2026-09-23**
 
+**Box numbers follow the D12-Compute checkout desk** (since 2026-10-07): box 1 is `d12-node-flux`
+(RTX 5080), box 2 is `d12-node-profcarroll` (RTX 5070 Ti). Before that this dossier numbered them
+the other way round, and a student's Box 2 test on 2026-10-01 found the two disagreeing; older
+commits and transcripts use the old numbers. The marker MEASURE[d12-box-2] keeps its name: it was
+closed by measuring `d12-node-flux` (§2a). Neither number is a hostname: students reach both boxes
+through the desk at `d12-compute`, which is `d12-node-flux`'s tailnet name since 2026-09-27.
+
 <!--
-STATUS: INVENTORY PENDING. Three machines powered up and measured (box 2,
+STATUS: INVENTORY PENDING. Three machines powered up and measured (box 1,
 `d12-node-flux`, on 2026-09-23 — §2a; both boxes and the rented A10 on one bench,
 2026-09-24 — §2b; `d12-node-mosiac` on 2026-09-23 — §2c); more to inspect. Conventions same as other dossiers: MEASURE[...] marks something the
 hardware must answer, and nothing marked MEASURE goes into a guide.
@@ -23,7 +30,7 @@ network (GitHub login, separate from the New School org Tailnet), and measured.
 
 The numbers from this one machine change the infrastructure picture for the course.
 
-## 2. First machine: `d12-node-profcarroll`
+## 2. First machine: `d12-node-profcarroll` (box 2)
 
 | Component | Spec |
 |---|---|
@@ -54,22 +61,22 @@ evicted it. So MEASURE[d12-model-100toks] is half-answered: the box does far bet
 100 tok/s on the course's chat model; which model and settings produced the original
 ~100 figure is still open. Single run, possibly lightly contended.
 
-## 2a. Second machine: `d12-node-flux` (box 2)
+## 2a. Second machine: `d12-node-flux` (box 1)
 
-Probed 2026-09-23 from the machine itself. **Not identical to box 1: same CPU, RAM and
+Probed 2026-09-23 from the machine itself. **Not identical to box 2: same CPU, RAM and
 VRAM, one GPU tier up.** Closes MEASURE[d12-box-2].
 
-| Component | `d12-node-flux` | vs. box 1 |
+| Component | `d12-node-flux` | vs. box 2 |
 |---|---|---|
 | CPU | AMD Ryzen 7 9800X3D, 8C/16T, 96 MB L3, 5.27 GHz max | same |
 | RAM | 64 GB (59 Gi reported), 8 GiB swap; DIMM layout not captured | same |
-| GPU | **NVIDIA GeForce RTX 5080**, 16 GB (16,303 MiB), 360 W cap, Blackwell sm_120, PCIe 5.0 x16 | **5070 Ti** in box 1 |
+| GPU | **NVIDIA GeForce RTX 5080**, 16 GB (16,303 MiB), 360 W cap, Blackwell sm_120, PCIe 5.0 x16 | **5070 Ti** in box 2 |
 | iGPU | AMD Radeon (Granite Ridge), unused | not recorded |
 | Board | MSI MAG X870 Tomahawk WiFi (MS-7E51), firmware 1.A30 | not recorded |
 | Disk | 2 TB Crucial P3 NVMe: ~815 GB Windows (NTFS), 1 TB Ubuntu ext4 | not recorded |
 | OS | Ubuntu 26.04.1 LTS, kernel 7.0.0-34, NVIDIA driver 595.91.07 / CUDA 13.2 | MEASURE[d12-os-version] still open |
-| Network | Realtek 5GbE (wired, campus DHCP), Wi-Fi 7 (unused); Tailscale `100.95.113.72`, 1–6 ms to box 1 | |
-| Login user | `d12-node-flux` (in `sudo`) | `dave` on box 1 |
+| Network | Realtek 5GbE (wired, campus DHCP), Wi-Fi 7 (unused); Tailscale `100.95.113.72`, 1–6 ms to box 2 | |
+| Login user | `d12-node-flux` (in `sudo`) | `dave` on box 2 |
 
 Both cards have 16 GB, so **the same models fit on both boxes**; the 5080 is just faster.
 The campus address is a routable public IP and is deliberately not recorded here.
@@ -82,7 +89,7 @@ accepts passwords from the campus network; key-only is not yet configured.
 **The box dual-boots, and Windows was first.** Firmware boot order was Windows Boot
 Manager, then Ubuntu, with a 1-second menu, so any reboot came back in Windows and off
 the Tailnet. Fixed with `efibootmgr -o 0002,0000` (Ubuntu first; Windows kept, reachable
-from the F11 boot menu). **Check this on every D12 box** — box 1 may have the same trap.
+from the F11 boot menu). **Check this on every D12 box** — box 2 may have the same trap.
 
 **Measured** with `examples/week11-self-hosted-ai/bench.py`, ctx 8192, thinking off,
 one model resident at a time, box otherwise idle:
@@ -101,10 +108,10 @@ install). `nomic-embed-text` is also pulled, not benchmarked.
 
 Readings, one run each:
 
-- **Box 2 vs. box 1 on the same model:** `gemma4:e4b` 181.8 vs. 168.3 tok/s generation
+- **Box 1 vs. box 2 on the same model:** `gemma4:e4b` 181.8 vs. 168.3 tok/s generation
   (+8%), 10,986 vs. 8,913 tok/s prompt eval (+23%). The generation gap is about the
   memory-bandwidth gap between the cards (960 vs. 896 GB/s, +7%, vendor figures); the
-  prompt-eval gap is compute. Box 1's run may have been lightly contended.
+  prompt-eval gap is compute. Box 2's run may have been lightly contended.
 - **`gpt-oss:20b` is the largest model that sits entirely in 16 GB**, and runs as fast as
   the 4B models (it is MoE). It is the strongest thing either box serves at full speed.
 - **`qwen3-coder:30b` does not fit**: 4.6 GB spills to system RAM, the GPU idles at half
@@ -123,13 +130,13 @@ the sketch pipeline uses (16,384 for the executor, 8,192 for the planner), sends
 prompts of about 1k, 5k and 15k tokens, 512 out, three runs each, and reports the
 median from Ollama's own counters and where the model landed. Same model digests on
 every node (`qwen3-coder:30b` `06c1097efce0`, `gemma4:e4b` `c6eb396dbd59`), Ollama
-0.34.3, generator paused. Box 1 on 2026-09-23; box 2 on 2026-09-24 02:34Z, right after
+0.34.3, generator paused. Box 2 on 2026-09-23; box 1 on 2026-09-24 02:34Z, right after
 it was set up with sketchgen's `install.sh`; the A10 is the rented OCI node `sld-gpu`
 (below and §4).
 
 Decode, tok/s (prefill in brackets):
 
-| Model | Case (prompt tok) | Box 1, 5070 Ti | Box 2, 5080 | `sld-gpu`, A10 24 GB |
+| Model | Case (prompt tok) | Box 2, 5070 Ti | Box 1, 5080 | `sld-gpu`, A10 24 GB |
 |---|---|---|---|---|
 | `qwen3-coder:30b` | short (1,226) | 102 (1,388) | 99.1 (1,406) | 124 (2,312) |
 | | rules (4,984) | 93.0 (1,749) | 92.3 (1,786) | 114 (2,512) |
@@ -143,9 +150,9 @@ Readings:
 
 - **The faster card buys nothing on the executor.** A quarter of `qwen3-coder:30b`
   sits in system RAM on both boxes, the CPU half sets the pace, and the two boxes have
-  the same CPU: box 2 is within 3% of box 1, in both directions. §2a's 112 tok/s on
-  box 2 was at ctx 8,192, which spills less.
-- **Where the model fits, the 5080 shows**: `gemma4:e4b` decodes 7–8% faster than box 1
+  the same CPU: box 1 is within 3% of box 2, in both directions. §2a's 112 tok/s on
+  box 1 was at ctx 8,192, which spills less.
+- **Where the model fits, the 5080 shows**: `gemma4:e4b` decodes 7–8% faster than box 2
   and prefills about 19% faster, the same split §2a found with `bench.py`.
 - **Whole residency is worth about 20% on the executor**: the A10 has less memory
   bandwidth than either card (600 GB/s) but holds all 20 GB, and decodes 124 against
@@ -162,7 +169,7 @@ ctx 16,384 (102, short prompt). See §8, item 2.
 ## 2c. Third machine: `d12-node-mosiac`
 
 Probed and pre-installed 2026-09-23 by Claude Code running on the box itself. A
-smaller, older machine than box 1 — roughly half of it on every axis that matters for
+smaller, older machine than box 2 — roughly half of it on every axis that matters for
 inference.
 
 | Component | Spec |
@@ -172,7 +179,7 @@ inference.
 | GPU | NVIDIA GeForce RTX 2070 SUPER, **8 GB VRAM** (8,192 MiB), compute 7.5, driver 595.91.07 / CUDA 13.2 |
 | Storage | `/` on a 3 TB **spinning** HDD (Hitachi HUA5C3030); a 1 TB SSD (Crucial MX500) holds NTFS + EFI partitions — a Windows install, likely dual-boot. Left untouched. |
 | OS | Ubuntu 26.04.1 LTS, kernel 7.0.0-34-generic |
-| Network | Wired, DHCP, campus address (routable, not RFC1918; deliberately not recorded here, as for box 2) |
+| Network | Wired, DHCP, campus address (routable, not RFC1918; deliberately not recorded here, as for box 1) |
 | Tailscale | Not installed |
 | SSH server | Not installed |
 | Local user | `d12-node-mosiac`, in `sudo` group but no passwordless sudo |
@@ -223,12 +230,12 @@ strategy in §5.
 
 ## 3. Remaining inventory
 
-The lab contained **at least five more machines** to inspect beyond box 1; box 2 (§2a) and `d12-node-mosiac` (§2c) are done. Based on the instructor's
+The lab contained **at least five more machines** to inspect beyond box 2; box 1 (§2a) and `d12-node-mosiac` (§2c) are done. Based on the instructor's
 knowledge of the hardware:
 
 | Machine | Expected spec | Status |
 |---|---|---|
-| Box 2 | Probably identical to box 1 (9800X3D, RTX 5070 Ti) | Measured 2026-09-23: `d12-node-flux`, RTX 5080 — not identical (§2a) |
+| Box 1 | Probably identical to box 2 (9800X3D, RTX 5070 Ti) | Measured 2026-09-23: `d12-node-flux`, RTX 5080 — not identical (§2a) |
 | `d12-node-mosiac` | — | **Measured 2026-09-23** (§2c): Ryzen 5 3600, 32 GB, RTX 2070 SUPER 8 GB. Smaller than boxes 1–2; which expected slot it filled is unrecorded |
 | Boxes 3–4 | Larger — possibly dual GPUs | MEASURE[d12-box-3], MEASURE[d12-box-4] |
 | Boxes 5–6 | Unknown, expected at this level or better | MEASURE[d12-box-5], MEASURE[d12-box-6] |
@@ -333,7 +340,7 @@ is the truth.
 ## 8. Open questions, in priority order
 
 1. MEASURE[d12-full-inventory]: power up all boxes, record CPU/RAM/GPU for each.
-2. MEASURE[d12-model-100toks]: run `bench.py` on box 1 with the same model and
+2. MEASURE[d12-model-100toks]: run `bench.py` on box 2 with the same model and
    parameters as the OCI benchmarks, for a clean comparison table.
    *2026-09-24: half closed.* The model and settings are known (§2b): `qwen3-coder:30b`
    Q4_K_M at ctx 16,384, 102 tok/s on `sketchgen bench`. The `bench.py` run matched
@@ -362,7 +369,7 @@ Once the inventory is complete:
 - Updates to Plan B acknowledging that Track 2 (the GPU) is now the D12 cluster
   rather than an Oracle A10, and that the $300 credit is freed up for the OCI AI
   services (Speech, Vision, Media Flow) documented in `docs/oci-ai-services.md`.
-- The `bench.py` results from D12 box 1, appended to or filed alongside the existing
+- The `bench.py` results from D12 box 2, appended to or filed alongside the existing
   OCI benchmark results in `dossiers/sld-benchmark-results-*.md`, so the CPU-vs-GPU
   comparison is one table.
 
