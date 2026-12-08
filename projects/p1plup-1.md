@@ -1,7 +1,7 @@
 # SDLLMProject
 
 - GitHub: [@p1plup-1](https://github.com/p1plup-1)
-- Repo: [https://github.com/](https://github.com/p1plup-1/cam)
+- Repo: https://github.com/p1plup-1/cam-light
 - Device: Raspberrypi 5 (4gb)
 - Model(s): Claude opus 5.5
 - Status: concept
