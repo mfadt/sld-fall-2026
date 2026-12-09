@@ -23,9 +23,11 @@ It is also a party camera, a fun side project for close friends. They open a web
 2. Does a bigger model do better? I tried two others (a larger CLIP and SigLIP) and judged the matches blind, so I did not know which model made which. They did about the same, so I kept the smallest and fastest.
 3. Automatic test: can a model find other photos from the same day and place? About 2 in 3 times on 143 photos, with no clear winner. On 1,444 photos it fell to about 1 in 4 for all three, because a bigger library has more look-alikes.
 4. Using date and season as a clue changed only 2 of 40 matches, so it stays off. An "improbable photo" pair was too random, so I dropped it.
+5. Does the N900 itself change the pick? I ran 14 scenes I shot on both the N900 and my iPhone through the same code. The N900 did not score lower on average, but switching cameras moved a score by up to ten times the gap that usually decides the day's pick, and the old photo it matched changed in 8 of 14. The camera is part of the machine's taste.
 
 **Next**
-1. Test whether the N900 itself changes what CLIP finds memorable.
+1. Check the camera-test matches by eye.
+2. Keep the old photo truly old: some matches were only days old.
 
 The system does not infer identities or emotions. Nothing generated is printed. My photos stay on my Mac.
 
