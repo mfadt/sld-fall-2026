@@ -31,3 +31,4 @@ showcase is
 | [@hahha32](https://github.com/hahha32) | [Echolight](hahha32.md) | Raspberry Pi 4 Model B 2BG |
 | [@yeeeruiy7724-cmyk](https://github.com/yeeeruiy7724-cmyk) | [GoF2 Pocket](yeeeruiy7724-cmyk.md) | Raspberry Pi 5 (16GB RAM) |
 | [@Kaviya16140](https://github.com/Kaviya16140) | [Dino Game](https://github.com/Kaviya16140/DinoGame) | Raspberry Pi 3 Model B+ |
+| [@p1plup-1](https://github.com/p1plup-1) | [SDLLMProject](p1plup-1.md) | Raspberry Pi 5 (4GB RAM) |
