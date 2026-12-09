@@ -3,11 +3,30 @@
 - **GitHub**: [@milindanand13](https://github.com/milindanand13)
 - **Repo**: https://github.com/milindanand13/n900-memorycam
 - **Device**: Nokia N900 (on loan from the course)
-- **Model(s)**: GPT-6.1 Sol and GPT-6 (via OpenAI Codex), and Claude Opus 5.5 and Sonnet 5.5 (via Claude Code) as co-authors; CLIP ViT-B/32 (runs locally on my Mac; ranks archive photos against a query photo); Gemma 4 26B (installed locally via Ollama; image tagging not started, inference unverified); Qwen3.5 4B (local text inference smoke test passed)
-- **Status**: working prototype, checked on paper. Working: N900 capture and checksum-verified copying to my Mac on home Wi-Fi; a daily photo choice plus an archive match, printed as two separate slips on a Volcora 80 mm thermal printer (confirmed Nov 2 and Nov 4); printing from my iPhone through the Photos share sheet or the phone camera (verified Nov 4). As of Nov 4 the daily pair prints only after I come home (iPhone back on home Wi-Fi after being away, N900 reachable) and not before 9pm. Two missed nights taught me the rule's weak spots: on Nov 5 the Mac was asleep (a Memorycam day now runs 5am to 5am), and on Nov 6 my sleeping iPhone ignored about half of the home checks (fixed Nov 7: it now counts as home when its Wi-Fi hardware address answers). Both fixes held on a real night (Nov 7, paper confirmed). Not verified yet: guest printing (real test Nov 12).
+- **Model(s)**: CLIP ViT-B/32 picks the matches (runs on my Mac); Gemma 4 26B and Qwen3.5 4B run locally via Ollama (Qwen text test passed, Gemma image tagging not started); GPT-6.1 Sol and GPT-6 (via OpenAI Codex) and Claude Opus 5.5 and Sonnet 5.5 (via Claude Code) co-wrote the code
+- **Status**: working prototype, checked on paper
 
-I am repurposing a Nokia N900 as a daily camera for a reflective journaling system connected to my personal library of images. At the end of each day, an AI system chooses one photograph from everything I took that day and uses it as a query into my photographic history, searching for an older image connected through visual similarity, faces, meaning, time, season, or location. Rather than revealing the match immediately, the system prints the archival photograph later in the evening on a thermal printer alongside the new photograph it matched with. Together, the two images act as a journaling prompt. The AI chooses which of the day's photos to keep and which past moment to resurface, but I decide what the connection means.
+Memories fade. This camera lets them, on purpose.
 
-**Where it is.** Memorycam now has three parts: the daily ritual above, a private desk for printing my own phone photos, and a guest site where people at a class presentation or party scan a QR code and send me a note or photo. The guest site is built and deployed, but sending stays closed until I test it on paper. Matching still runs on my Mac with CLIP ViT-B/32, against a curated archive of 205 photos. I have judged 29 daily picks by hand (22 print, 7 skip), and some picks are still wrong, so photo choice is the main open problem. On Nov 7 I compared CLIP ViT-B/32 with CLIP ViT-L/14 and SigLIP. I judged the twelve test queries blind (10, 9 and 10 rows liked), and an automatic test on 143 archive photos checked whether each model finds other photos from the same day and place (top-5 hit rates 0.67, 0.69 and 0.60). No model clearly won, so I kept ViT-B/32, the fastest. I also have a first view of why a photo scored high (score parts, nearest archive photos and a heatmap), and it shows how thin the winning margins are. I repeated the automatic test on 1,444 photos (1,095 queries): top-five hit rates 0.28, 0.28 and 0.27, with no gap bigger than luck, and all far below the 205-photo scores because a bigger library has more look-alikes. Date and season as a match signal changed 2 of 40 top matches, so it stays off. I also rejected an "improbable photo" daily pair as too random. Next: test whether the N900 itself changes what CLIP finds memorable. The system does not infer identities or emotions, and nothing generated (no caption, no question) is printed. My photos stay on my Mac.
+A Nokia N900 is my daily camera. Each evening an AI picks one photo from my day, finds a related older one in my Google Photos archive, and prints both as two slips on a thermal printer. The pair is a journaling prompt: the AI chooses the photos, I decide what the connection means.
 
-*Hosting note: my Oracle account is suspended, so processing runs on my Mac. Phone photos go through a small private hosted inbox that the Mac collects from. Local Qwen3.5 4B text inference has passed; Gemma image analysis remains unverified. Progress log: [docs/progress.md](https://github.com/milindanand13/n900-memorycam/blob/main/docs/progress.md).*
+It is also a party camera, a fun side project for close friends. They open a website I made, upload a photo or write a note, and it comes out of my printer, a bit like a telegram. Nothing is stored forever. Thermal paper fades on its own because of its chemistry, so every print is temporary too.
+
+**What works**
+1. N900 capture, then a checked copy to my Mac over home Wi-Fi.
+2. The daily pair prints on a Volcora 80 mm thermal printer, only after I am home and after 9pm.
+3. Six ways to print, all confirmed on paper: the daily pair (automatic), a command on my Mac, my iPhone (Photos share sheet or camera), the N900 straight to the printer, the N900 through my Mac, and the website for guests and me.
+4. Website limits: 500 prints a day, 10 seconds between prints.
+
+**How it picks photos (the open problem)**
+1. CLIP turns each photo into numbers, so photos that look alike land close together. It finds the closest match in my Google Photos archive (205 photos I curated). I judged 29 picks by hand: 22 worth printing, 7 skip. Some are still wrong.
+2. Does a bigger model do better? I tried two others (a larger CLIP and SigLIP) and judged the matches blind, so I did not know which model made which. They did about the same, so I kept the smallest and fastest.
+3. Automatic test: can a model find other photos from the same day and place? About 2 in 3 times on 143 photos, with no clear winner. On 1,444 photos it fell to about 1 in 4 for all three, because a bigger library has more look-alikes.
+4. Using date and season as a clue changed only 2 of 40 matches, so it stays off. An "improbable photo" pair was too random, so I dropped it.
+
+**Next**
+1. Test whether the N900 itself changes what CLIP finds memorable.
+
+The system does not infer identities or emotions. Nothing generated is printed. My photos stay on my Mac.
+
+*Hosting note: my Oracle account is suspended, so processing runs on my Mac. Phone photos go through a small private hosted inbox that the Mac collects from. Progress log: [docs/progress.md](https://github.com/milindanand13/n900-memorycam/blob/main/docs/progress.md).*
