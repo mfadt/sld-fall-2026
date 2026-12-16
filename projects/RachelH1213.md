@@ -1,28 +1,30 @@
-# Pocket Quest
+# Wordlings
 
 - **GitHub**: [@RachelH1213](https://github.com/RachelH1213)
-- **Repo**: https://github.com/RachelH1213/pocket-quest
-- **Device**: Raspberry Pi 5 (4GB RAM)
-- **Model(s)**: Claude Opus 5, co-author on every commit; `qwen3.5:9b` self-hosted for the in-game narrator
-- **Status**: working
+- **Repo**: https://github.com/RachelH1213/wordlings
+- **Device**: Raspberry Pi 5 (4GB RAM), Symcode MJ-5890K 58mm USB thermal printer
+- **Model(s)**: Claude Opus 5, Claude Opus 5.5 and Claude Fable 5.2, co-authors on every commit; `qwen3.5:2b` self-hosted in Ollama on the Pi, reading the words in the game
+- **Status**: working, shown at the Final Showcase
 
-Pocket Quest is an adventure game that prints on a thermal receipt printer. The
-story comes out on paper one receipt at a time and the player keeps it. A screen
-beside the printer holds the map, the station clock, what is in their pockets
-and what they can do — and not one word of the story. The puzzle is solved by
-putting two receipts side by side.
+Wordlings is a king-of-the-hill arcade game on a Raspberry Pi with a receipt
+printer. You type any word. A small language model on the Pi reads it, writes
+one sentence about it and picks an element: fire, water or grass. The program
+builds a creature from that, the printer gives you its card, and the creature
+fights for one of three seats on a ladder. Whoever is left on a seat is what
+the next visitor has to beat, and their card goes on a board beside the stand.
 
-Chapter 01 plays from beginning to end: eight places, twenty-one scenes, sixteen
-kinds of receipt, three endings, no dependencies outside the Python standard
-library, and a hundred and forty-six tests over it. The arcade buttons in the
-original pitch were dropped in November — two buttons cannot take a typed name,
-and they held every scene to two choices — so the input is a keyboard.
+The model is asked for very little on purpose. On the Pi, asking it for a whole
+creature took 28 seconds and timed out every time; asking for one sentence and
+then one element takes about 8. Every number, every move a champion makes and
+who wins are plain code with tests, and the model's reply is checked rather
+than trusted. The game also runs with no model and no printer.
 
-The AI is a co-author rather than a feature. Every commit carries a
-`Co-Authored-By:` trailer. The game ships with no model in it and the narrator
-is off unless it is switched on; one scene is open to a self-hosted model behind
-a harness that throws away any reply carrying a time, a code or a bay number,
-because those are the evidence the puzzle is built from. The README has the
-harness, the measurements, and what the model still gets wrong.
+This is the second game in the repository. The first, Pocket Quest, an
+adventure printed on receipts, was finished and tested, and the first person to
+play it cold reached the end without knowing what it had been about. Wordlings
+was designed in response, on the same hardware, in the days before the
+showcase. Pocket Quest is still in the repository and still runs. How the work
+was done with AI coding models (rules files, a controller agent checking a
+developer agent, tests for every bug found) is written up in `docs/MAKING-OF.md`.
 
 <!-- Real name optional and your choice; username is enough. No emails here. -->
