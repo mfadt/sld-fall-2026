@@ -22,7 +22,7 @@ showcase is
 | [@santiago-beef](https://github.com/santiago-beef) | [PSP Hacking](santiago-beef.md) | Sony PSP-3001|
 | [@Grossi-thisisforyou](https://github.com/Grossi-thisisforyou) | [Five Dimensions](Grossi-thisisforyou.md) | Raspberry Pi 5 + Nokia N900 |
 | [@Grossi-thisisforyou](https://github.com/Grossi-thisisforyou) | [Read the Room](https://github.com/Grossi-thisisforyou/read_the_room) | Laptop + Isadora |
-| [@there-fore](https://github.com/there-fore) | [TBD](there-fore.md) | Nokia N810 |
+| [@there-fore](https://github.com/there-fore) | [Mote](there-fore.md) | Nokia N810 |
 | [@floracao111](https://github.com/floracao111) | [Stretch a Sketch](https://github.com/floracao111/stretch-a-sketch) | TrimUI Brick Pro |
 | [@mawakeita](https://github.com/mawakeita) | [krēCHer](mawakeita.md) | Raspberry Pi 5 (8GB RAM) |
 | [@nadyasuwarno](https://github.com/nadyasuwarno) | [Untitled_N80](nadyasuwarno.md) | Nokia N80 |
