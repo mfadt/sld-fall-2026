@@ -1,7 +1,7 @@
-# SDLLMProject
+# DINO RUN
 
 - **GitHub**: [@Kaviya16140](https://github.com/Kaviya16140)
-- **Repo**: [DinoGame](https://github.com/Kaviya16140/DinoGame)
+- **Repo**: https://github.com/Kaviya16140/DinoGame-public
 - **Device**: Raspberry Pi 3 Model B+
 - **Model(s)**: Qwen 3.5 4B (self-hosted on Oracle Cloud via Ollama)
 - **Status**: project finished
