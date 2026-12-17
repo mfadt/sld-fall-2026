@@ -1,7 +1,7 @@
 # AI fortune-telling system
 
 - **GitHub**: [@jins822-debug](https://github.com/jins822-debug)
-- **Repo**: https://github.com/jins822-debug/
+- **Repo**: not yet published
 - **Device**: Raspberry Pi 5 (16GB)
 - **Model(s)**: Claude
 - **Status**: concept

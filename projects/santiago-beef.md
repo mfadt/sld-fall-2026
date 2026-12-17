@@ -1,7 +1,7 @@
 # PSP Hacking
 
 - **GitHub**: [@santiago-beef](https://github.com/santiago-beef)
-- **Repo**: [(https://github.com/santiago-beef/sldllm)](https://github.com/santiago-beef/sldllm.git)
+- **Repo**: https://github.com/santiago-beef/sldllm
 - **Device**: PSP-1001
 - **Model(s)**: Claude (Opus5.5/Sonnet5.5/Fable5.1/Haiku4.5), Gemini (Flash/Pro)
 - **Status**: WIP
