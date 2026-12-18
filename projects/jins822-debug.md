@@ -2,8 +2,8 @@
 
 - GitHub: [@jins822-debug](https://github.com/jins822-debug)
 - Repo: https://github.com/jins822-debug/The-Oracle
-- Device: Raspberry Pi 5 (16GB)
-- Model(s): Qwen2.5 1.5B (via Ollama)
+- Device: Raspberry Pi 5
+- Model(s): Qwen2.5
 - Status: working
 
 A fortune shop where you are the data being read. An offline AI fortune-telling installation on a Raspberry Pi 5: palm and face scanning, a local LLM, and a thermal-printed receipt.
