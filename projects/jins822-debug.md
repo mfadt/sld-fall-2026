@@ -1,12 +1,12 @@
 # AI fortune-telling system
 
-- **GitHub**: [@jins822-debug](https://github.com/jins822-debug)
-- **Repo**: not yet published
-- **Device**: Raspberry Pi 5 (16GB)
-- **Model(s)**: Claude
-- **Status**: concept
+- GitHub: [@jins822-debug](https://github.com/jins822-debug)
+- Repo: https://github.com/jins822-debug/The-Oracle
+- Device: Raspberry Pi 5 (16GB)
+- Model(s): Qwen2.5 1.5B (via Ollama)
+- Status: working
 
-A local LLM running on a small device that performs AI fortune-telling without the cloud. Instead of a hidden algorithm judging you somewhere far away, the judgment happens right in front of you, in a physical object.
+A fortune shop where you are the data being read. An offline AI fortune-telling installation on a Raspberry Pi 5: palm and face scanning, a local LLM, and a thermal-printed receipt.
 
 *(Optional links as the semester goes: proposal doc, demo video, final release.)*
 
