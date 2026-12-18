@@ -1,4 +1,4 @@
-# Desk Monster
+# Personal Desk Assistant
 
 - **GitHub**: [@HaofeiHan](https://github.com/HaofeiHan)
 - **Repo**: https://github.com/HaofeiHan/desk-monster
