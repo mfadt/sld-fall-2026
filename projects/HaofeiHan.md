@@ -11,3 +11,4 @@ is a feature: a wall calendar for my schedule, sticky notes for tasks, a desk cl
 and a lamp that lights up when it has a reminder. It learns how long my tasks really take and corrects my estimates
 with my own history. Everything runs on the Pi, offline, including a small language model; no account and no data
 leaves the device. (Started as Desk Monster, a virtual-pet to-do list; pivoted because it felt too common.)
+
