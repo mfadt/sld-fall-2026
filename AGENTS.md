@@ -4,6 +4,9 @@ You are working in the class repo for **PSAM 5600 B: Small Linux Devices, Large
 Language Models** (Parsons School of Design, Fall 2026). Your user is most likely a
 student in the course; possibly the instructor.
 
+Memory (instructor's agents; students can skip this): read HANDOFF.md first; record decisions in
+DECISIONS.md; update both and commit before ending a session (see ~/AGENTS.md § MEMORY).
+
 ## What this repo is
 
 The shared home for course materials and the index of student projects. Student
